@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Calculators</title>
+<style>
+/*@include app-kit.css*/
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cc{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:84px;position:relative}
+.cc b{display:block;font-weight:500;font-size:.98rem;padding-right:24px}
+.cc span{display:block;font-size:.82rem;color:var(--muted);line-height:1.35}
+.cc .cat{font-size:.76rem}
+.cc .fav{position:absolute;right:6px;top:4px;color:var(--gold);font-size:1rem;padding:6px}
+.sect{margin:16px 2px 8px;font-size:.85rem;color:var(--muted);font-weight:600}
+.fields{display:grid;grid-template-columns:1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f > span{font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.f > span small{color:var(--dim)}
+.iu{display:flex;gap:6px}
+.iu input{flex:1 1 auto}
+.iu select{flex:0 0 auto;width:auto;min-width:86px;max-width:46%}
+.f.solved input{border-color:var(--accent);color:var(--accent);font-weight:600;background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+.f.solved > span{color:var(--accent)}
+.outs{display:flex;flex-direction:column;gap:6px}
+.out{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:9px 6px 9px 12px}
+.out .l{font-size:.84rem;color:var(--muted)}
+.out .v{font-family:var(--display);font-size:1.12rem;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.out.main .v{color:var(--accent);font-size:1.35rem}
+.out .cp{min-width:38px;min-height:38px;color:var(--muted);border-radius:10px}
+.formula{font-size:.8rem;color:var(--dim);line-height:1.45}
+.formula code{font-family:var(--mono);color:var(--muted)}
+.picker{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto}
+.picker button{text-align:left;padding:9px 12px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.picker button small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.mwrow{display:flex;gap:6px;flex-wrap:wrap}
+.tbl{max-height:46vh;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Calculators</h1><p class="sub" id="subt"></p></div>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="compBtn">My compounds</button>
+        <hr>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <label class="sr" for="search">Search calculators</label>
+  <input class="search" id="search" type="search" placeholder="Search: dilution, buffer, A280, Eyring...">
+  <div class="chips" id="chips"></div>
+  <main id="list"></main>
+  <p class="sync" id="sync"></p>
+</div>
+
+<dialog id="dlg" aria-labelledby="cTitle">
+  <div class="sheet" id="cBody"></div>
+</dialog>
+<dialog id="mwDlg" aria-labelledby="mwTitle">
+  <div class="sheet">
+    <h2 id="mwTitle">Molar mass</h2>
+    <label>Formula, or a name from the list<input id="mwQ" class="mono" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="C4H11NO3, NaH2PO4·H2O, (NH4)2SO4, Tris"></label>
+    <div class="res" id="mwRes"><span class="lab">Type a formula</span></div>
+    <div class="picker" id="mwList"></div>
+    <div class="sbar"><button type="button" class="btn ghost" id="mwPub">Look up in PubChem</button><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="mwUse">Use</button></span></div>
+  </div>
+</dialog>
+<dialog id="compDlg" aria-labelledby="compTitle">
+  <div class="sheet">
+    <h2 id="compTitle">My compounds</h2>
+    <p class="note" style="margin:0">Compounds you add here appear when you pick a molar mass. Formulas are checked as you type.</p>
+    <div class="row"><label>Name<input id="cpName" maxlength="80" placeholder="Substrate BHET"></label><label>Formula or g/mol<input id="cpF" class="mono" maxlength="80" placeholder="C12H14O6"></label></div>
+    <p class="hint" id="cpHint"></p>
+    <div class="btnrow"><button type="button" class="btn primary" id="cpAdd">Add</button><button type="button" class="btn ghost" data-close>Close</button></div>
+    <div class="picker" id="cpList"></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+(function(){
+"use strict";
+const store=makeStore("benchcalc.v1",{last:{},fav:[],recent:[],compounds:[]});
+const S=store.data;
+
+/* ---------------- constants (CODATA 2018 exact SI values where defined) ---------------- */
+const NA=6.02214076e23, KB=1.380649e-23, H=6.62607015e-34, R=8.314462618, F=96485.33212;
+/* energies per mole, base kJ/mol */
+const EU={"kJ/mol":1,"kcal/mol":4.184,"eV":96.48533212,"Eh":2625.499639,"cm⁻¹":0.0119626566,"K":R/1000,"meV":0.09648533212,"kT (298 K)":R*298.15/1000,"THz":0.3990313};
+/* ---------------- units ---------------- */
+const U={
+  mass:{kg:1e3,g:1,mg:1e-3,"µg":1e-6,ng:1e-9,pg:1e-12},
+  vol:{L:1,mL:1e-3,"µL":1e-6,nL:1e-9},
+  conc:{M:1,mM:1e-3,"µM":1e-6,nM:1e-9,pM:1e-12},
+  cmass:{"g/L":1,"mg/mL":1,"µg/mL":1e-3,"ng/µL":1e-3,"µg/µL":1,"mg/L":1e-3,"ng/mL":1e-6},
+  amount:{mol:1,mmol:1e-3,"µmol":1e-6,nmol:1e-9,pmol:1e-12,fmol:1e-15},
+  len:{cm:1,mm:.1,"µm":1e-4},
+  time:{s:1,min:60,h:3600},
+  energy:EU,
+  temp:{"°C":"C",K:"K","°F":"F"},
+  rate:{"s⁻¹":1,"min⁻¹":1/60,"h⁻¹":1/3600},
+  boxlen:{nm:1,"Å":.1}
+};
+const toBase=(kind,v,u)=>{if(v==null)return null;if(kind==="temp")return u==="°C"?v+273.15:u==="°F"?(v-32)*5/9+273.15:v;const t=U[kind];return t?v*t[u]:v};
+const fromBase=(kind,v,u)=>{if(v==null||!isFinite(v))return null;if(kind==="temp")return u==="°C"?v-273.15:u==="°F"?(v-273.15)*9/5+32:v;const t=U[kind];return t?v/t[u]:v};
+
+/* ---------------- atomic weights (IUPAC, abridged standard values) ---------------- */
+const AW={H:1.008,D:2.014,T:3.016,He:4.0026,Li:6.94,Be:9.0122,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.180,Na:22.990,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.95,
+  K:39.098,Ca:40.078,Sc:44.956,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.630,As:74.922,Se:78.971,Br:79.904,Kr:83.798,
+  Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Nb:92.906,Mo:95.95,Tc:98,Ru:101.07,Rh:102.91,Pd:106.42,Ag:107.87,Cd:112.41,In:114.82,Sn:118.71,Sb:121.76,Te:127.60,I:126.90,Xe:131.29,
+  Cs:132.91,Ba:137.33,La:138.91,Ce:140.12,Pr:140.91,Nd:144.24,Pm:145,Sm:150.36,Eu:151.96,Gd:157.25,Tb:158.93,Dy:162.50,Ho:164.93,Er:167.26,Tm:168.93,Yb:173.05,Lu:174.97,
+  Hf:178.49,Ta:180.95,W:183.84,Re:186.21,Os:190.23,Ir:192.22,Pt:195.08,Au:196.97,Hg:200.59,Tl:204.38,Pb:207.2,Bi:208.98,Po:209,At:210,Rn:222,Fr:223,Ra:226,Ac:227,Th:232.04,Pa:231.04,U:238.03,Np:237,Pu:244};
+/* parse a formula: groups (), [], hydrates with · or . or *, leading counts ("5H2O"), charges ignored */
+function parseFormula(f){
+  f=String(f||"").trim().replace(/\s+/g,"").replace(/[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+$/,"").replace(/[+-]\d*$/,"");
+  if(!f) return null;
+  const parts=f.split(/[·•*]|\.(?=\d*[A-Z(\[])/);
+  const total={};
+  for(let part of parts){
+    let mult=1; const m=/^(\d+(?:\.\d+)?)(?=[A-Z(\[])/.exec(part);
+    if(m){mult=+m[1];part=part.slice(m[1].length)}
+    const c=parseGroup(part); if(!c) return null;
+    for(const k in c) total[k]=(total[k]||0)+c[k]*mult;
+  }
+  return total;
+}
+function parseGroup(s){
+  let i=0;
+  function grp(close){
+    const out={};
+    while(i<s.length){
+      const ch=s[i];
+      if(ch==="("||ch==="["){i++;const g=grp(ch==="("?")":"]");if(!g)return null;const n=count();for(const k in g)out[k]=(out[k]||0)+g[k]*n;continue}
+      if(ch===")"||ch==="]"){if(ch!==close)return null;i++;return out}
+      const m=/^[A-Z][a-z]?/.exec(s.slice(i)); if(!m) return null;
+      let el=m[0];
+      if(!(el in AW)&&el.length===2&&(el[0] in AW)) el=el[0];   // "Co" vs "CO": the parser takes the longest valid symbol
+      if(!(el in AW)) return null;
+      i+=el.length; const n=count(); out[el]=(out[el]||0)+n;
+    }
+    return close?null:out;
+  }
+  function count(){const m=/^\d+(\.\d+)?/.exec(s.slice(i));if(!m)return 1;i+=m[0].length;return +m[0]}
+  const r=grp(null); return r&&Object.keys(r).length?r:null;
+}
+const massOf=c=>{let m=0;for(const k in c)m+=AW[k]*c[k];return m};
+function mwOf(text){
+  const t=String(text||"").trim(); if(!t) return null;
+  const n=num(t); if(n!=null&&n>0&&!/[A-Za-z]/.test(t)) return {mw:n,src:"number"};
+  const k=findCompound(t); if(k) {const c=parseFormula(k.f);if(c)return {mw:k.mw||massOf(c),src:k.name,f:k.f,comp:c}}
+  const c=parseFormula(t); return c?{mw:massOf(c),src:"formula",f:t,comp:c}:null;
+}
+/* common lab compounds: name, formula (molar mass computed from the formula unless given) */
+const COMPOUNDS=[
+ ["Tris base","C4H11NO3"],["Tris-HCl","C4H11NO3·HCl"],["NaCl","NaCl"],["KCl","KCl"],["MgCl2·6H2O","MgCl2·6H2O"],["MgCl2 (anhydrous)","MgCl2"],["MgSO4·7H2O","MgSO4·7H2O"],
+ ["CaCl2·2H2O","CaCl2·2H2O"],["NaH2PO4·H2O","NaH2PO4·H2O"],["NaH2PO4·2H2O","NaH2PO4·2H2O"],["Na2HPO4 (anhydrous)","Na2HPO4"],["Na2HPO4·7H2O","Na2HPO4·7H2O"],["Na2HPO4·12H2O","Na2HPO4·12H2O"],
+ ["KH2PO4","KH2PO4"],["K2HPO4","K2HPO4"],["K2HPO4·3H2O","K2HPO4·3H2O"],["NaOH","NaOH"],["KOH","KOH"],["HCl","HCl"],["NaHCO3","NaHCO3"],["Na2CO3","Na2CO3"],
+ ["HEPES","C8H18N2O4S"],["MES (free acid)","C6H13NO4S"],["MES monohydrate","C6H13NO4S·H2O"],["MOPS","C7H15NO4S"],["PIPES","C8H18N2O6S2"],["Tricine","C6H13NO5"],["Bicine","C6H13NO4"],
+ ["CHES","C8H17NO3S"],["CAPS","C9H19NO3S"],["Bis-Tris","C8H19NO5"],["EPPS (HEPPS)","C9H20N2O4S"],["TAPS","C7H17NO6S"],["Glycine","C2H5NO2"],["Imidazole","C3H4N2"],["Boric acid","H3BO3"],
+ ["EDTA (free acid)","C10H16N2O8"],["EDTA disodium dihydrate","C10H14N2Na2O8·2H2O"],["EGTA","C14H24N2O10"],["DTT","C4H10O2S2"],["TCEP-HCl","C9H15O6P·HCl"],["β-Mercaptoethanol","C2H6OS"],
+ ["D-Glucose","C6H12O6"],["Sucrose","C12H22O11"],["Glycerol","C3H8O3"],["Urea","CH4N2O"],["Guanidine HCl","CH5N3·HCl"],["SDS","C12H25NaO4S"],["IPTG","C9H18O5S"],["L-Arabinose","C5H10O5"],
+ ["Lactose monohydrate","C12H22O11·H2O"],["(NH4)2SO4","(NH4)2SO4"],["Sodium acetate","C2H3NaO2"],["Sodium acetate·3H2O","C2H3NaO2·3H2O"],["Acetic acid","C2H4O2"],
+ ["Citric acid·H2O","C6H8O7·H2O"],["Trisodium citrate·2H2O","C6H5Na3O7·2H2O"],["ZnCl2","ZnCl2"],["ZnSO4·7H2O","ZnSO4·7H2O"],["CuSO4·5H2O","CuSO4·5H2O"],["FeCl3·6H2O","FeCl3·6H2O"],
+ ["MnCl2·4H2O","MnCl2·4H2O"],["NiSO4·6H2O","NiSO4·6H2O"],["NiCl2·6H2O","NiCl2·6H2O"],["CoCl2·6H2O","CoCl2·6H2O"],["Ampicillin sodium","C16H18N3NaO4S"],["Kanamycin sulfate","C18H36N4O11·H2SO4"],
+ ["Chloramphenicol","C11H12Cl2N2O5"],["PMSF","C7H7FO2S"],["NADH disodium","C21H27N7Na2O14P2"],["NAD+","C21H27N7O14P2"],["ATP disodium·3H2O","C10H14N5Na2O13P3·3H2O"],
+ ["DMSO","C2H6OS"],["Ethanol","C2H6O"],["Methanol","CH4O"],["Acetonitrile","C2H3N"],["4-Nitrophenol","C6H5NO3"],["4-Nitrophenyl acetate","C8H7NO4"],["4-Nitrophenyl butyrate","C10H11NO4"],
+ ["Terephthalic acid (TPA)","C8H6O4"],["MHET","C10H10O6"],["BHET","C12H14O6"],["Ethylene glycol","C2H6O2"],["Water","H2O"],["Deuterium oxide","D2O"]
+];
+const norm=s=>String(s||"").toLowerCase().replace(/[\s·.\-()]/g,"");
+function allCompounds(){return arr(S.compounds).map(c=>({name:c.name,f:c.f,mw:c.mw||null,mine:true})).concat(COMPOUNDS.map(([name,f])=>({name,f})))}
+function findCompound(t){const n=norm(t);return allCompounds().find(c=>norm(c.name)===n)||null}
+
+/* ---------------- field and calculator definitions ---------------- */
+const fld=(id,label,kind,unit,def,extra)=>Object.assign({id,label,kind,unit,def:def==null?"":String(def)},extra||{});
+const CATS=[
+  {id:"solutions",name:"Solutions",c:"--sky",p:"exp"},{id:"buffers",name:"Buffers",c:"--teal",p:"exp"},{id:"spectro",name:"Spectroscopy",c:"--violet",p:"both"},
+  {id:"molbio",name:"Molecular biology",c:"--green",p:"exp"},{id:"cells",name:"Cells and centrifuge",c:"--gold",p:"exp"},{id:"enzymes",name:"Enzymes",c:"--pink",p:"exp"},
+  {id:"physchem",name:"Physical chemistry",c:"--blue",p:"comp"},{id:"md",name:"Simulation set-up",c:"--accent",p:"comp"},{id:"units",name:"Units",c:"--muted",p:"both"}];
+const BUFFERS=[
+  // name, pKa at 25 °C, dpKa/dT (per K), form weighed, acid-form formula, base-form formula, titrant
+  {id:"phos",name:"Phosphate (pKa2)",pka:7.20,dt:-0.0028,acid:"NaH2PO4·H2O",base:"Na2HPO4",mode:"pair"},
+  {id:"kphos",name:"Potassium phosphate (pKa2)",pka:7.20,dt:-0.0028,acid:"KH2PO4",base:"K2HPO4",mode:"pair"},
+  {id:"tris",name:"Tris",pka:8.07,dt:-0.028,acid:"C4H11NO3·HCl",base:"C4H11NO3",mode:"base",titrant:"HCl"},
+  {id:"hepes",name:"HEPES",pka:7.48,dt:-0.014,acid:"C8H18N2O4S",mode:"acid",titrant:"NaOH"},
+  {id:"mes",name:"MES",pka:6.10,dt:-0.011,acid:"C6H13NO4S·H2O",mode:"acid",titrant:"NaOH"},
+  {id:"mops",name:"MOPS",pka:7.14,dt:-0.013,acid:"C7H15NO4S",mode:"acid",titrant:"NaOH"},
+  {id:"pipes",name:"PIPES",pka:6.76,dt:-0.0085,acid:"C8H18N2O6S2",mode:"acid",titrant:"NaOH"},
+  {id:"bistris",name:"Bis-Tris",pka:6.46,dt:-0.017,base:"C8H19NO5",mode:"base",titrant:"HCl"},
+  {id:"imid",name:"Imidazole",pka:6.95,dt:-0.020,base:"C3H4N2",mode:"base",titrant:"HCl"},
+  {id:"epps",name:"EPPS (HEPPS)",pka:8.00,dt:-0.015,acid:"C9H20N2O4S",mode:"acid",titrant:"NaOH"},
+  {id:"tricine",name:"Tricine",pka:8.05,dt:-0.021,acid:"C6H13NO5",mode:"acid",titrant:"NaOH"},
+  {id:"bicine",name:"Bicine",pka:8.26,dt:-0.018,acid:"C6H13NO4",mode:"acid",titrant:"NaOH"},
+  {id:"taps",name:"TAPS",pka:8.40,dt:-0.018,acid:"C7H17NO6S",mode:"acid",titrant:"NaOH"},
+  {id:"gly",name:"Glycine (pKa2)",pka:9.78,dt:-0.025,acid:"C2H5NO2",mode:"acid",titrant:"NaOH"},
+  {id:"borate",name:"Borate",pka:9.24,dt:-0.008,acid:"H3BO3",mode:"acid",titrant:"NaOH"},
+  {id:"caps",name:"CAPS",pka:10.40,dt:-0.009,acid:"C9H19NO3S",mode:"acid",titrant:"NaOH"},
+  {id:"acetate",name:"Acetate",pka:4.76,dt:0.0002,acid:"C2H4O2",base:"C2H3NaO2·3H2O",mode:"pair"},
+  {id:"citrate",name:"Citrate (pKa3)",pka:6.40,dt:0,acid:"C6H8O7·H2O",base:"C6H5Na3O7·2H2O",mode:"pair",note:"Citrate has three close pKa values (3.13, 4.76, 6.40); a single-pKa estimate is rough below pH 6."},
+  {id:"carb",name:"Carbonate (pKa2)",pka:10.33,dt:-0.009,acid:"NaHCO3",base:"Na2CO3",mode:"pair"}
+];
+const EPS=[["NADH or NADPH, 340 nm",6220],["4-Nitrophenol (alkaline), 405 nm",18300],["4-Nitroaniline, 410 nm",8800],["TNB (Ellman's, DTNB), 412 nm",14150],
+  ["ABTS radical, 420 nm",36000],["2-Nitrophenol, 420 nm",4500],["Tetraguaiacol, 470 nm",26600],["Custom",""]];
+const BOX={cubic:[1,"Cubic (a)"],dodec:[Math.SQRT1_2,"Rhombic dodecahedron (a)"],octa:[4/(3*Math.sqrt(3)),"Truncated octahedron (a)"]};
+
+const CALCS=[
+ /* ---------- solutions ---------- */
+ {id:"molarity",cat:"solutions",title:"Mass, concentration, volume",blurb:"How much to weigh for a solution, or the concentration you made.",
+  fields:[fld("m","Mass","mass","g",""),fld("c","Concentration","conc","mM","100"),fld("v","Volume","vol","mL","50"),fld("mw","Molar mass (g/mol)","mw","","121.14")],
+  solve:["m","c","v","mw"],def:"m",
+  calc(x,s){const {m,c,v,mw}=x;
+    if(s==="m"&&c!=null&&v!=null&&mw) return {set:{m:c*v*mw}};
+    if(s==="c"&&m!=null&&v&&mw) return {set:{c:m/(v*mw)}};
+    if(s==="v"&&m!=null&&c&&mw) return {set:{v:m/(c*mw)}};
+    if(s==="mw"&&m!=null&&c&&v) return {set:{mw:m/(c*v)}};
+    return {};},
+  formula:"mass = concentration × volume × molar mass"},
+ {id:"dilution",cat:"solutions",title:"Dilution (C₁V₁ = C₂V₂)",blurb:"Stock volume for a working solution, or any one of the four.",
+  fields:[fld("c1","Stock concentration","cany","mM","1000"),fld("v1","Stock volume","vol","µL",""),fld("c2","Final concentration","cany","mM","10"),fld("v2","Final volume","vol","mL","1")],
+  solve:["v1","c1","c2","v2"],def:"v1",
+  calc(x,s,raw){const {c1,v1,c2,v2}=x;
+    if(raw.c1u&&raw.c2u&&fam(raw.c1u)!==fam(raw.c2u)) return {warn:"Both concentrations need the same kind of unit (molar, mass per volume, % or ×)."};
+    let set={};
+    if(s==="v1"&&c1&&c2!=null&&v2!=null) set={v1:c2*v2/c1};
+    else if(s==="c1"&&v1&&c2!=null&&v2!=null) set={c1:c2*v2/v1};
+    else if(s==="c2"&&c1!=null&&v1!=null&&v2) set={c2:c1*v1/v2};
+    else if(s==="v2"&&c1!=null&&v1!=null&&c2) set={v2:c1*v1/c2};
+    else return {};
+    const V1=set.v1??v1,V2=set.v2??v2;
+    const rows=V1!=null&&V2!=null?[["Diluent to add",volStr(V2-V1)],["Dilution factor",fmtNum(V2/V1,4)+"×"]]:[];
+    return {set,rows,warn:V1>V2?"The stock volume is larger than the final volume: the stock is weaker than the target.":""};},
+  formula:"C₁ × V₁ = C₂ × V₂"},
+ {id:"serial",cat:"solutions",title:"Serial dilution",blurb:"Transfer volumes and the concentration in every tube.",
+  fields:[fld("c0","Starting concentration","cany","µM","100"),fld("f","Dilution factor per step","num","","2"),fld("n","Number of tubes","num","","8"),fld("vd","Diluent in each tube","vol","µL","100")],
+  calc(x,s,raw){const {c0,f,n,vd}=x;
+    if(!(c0>0&&f>1&&n>=1&&vd>0)) return {warn:f!=null&&f<=1?"The factor must be above 1.":""};
+    const N=Math.min(48,Math.round(n)), vt=vd/(f-1), u=raw.c0u;
+    const rows=[["Transfer from tube to tube",volStr(vt)],["Each tube before the next transfer",volStr(vt+vd)]];
+    const tbl=[];for(let i=1;i<=N;i++)tbl.push([i,fmtNum(fromBase(kindOf(u),c0/Math.pow(f,i),u),4)+" "+u]);
+    return {rows,table:{head:["Tube","Concentration"],rows:tbl},note:`Tube 1 gets ${volStr(vt)} of the starting solution. Remove ${volStr(vt)} from the last tube to keep all volumes equal.`};},
+  formula:"transfer = diluent / (factor − 1); concentration in tube i = C₀ / factorⁱ"},
+ {id:"cconv",cat:"solutions",title:"Concentration converter",blurb:"Molar, mass per volume, % w/v and ppm, with the molar mass.",
+  fields:[fld("c","Concentration","cany","mg/mL","1"),fld("mw","Molar mass (g/mol)","mw","","66430")],
+  calc(x,s,raw){const u=raw.cu,k=kindOf(u),c=x.c,mw=x.mw;if(c==null)return {};
+    let gL=null,M=null;
+    if(k==="conc"){M=c;if(mw)gL=M*mw}else if(k==="cmass"){gL=c;if(mw)M=gL/mw}else if(u==="% w/v"){gL=c*10;if(mw)M=gL/mw}else if(u==="ppm"){gL=c/1000;if(mw)M=gL/mw}
+    else return {warn:"Pick a molar, mass or % unit."};
+    const rows=[];
+    if(M!=null)rows.push(["Molar",concStr(M)]);
+    if(gL!=null){rows.push(["mg/mL (= g/L)",fmtNum(gL,4)]);rows.push(["µg/mL",fmtNum(gL*1e3,4)]);rows.push(["% w/v",fmtNum(gL/10,4)]);rows.push(["ppm (mg/L)",fmtNum(gL*1e3,4)])}
+    if(!mw&&k!=="cmass"&&u!=="% w/v"&&u!=="ppm")rows.push(["Mass per volume","needs the molar mass"]);
+    return {rows};}},
+ {id:"molmass",cat:"solutions",title:"Molar mass from a formula",blurb:"Hydrates, groups and isotopes (D) included, with the mass composition.",both:1,
+  fields:[fld("f","Formula","text","","C10H14N2Na2O8·2H2O",{mono:1})],
+  calc(x,s,raw){const c=parseFormula(raw.f);if(!c)return raw.f?{warn:"Not a formula this parser understands. Use element symbols with counts, () for groups and · for hydrates."}:{};
+    const m=massOf(c);const tbl=Object.keys(c).map(k=>[k,fmtNum(c[k],4),fmtNum(AW[k]*c[k]/m*100,4)+" %"]);
+    return {rows:[["Molar mass",fmtNum(m,6)+" g/mol",+m.toFixed(3)]],table:{head:["Element","Atoms","Mass %"],rows:tbl}};}},
+ /* ---------- buffers ---------- */
+ {id:"buffer",cat:"buffers",title:"Buffer recipe (Henderson-Hasselbalch)",blurb:"Masses or titrant for a buffer at a pH and temperature.",
+  fields:[fld("b","Buffer","select","","tris",{opts:BUFFERS.map(b=>[b.id,b.name])}),fld("ph","Target pH","num","","7.5"),fld("c","Buffer concentration","conc","mM","50"),fld("v","Volume","vol","mL","500"),
+    fld("t","Temperature","temp","°C","25"),fld("pka","pKa at 25 °C (edit if your sheet differs)","num","","")],
+  init(raw){const b=BUFFERS.find(z=>z.id===raw.b)||BUFFERS[0];if(!raw.pka)raw.pka=String(b.pka)},
+  onChange(id,raw){if(id==="b"){const b=BUFFERS.find(z=>z.id===raw.b);if(b)raw.pka=String(b.pka)}},
+  calc(x,s,raw){const b=BUFFERS.find(z=>z.id===raw.b)||BUFFERS[0];const {ph,c,v,t}=x;const pka25=x.pka??b.pka;
+    if(ph==null||!c||!v) return {};
+    const T=t??298.15, pka=pka25+b.dt*(T-298.15), r=Math.pow(10,ph-pka), fb=r/(1+r), n=c*v;
+    const rows=[["pKa at "+fmtNum(T-273.15,3)+" °C",fmtNum(pka,3)],["[base] / [acid]",fmtNum(r,3)],["Base form",fmtNum(fb*100,3)+" %"]];
+    const notes=[];
+    if(Math.abs(ph-pka)>1) notes.push(`pH ${ph} is more than one unit from the pKa, so this buffer holds the pH poorly there.`);
+    if(b.mode==="pair"){const ma=massOf(parseFormula(b.acid)),mb=massOf(parseFormula(b.base));
+      rows.push([b.acid,massStr(n*(1-fb)*ma)],[b.base,massStr(n*fb*mb)]);
+      notes.push("Dissolve both in about 80 % of the volume, check the pH, then make up to volume.");}
+    else if(b.mode==="acid"){const ma=massOf(parseFormula(b.acid));
+      rows.push([b.name+" (free acid)",massStr(n*ma)],[b.titrant+" to add",amountStr(n*fb)+` (${volStr(n*fb/1)} of 1 M, ${volStr(n*fb/10)} of 10 M)`]);
+      notes.push(`Weigh the free acid, dissolve in about 80 % of the volume and titrate with ${b.titrant} to pH ${ph}; the amount above is the estimate.`);}
+    else {const mb=massOf(parseFormula(b.base));
+      rows.push([b.name+" (base)",massStr(n*mb)],[b.titrant+" to add",amountStr(n*(1-fb))+` (${volStr(n*(1-fb))} of 1 M)`]);
+      if(b.acid){const ma=massOf(parseFormula(b.acid));rows.push(["or mix: "+b.name+"·HCl",massStr(n*(1-fb)*ma)],["with "+b.name+" base",massStr(n*fb*mb)])}
+      notes.push(`Weigh the base, dissolve, and titrate with ${b.titrant} to pH ${ph} at the temperature you will use it.`);}
+    if(b.note) notes.push(b.note);
+    notes.push("Henderson-Hasselbalch ignores ionic strength, so always check with a pH meter.");
+    return {rows,note:notes.join(" ")};},
+  formula:"pH = pKa + log([base]/[acid]); pKa(T) = pKa(25 °C) + dpKa/dT × (T − 25)"},
+ {id:"hh",cat:"buffers",title:"pH, pKa and ionised fraction",blurb:"Fraction protonated at a pH, for a side chain, a ligand or a buffer.",both:1,
+  fields:[fld("ph","pH","num","","7.4"),fld("pka","pKa","num","","6.0")],
+  calc(x){const {ph,pka}=x;if(ph==null||pka==null)return {};const r=Math.pow(10,ph-pka),fb=r/(1+r);
+    return {rows:[["Deprotonated (base form)",fmtNum(fb*100,4)+" %"],["Protonated (acid form)",fmtNum((1-fb)*100,4)+" %"],["[base]/[acid]",fmtNum(r,4)]]};}},
+ /* ---------- spectroscopy ---------- */
+ {id:"a280",cat:"spectro",title:"Protein concentration from A280",blurb:"Beer-Lambert with ε and molar mass; mg/mL and µM.",both:1,
+  fields:[fld("a","Absorbance at 280 nm","num","","0.85"),fld("eps","ε280 (M⁻¹ cm⁻¹)","num","","43890"),fld("mw","Molar mass (Da)","num","","29500"),fld("l","Path length","len","cm","1"),fld("d","Dilution factor","num","","1")],
+  calc(x){const {a,eps,mw,l,d}=x;if(a==null||!eps||!l)return {};const M=a/(eps*l)*(d||1);
+    const rows=[["Concentration",concStr(M)]];if(mw)rows.push(["Mass concentration",fmtNum(M*mw,4)+" mg/mL"],["Abs 0.1 % (1 mg/mL)",fmtNum(eps/mw,4)]);
+    return {rows,note:a>1.5?"Above about 1.5 absorbance the reading is less linear; dilute and measure again.":"ε280 from the sequence: 5500 per Trp, 1490 per Tyr and 125 per cystine (Pace et al., 1995)."};},
+  formula:"c = A / (ε × l) × dilution"},
+ {id:"na",cat:"spectro",title:"DNA and RNA from A260",blurb:"ng/µL, purity ratios and nM for a known length.",
+  fields:[fld("a","Absorbance at 260 nm","num","","0.5"),fld("type","Nucleic acid","select","","ds",{opts:[["ds","dsDNA (50 µg/mL per A260)"],["ss","ssDNA (33)"],["rna","RNA (40)"],["oligo","Oligo (custom factor)"]]}),
+    fld("fac","Factor (µg/mL per A260)","num","",""),fld("d","Dilution factor","num","","1"),fld("l","Path length","len","cm","1"),fld("r280","A260/A280 (optional)","num","",""),fld("r230","A260/A230 (optional)","num","",""),fld("len","Length (bp or nt, optional)","num","","")],
+  calc(x,s,raw){const f={ds:50,ss:33,rna:40}[raw.type]||x.fac;if(x.a==null||!f||!x.l)return {warn:raw.type==="oligo"&&!x.fac?"Give the factor for your oligo (about 33 for ssDNA; or use its ε).":""};
+    const ngul=x.a*f*(x.d||1)/x.l;const rows=[["Concentration",fmtNum(ngul,4)+" ng/µL"]];
+    if(x.len){const per=raw.type==="ds"?617.96*x.len+36.04:raw.type==="rna"?321.47*x.len+18.02:308.97*x.len+18.02;const nM=ngul/per*1e6;rows.push(["Molar",fmtNum(nM,4)+" nM"],["Copies per µL",fmtNum(nM*1e-9*NA*1e-6,3)])}
+    const n=[];if(x.r280!=null)n.push(x.r280>=1.75?`A260/280 ${x.r280}: clean.`:`A260/280 ${x.r280}: below 1.8 points to protein or phenol.`);
+    if(x.r230!=null)n.push(x.r230>=1.8?`A260/230 ${x.r230}: clean.`:`A260/230 ${x.r230}: below 1.8 points to salt, guanidine or carbohydrate carry-over.`);
+    return {rows,note:n.join(" ")};}},
+ {id:"beer",cat:"spectro",title:"Beer-Lambert (any species)",blurb:"Solve for absorbance, ε, path length or concentration.",both:1,
+  fields:[fld("a","Absorbance","num","","0.42"),fld("eps","ε (M⁻¹ cm⁻¹)","num","","6220"),fld("l","Path length","len","cm","1"),fld("c","Concentration","conc","µM","")],
+  solve:["c","a","eps","l"],def:"c",
+  calc(x,s){const {a,eps,l,c}=x;if(s==="c"&&a!=null&&eps&&l)return {set:{c:a/(eps*l)}};if(s==="a"&&eps&&l&&c!=null)return {set:{a:eps*l*c}};
+    if(s==="eps"&&a!=null&&l&&c)return {set:{eps:a/(l*c)}};if(s==="l"&&a!=null&&eps&&c)return {set:{l:a/(eps*c)}};return {};},formula:"A = ε × l × c"},
+ {id:"wave",cat:"spectro",title:"Wavelength, energy, wavenumber",blurb:"nm, eV, cm⁻¹ and kJ/mol for photons.",both:1,
+  fields:[fld("e","Value","energy","eV","3.1")],
+  calc(x){const e=x.e;if(!e)return {};const rows=[["Wavelength",fmtNum(119626.566/e,5)+" nm"]].concat(Object.keys(EU).filter(k=>!/kT|THz/.test(k)).map(k=>[k,fmtNum(e/EU[k],6)]));rows.push(["Frequency",fmtNum(e/EU.THz,5)+" THz"]);return {rows};},
+  formula:"E = h c / λ; λ (nm) = 119 626.6 / E (kJ/mol)"},
+ /* ---------- molecular biology ---------- */
+ {id:"ligation",cat:"molbio",title:"Ligation insert:vector",blurb:"Insert mass for a molar ratio.",
+  fields:[fld("vl","Vector length (bp)","num","","5400"),fld("vm","Vector mass","mass","ng","50"),fld("il","Insert length (bp)","num","","900"),fld("ratio","Insert:vector molar ratio","num","","3")],
+  calc(x){const {vl,vm,il,ratio}=x;if(!vl||vm==null||!il||!ratio)return {};const im=ratio*vm*il/vl;
+    return {rows:[["Insert",massStr(im)],["Vector",fmtNum(vm/(617.96*vl+36.04)*1e18,4)+" fmol"],["Insert",fmtNum(im/(617.96*il+36.04)*1e18,4)+" fmol"]]};},
+  formula:"insert mass = ratio × vector mass × insert length / vector length"},
+ {id:"dnamol",cat:"molbio",title:"DNA mass and moles",blurb:"ng to pmol and copies for a dsDNA or ssDNA length.",
+  fields:[fld("len","Length (bp or nt)","num","","3000"),fld("type","Strands","select","","ds",{opts:[["ds","double-stranded"],["ss","single-stranded"]]}),fld("m","Mass","mass","ng","100")],
+  calc(x,s,raw){const {len,m}=x;if(!len||m==null)return {};const mw=raw.type==="ss"?308.97*len+18.02:617.96*len+36.04;const mol=m/mw;
+    return {rows:[["Molar mass",fmtNum(mw,5)+" g/mol"],["Amount",amountStr(mol)],["Copies",fmtNum(mol*NA,3)]]};}},
+ {id:"pcr",cat:"molbio",title:"Master mix",blurb:"Scale a per-reaction recipe to N reactions with extra.",
+  fields:[fld("n","Reactions","num","","12"),fld("extra","Extra (%)","num","","10"),fld("recipe","Per reaction: one line each, name and µL","area","","2× Q5 master mix 12.5\nForward primer 10 µM 1.25\nReverse primer 10 µM 1.25\nTemplate 1\nWater 9")],
+  calc(x,s,raw){const n=x.n,ex=(x.extra??0)/100;if(!n)return {};const k=n*(1+ex);let tot=0;const rows=[];
+    String(raw.recipe||"").split("\n").forEach(l=>{const m=/^(.*?)[\s:]+(-?[\d.,]+)\s*(µL|ul|uL)?\s*$/.exec(l.trim());if(!m)return;const v=num(m[2]);if(v==null)return;tot+=v;rows.push([m[1],fmtNum(v*k,4)+" µL"])});
+    if(!rows.length)return {warn:"Write one component per line, ending with its volume in µL."};
+    rows.push(["Total mix ("+fmtNum(k,3)+" reactions)",fmtNum(tot*k,4)+" µL"],["Per reaction",fmtNum(tot,4)+" µL"]);return {rows};}},
+ /* ---------- cells ---------- */
+ {id:"rcf",cat:"cells",title:"Centrifuge: rpm and g",blurb:"Relative centrifugal force for a rotor radius.",
+  fields:[fld("r","Rotor radius","len","cm","8.6"),fld("rpm","Speed (rpm)","num","","13000"),fld("g","RCF (× g)","num","","")],solve:["g","rpm","r"],def:"g",
+  calc(x,s){const {r,rpm,g}=x;if(s==="g"&&r&&rpm)return {set:{g:1.118e-5*r*rpm*rpm}};if(s==="rpm"&&r&&g)return {set:{rpm:Math.sqrt(g/(1.118e-5*r))}};if(s==="r"&&rpm&&g)return {set:{r:g/(1.118e-5*rpm*rpm)}};return {};},
+  formula:"RCF = 1.118 × 10⁻⁵ × r (cm) × rpm²"},
+ {id:"od",cat:"cells",title:"Culture OD and dilution",blurb:"Cells per mL from OD600, and how much culture to start at a target OD.",
+  fields:[fld("od","Measured OD600","num","","1.8"),fld("d","Dilution measured at","num","","1"),fld("f","Cells per mL at OD 1","num","","8e8"),fld("t","Target OD600","num","","0.1"),fld("v","Target volume","vol","mL","50")],
+  calc(x){const od=(x.od??0)*(x.d||1);if(!od)return {};const rows=[["OD600 of the culture",fmtNum(od,4)],["Cells per mL",fmtNum(od*(x.f||8e8),3)]];
+    if(x.t&&x.v){const vc=x.t*x.v/od;rows.push(["Culture to add",volStr(vc)],["Medium",volStr(x.v-vc)])}
+    return {rows,note:"8 × 10⁸ cells/mL per OD unit is typical for E. coli; calibrate it for your strain and photometer."};}},
+ {id:"hemo",cat:"cells",title:"Hemocytometer count",blurb:"Cells per mL, viability and the volume to seed.",
+  fields:[fld("counts","Live cells per large square (comma separated)","text","","52, 47, 55, 50"),fld("dead","Dead cells counted in the same squares (optional)","num","",""),fld("d","Dilution (e.g. 2 for 1:1 trypan blue)","num","","2"),fld("seed","Cells to seed","num","","2e5"),fld("vs","Volume per well","vol","mL","2")],
+  calc(x,s,raw){const cs=String(raw.counts||"").split(/[,;\s]+/).map(num).filter(v=>v!=null);if(!cs.length)return {};
+    const live=cs.reduce((a,b)=>a+b,0),per=live/cs.length*1e4*(x.d||1);const rows=[["Live cells per mL",fmtNum(per,3)]];
+    if(x.dead!=null)rows.push(["Viability",fmtNum(live/(live+x.dead)*100,3)+" %"]);
+    if(x.seed)rows.push(["Suspension per well",volStr(x.seed/per/1000)+" (for "+fmtNum(x.seed,3)+" cells)"]);
+    return {rows,note:"Each large square holds 0.1 µL, hence × 10⁴ per mL."};}},
+ /* ---------- enzymes ---------- */
+ {id:"activity",cat:"enzymes",title:"Enzyme activity from ΔA/min",blurb:"Units per mL, specific activity and kcat from a spectrophotometric rate.",
+  fields:[fld("dA","ΔA per minute (absolute)","num","","0.120"),fld("epsP","Chromophore","select","","6220",{opts:EPS.map(([n,v])=>[String(v),n])}),fld("eps","ε (M⁻¹ cm⁻¹)","num","","6220"),fld("l","Path length","len","cm","1"),
+    fld("vr","Reaction volume","vol","mL","1"),fld("ve","Enzyme volume in the reaction","vol","µL","10"),fld("ce","Enzyme stock","cmass","mg/mL","0.5"),fld("mw","Enzyme molar mass (Da, for kcat)","num","","")],
+  onChange(id,raw){if(id==="epsP"&&raw.epsP)raw.eps=raw.epsP},
+  calc(x){const {dA,eps,l,vr,ve,ce,mw}=x;if(dA==null||!eps||!l||!vr||!ve)return {};
+    const rate=Math.abs(dA)/(eps*l)*1e6;   /* µmol/L per min */
+    const U=rate*vr;                       /* µmol/min in the cuvette */
+    const UmL=U/(ve*1000);                 /* per mL of enzyme stock */
+    const rows=[["Rate in the cuvette",fmtNum(rate,4)+" µM/min"],["Activity of the stock",fmtNum(UmL,4)+" U/mL"]];
+    if(ce){const sa=UmL/ce;rows.push(["Specific activity",fmtNum(sa,4)+" U/mg"]);if(mw)rows.push(["kcat",fmtNum(sa*mw/60/1000,4)+" s⁻¹"])}
+    return {rows,note:"1 U = 1 µmol of product per minute. Subtract the rate of a no-enzyme blank first; ε of 4-nitrophenol depends strongly on pH below 8."};},
+  formula:"U/mL = |ΔA/min| / (ε l) × V(reaction) / V(enzyme)"},
+ {id:"mmquick",cat:"enzymes",title:"Michaelis-Menten rate",blurb:"Rate or saturation at a substrate concentration; fitting is in Assays.",both:1,
+  fields:[fld("s","Substrate","conc","mM","0.5"),fld("km","Km","conc","mM","0.2"),fld("vmax","Vmax (any rate unit)","num","","100"),fld("ki","Ki for a competitive inhibitor (optional)","conc","µM",""),fld("i","Inhibitor (optional)","conc","µM","")],
+  calc(x){const {s,km,vmax,ki,i}=x;if(s==null||!km)return {};const kapp=km*(ki&&i!=null?1+i/ki:1);const f=s/(kapp+s);
+    const rows=[["Saturation",fmtNum(f*100,4)+" %"]];if(vmax!=null)rows.push(["Rate",fmtNum(vmax*f,4)]);if(ki&&i!=null)rows.push(["Apparent Km",concStr(kapp)]);return {rows};}},
+ /* ---------- physical chemistry ---------- */
+ {id:"energy",cat:"physchem",title:"Energy units",blurb:"Hartree, kcal/mol, kJ/mol, eV, cm⁻¹ and K.",
+  fields:[fld("e","Energy","energy","Eh","0.0015936")],
+  calc(x){if(x.e==null)return {};return {rows:Object.keys(EU).map(k=>[k,fmtNum(x.e/EU[k],7),+(x.e/EU[k]).toPrecision(8)])};}},
+ {id:"boltz",cat:"physchem",title:"Boltzmann populations",blurb:"Populations of conformers or states from relative energies.",
+  fields:[fld("list","Energies, one per line (name and value, or just the value)","area","","conf-A 0.0\nconf-B 0.8\nconf-C 1.9"),fld("u","Unit","select","","kcal/mol",{opts:Object.keys(EU).filter(k=>!/kT|THz|meV/.test(k)).map(k=>[k,k])}),fld("t","Temperature","temp","°C","25")],
+  calc(x,s,raw){const T=x.t??298.15;const L=[];String(raw.list||"").split("\n").forEach((l,i)=>{const p=l.trim().split(/[\s,;\t]+/);if(!p[0])return;const v=num(p[p.length-1]);if(v==null)return;L.push([p.length>1?p.slice(0,-1).join(" "):"#"+(i+1),v*EU[raw.u||"kcal/mol"]])});
+    if(!L.length)return {};const e0=Math.min(...L.map(z=>z[1])),RT=R*T/1000;const w=L.map(z=>Math.exp(-(z[1]-e0)/RT)),Z=w.reduce((a,b)=>a+b,0);
+    return {table:{head:["State","ΔE ("+raw.u+")","Population"],rows:L.map((z,i)=>[z[0],fmtNum((z[1]-e0)/EU[raw.u||"kcal/mol"],4),fmtNum(w[i]/Z*100,4)+" %"])},rows:[["RT",fmtNum(RT/EU["kcal/mol"],4)+" kcal/mol"]]};}},
+ {id:"eyring",cat:"physchem",title:"Eyring: barrier, rate, half-life",blurb:"Solve for ΔG‡, k or t½ at a temperature.",
+  fields:[fld("g","ΔG‡","energy","kcal/mol","20"),fld("k","Rate constant k","rate","s⁻¹",""),fld("th","Half-life (first order)","time","min",""),fld("t","Temperature","temp","°C","25"),fld("kap","Transmission coefficient κ","num","","1")],
+  solve:["k","g","th"],def:"k",
+  calc(x,s){const T=x.t??298.15,kap=x.kap||1,pre=kap*KB*T/H,RT=R*T/1000;
+    let g=x.g,k=x.k;if(s==="g"){if(x.k)k=x.k;else if(x.th)k=Math.LN2/x.th;else return {};g=RT*Math.log(pre/k)}else if(s==="th"){if(g==null)return {};k=pre*Math.exp(-g/RT)}else{if(g==null)return {};k=pre*Math.exp(-g/RT)}
+    const set={};if(s==="g")set.g=g;if(s==="k"||s==="th"){set.k=k;set.th=Math.LN2/k}if(s==="g"&&!x.k)set.k=k;
+    return {set,rows:[["k T / h",fmtNum(KB*T/H,4)+" s⁻¹"],["Half-life",durStr(Math.LN2/k)]]};},
+  formula:"k = κ (k_B T / h) exp(−ΔG‡ / RT)"},
+ {id:"select",cat:"physchem",title:"Selectivity from ΔΔG‡",blurb:"Product ratio, ee and the barrier difference behind them.",
+  fields:[fld("dd","ΔΔG‡","energy","kcal/mol","1.5"),fld("ratio","Ratio (major:minor)","num","",""),fld("ee","ee or de (%)","num","",""),fld("t","Temperature","temp","°C","25")],
+  solve:["ratio","dd","ee"],def:"ratio",
+  calc(x,s){const RT=R*(x.t??298.15)/1000;let r;
+    if(s==="ratio"||s==="ee"){if(x.dd==null)return {};r=Math.exp(x.dd/RT)}else{if(x.ratio)r=x.ratio;else if(x.ee!=null&&x.ee<100)r=(100+x.ee)/(100-x.ee);else return {}}
+    const set={ratio:r,ee:(r-1)/(r+1)*100};if(s==="dd")set.dd=RT*Math.log(r);return {set,rows:[["Major product",fmtNum(r/(1+r)*100,4)+" %"]]};}},
+ {id:"keq",cat:"physchem",title:"ΔG and equilibrium constants",blurb:"ΔG° ↔ K, pKa ↔ ΔG, and the 1 atm to 1 M standard-state correction.",
+  fields:[fld("g","ΔG°","energy","kcal/mol","-2.0"),fld("k","K","num","",""),fld("t","Temperature","temp","°C","25")],solve:["k","g"],def:"k",
+  calc(x,s){const T=x.t??298.15,RT=R*T/1000;let set={};if(s==="k"&&x.g!=null)set={k:Math.exp(-x.g/RT)};else if(s==="g"&&x.k>0)set={g:-RT*Math.log(x.k)};else return {};
+    const K=set.k??x.k;const corr=RT*Math.log(0.0820573661*T);
+    return {set,rows:[["pK (−log K)",fmtNum(-Math.log10(K),4)],["Standard state 1 atm → 1 M",fmtNum(corr/4.184,4)+" kcal/mol ("+fmtNum(corr,4)+" kJ/mol)"],["Per pK unit",fmtNum(RT*Math.LN10/4.184,4)+" kcal/mol"]]};},
+  formula:"ΔG° = −RT ln K; correction = RT ln(RT/p°) per gas-phase species"},
+ {id:"redox",cat:"physchem",title:"Redox: E° and ΔG",blurb:"ΔG = −nFE, and E at other concentrations (Nernst).",
+  fields:[fld("e","E°' (V)","num","","-0.32"),fld("n","Electrons","num","","2"),fld("q","Reaction quotient Q (optional)","num","",""),fld("t","Temperature","temp","°C","25")],
+  calc(x){if(x.e==null||!x.n)return {};const T=x.t??298.15;const g=-x.n*F*x.e/1000;const rows=[["ΔG°'",fmtNum(g,4)+" kJ/mol ("+fmtNum(g/4.184,4)+" kcal/mol)"]];
+    if(x.q>0)rows.push(["E",fmtNum(x.e-R*T/(x.n*F)*Math.log(x.q),4)+" V"]);rows.push(["RT/F ln 10",fmtNum(R*T/F*Math.LN10*1000,4)+" mV"]);return {rows};}},
+ /* ---------- simulation set-up ---------- */
+ {id:"mdbox",cat:"md",title:"Ions and waters in a box",blurb:"Ion pairs for a salt concentration, counter-ions, and water count.",
+  fields:[fld("type","Box","select","","cubic",{opts:Object.keys(BOX).map(k=>[k,BOX[k][1]])}),fld("a","Box size (a)","boxlen","nm","8"),fld("c","Salt concentration","conc","mM","150"),
+    fld("mw","Solute mass (Da, e.g. protein; optional)","num","","29500"),fld("q","Net charge of the solute","num","","-4")],
+  calc(x,s,raw){const a=x.a;if(!a)return {};const V=BOX[raw.type||"cubic"][0]*a*a*a;const vp=(x.mw||0)*1.21e-3;const Vs=Math.max(0,V-vp);
+    const pairs=x.c?Math.round(x.c*Vs*0.602214076):0, q=Math.round(x.q||0);
+    const rows=[["Box volume",fmtNum(V,5)+" nm³"],["Solvent volume",fmtNum(Vs,5)+" nm³"],["Water molecules (about)",fmtNum(Math.round(Vs*33.37),6)],
+      ["Salt ion pairs",String(pairs)],["Counter-ions to neutralise",q?`${Math.abs(q)} ${q<0?"Na⁺ (or K⁺)":"Cl⁻"}`:"none"],
+      ["Total",q<0?`${pairs+Math.abs(q)} cations, ${pairs} anions`:`${pairs} cations, ${pairs+Math.abs(q)} anions`]];
+    return {rows,note:"Solute volume uses 1.21 Å³ per Da; water at 33.4 molecules per nm³. Tools such as SLTCAP correct the ion count for the solute's charge."};}},
+ {id:"conc2n",cat:"md",title:"Molecules and concentration",blurb:"How many copies make a concentration in a volume, and back.",both:1,
+  fields:[fld("v","Volume (nm³)","num","","512"),fld("c","Concentration","conc","mM",""),fld("n","Number of molecules","num","","1")],solve:["c","n","v"],def:"c",
+  calc(x,s){const k=0.602214076;if(s==="c"&&x.v&&x.n!=null)return {set:{c:x.n/(x.v*k)}};if(s==="n"&&x.v&&x.c!=null)return {set:{n:x.c*x.v*k}};if(s==="v"&&x.c&&x.n!=null)return {set:{v:x.n/(x.c*k)}};return {};},
+  formula:"N = c (M) × V (nm³) × 0.6022"},
+ /* ---------- units ---------- */
+ {id:"temp",cat:"units",title:"Temperature",blurb:"°C, K and °F.",
+  fields:[fld("t","Temperature","temp","°C","37")],calc(x){if(x.t==null)return {};return {rows:[["°C",fmtNum(x.t-273.15,6)],["K",fmtNum(x.t,6)],["°F",fmtNum((x.t-273.15)*9/5+32,6)]]};}},
+ {id:"press",cat:"units",title:"Pressure",blurb:"bar, atm, kPa, psi, Torr.",
+  fields:[fld("p","Pressure","num","","1"),fld("u","Unit","select","","bar",{opts:[["bar","bar"],["atm","atm"],["kPa","kPa"],["psi","psi"],["Torr","Torr (mmHg)"]]})],
+  calc(x,s,raw){const P={bar:1e5,atm:101325,kPa:1e3,psi:6894.757,Torr:133.3224};if(x.p==null)return {};const pa=x.p*P[raw.u||"bar"];return {rows:Object.keys(P).map(k=>[k,fmtNum(pa/P[k],6)])};}}
+];
+for(const c of CALCS){const cat=CATS.find(z=>z.id===c.cat);c.p=c.both?"both":cat.p}
+/* concentration units of any family */
+const CANY=["M","mM","µM","nM","pM","g/L","mg/mL","µg/mL","ng/µL","mg/L","% w/v","ppm","×"];
+const kindOf=u=>u in U.conc?"conc":u in U.cmass?"cmass":u;
+const fam=u=>u in U.conc?"M":u in U.cmass?"g":u==="% w/v"?"%":u==="ppm"?"ppm":u==="×"?"x":u;
+const cBase=(v,u)=>v==null?null:u in U.conc?v*U.conc[u]:u in U.cmass?v*U.cmass[u]:v;
+const cFrom=(v,u)=>v==null?null:u in U.conc?v/U.conc[u]:u in U.cmass?v/U.cmass[u]:v;
+/* the largest unit in which the value is at least 1 (0.0005 L shows as 500 µL) */
+function pick(v,tab){const ks=Object.keys(tab).sort((a,b)=>tab[b]-tab[a]),a=Math.abs(v);if(!a)return ks.find(k=>tab[k]===1)||ks[0];for(const k of ks)if(a/tab[k]>=1)return k;return ks[ks.length-1]}
+const volStr=v=>{if(v==null||!isFinite(v))return "–";const u=pick(v,U.vol);return fmtNum(v/U.vol[u],4)+" "+u};
+const massStr=v=>{if(v==null||!isFinite(v))return "–";const u=pick(v,U.mass);return fmtNum(v/U.mass[u],4)+" "+u};
+const concStr=v=>{if(v==null||!isFinite(v))return "–";const u=pick(v,U.conc);return fmtNum(v/U.conc[u],4)+" "+u};
+const amountStr=v=>{if(v==null||!isFinite(v))return "–";const u=pick(v,U.amount);return fmtNum(v/U.amount[u],4)+" "+u};
+function durStr(s){if(!isFinite(s))return "–";if(s<1e-3)return fmtNum(s*1e6,3)+" µs";if(s<1)return fmtNum(s*1e3,3)+" ms";if(s<120)return fmtNum(s,3)+" s";if(s<7200)return fmtNum(s/60,3)+" min";if(s<172800)return fmtNum(s/3600,3)+" h";if(s<3.15e7*2)return fmtNum(s/86400,3)+" days";return fmtNum(s/3.156e7,3)+" years"}
+
+/* ---------------- list ---------------- */
+let cat="", query="", cur=null, raw={}, solving=null;
+const prof=()=>profile();
+const fits=c=>prof()==="hybrid"||c.p==="both"||c.p===prof();
+function renderChips(){
+  const cats=CATS.filter(k=>CALCS.some(c=>c.cat===k.id&&fits(c)));
+  const favN=arr(S.fav).filter(id=>CALCS.some(c=>c.id===id)).length;
+  $("#chips").innerHTML=[`<button class="chip" data-c="" aria-pressed="${!cat}">For you</button>`,
+    favN?`<button class="chip" data-c="fav" aria-pressed="${cat==="fav"}"><i class="i s i-starf"></i> Favourites<span class="c">${favN}</span></button>`:"",
+    ...cats.map(k=>`<button class="chip" data-c="${k.id}" aria-pressed="${cat===k.id}"><span class="dot" style="--cc:var(${k.c})"></span>${k.name}</button>`),
+    `<button class="chip" data-c="all" aria-pressed="${cat==="all"}">Everything</button>`].join("");
+}
+function card(c,i,l,plain){const k=CATS.find(z=>z.id===c.cat);const fav=arr(S.fav).includes(c.id);
+  return `<button class="cc" data-id="${c.id}" style="--cc:var(${k.c})">${fav?'<span class="fav" aria-label="Favourite"><i class="i s i-starf"></i></span>':""}<b>${esc(c.title)}</b><span>${esc(c.blurb)}</span>${plain===true?"":`<span class="cat">${esc(k.name)}</span>`}</button>`}
+function render(){
+  renderChips();
+  $("#subt").textContent={comp:"Energies, kinetics and simulation set-up",exp:"Solutions, buffers, spectra, cells and enzymes",hybrid:"Bench and computational numbers"}[prof()]||"";
+  const q=query;
+  let L=CALCS.filter(c=>q?[c.title,c.blurb,c.cat,CATS.find(z=>z.id===c.cat).name,(c.formula||"")].join(" ").toLowerCase().includes(q):true);
+  if(!q){if(cat==="fav")L=L.filter(c=>arr(S.fav).includes(c.id));else if(cat&&cat!=="all")L=L.filter(c=>c.cat===cat);else if(!cat)L=L.filter(fits)}
+  if(!L.length){$("#list").innerHTML=`<div class="empty">No calculator matches “${esc(q)}”.</div>`;return}
+  let h="";
+  if(!q&&!cat){
+    const rec=arr(S.recent).map(id=>CALCS.find(c=>c.id===id)).filter(c=>c&&fits(c)).slice(0,4);
+    if(rec.length)h+=`<div class="sect">Recently used</div><div class="grid">${rec.map(card).join("")}</div>`;
+    for(const k of CATS){const g=L.filter(c=>c.cat===k.id);if(g.length)h+=`<div class="sect">${esc(k.name)}</div><div class="grid">${g.map(c=>card(c,0,0,true)).join("")}</div>`}
+  }else h=`<div class="grid">${L.map(card).join("")}</div>`;
+  $("#list").innerHTML=h;
+}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;render()});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)openCalc(b.dataset.id)});
+
+/* ---------------- one calculator ---------------- */
+function unitsFor(f){return f.kind==="cany"?CANY:f.kind in U?Object.keys(U[f.kind]):null}
+function openCalc(id){
+  cur=CALCS.find(c=>c.id===id); if(!cur) return;
+  const last=obj(S.last[id]);
+  raw={};for(const f of cur.fields){raw[f.id]=f.id in last?last[f.id]:f.def;const us=unitsFor(f);if(us)raw[f.id+"u"]=last[f.id+"u"]&&us.includes(last[f.id+"u"])?last[f.id+"u"]:f.unit}
+  solving=cur.solve?(cur.solve.includes(last.__solve)?last.__solve:cur.def):null;
+  if(cur.init) cur.init(raw);
+  S.recent=[id,...arr(S.recent).filter(x=>x!==id)].slice(0,8);store.save();
+  const k=CATS.find(z=>z.id===cur.cat), fav=arr(S.fav).includes(id);
+  $("#cBody").innerHTML=`<h2 id="cTitle"><span>${esc(cur.title)}</span><span style="display:flex;gap:2px"><button type="button" class="ibtn" id="favBtn" aria-pressed="${fav}" aria-label="${fav?"Remove from favourites":"Add to favourites"}" style="color:${fav?"var(--gold)":"var(--muted)"}"><i class="i ${fav?"i-starf":"i-star"}"></i></button><button type="button" class="ibtn" data-close aria-label="Close"><i class="i i-x"></i></button></span></h2>
+    <p class="note" style="margin:-4px 0 0;color:var(--muted);font-size:.85rem">${esc(cur.blurb)}</p>
+    ${cur.solve?`<div class="seg" id="solveSeg" role="group" aria-label="Solve for">${cur.solve.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===solving}">${esc(shortLabel(cur.fields.find(f=>f.id===s).label))}</button>`).join("")}</div>`:""}
+    <div class="fields" id="fields">${cur.fields.map(fieldHTML).join("")}</div>
+    <div class="outs" id="outs"></div>
+    ${cur.formula?`<p class="formula">Formula: <code>${esc(cur.formula)}</code></p>`:""}
+    <div class="sbar"><button type="button" class="btn ghost" id="resetBtn">Reset</button><button type="button" class="btn" id="copyAll">Copy results</button></div>`;
+  $("#dlg").showModal();
+  compute();
+}
+const shortLabel=l=>l.replace(/\s*\(.*$/,"").replace(/^(Stock|Final|Target|Measured)\s+/i,m=>m);
+function fieldHTML(f){
+  const v=raw[f.id]??"", solved=solving===f.id;
+  if(f.kind==="select") return `<label class="f"><span>${esc(f.label)}</span><select data-f="${f.id}">${f.opts.map(([k,n])=>`<option value="${esc(k)}"${String(v)===String(k)?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
+  if(f.kind==="area") return `<label class="f"><span>${esc(f.label)}</span><textarea data-f="${f.id}" class="mono" spellcheck="false" rows="5">${esc(v)}</textarea></label>`;
+  if(f.kind==="text") return `<label class="f"><span>${esc(f.label)}</span><input data-f="${f.id}" value="${esc(v)}" ${f.mono?'class="mono" autocapitalize="off" spellcheck="false"':""} autocomplete="off"></label>`;
+  const us=unitsFor(f);
+  const mwBtn=f.kind==="mw"?`<button type="button" class="btn sm" data-mw="${f.id}">Pick</button>`:"";
+  return `<div class="f${solved?" solved":""}" data-wrap="${f.id}"><span><label for="i_${f.id}">${esc(f.label)}</label>${solved?"<small>result</small>":""}</span><div class="iu">
+    <input id="i_${f.id}" data-f="${f.id}" inputmode="decimal" autocomplete="off" value="${esc(v)}" ${solved?"readonly":""}>
+    ${us?`<select data-u="${f.id}" aria-label="Unit">${us.map(u=>`<option${raw[f.id+"u"]===u?" selected":""}>${esc(u)}</option>`).join("")}</select>`:""}${mwBtn}</div></div>`;
+}
+function values(){
+  const x={};
+  for(const f of cur.fields){
+    if(f.kind==="select"||f.kind==="text"||f.kind==="area"){continue}
+    let v=num(raw[f.id]);
+    if(f.kind==="mw"&&v==null){const m=mwOf(raw[f.id]);v=m?m.mw:null}
+    if(solving===f.id){x[f.id]=null;continue}
+    if(f.kind==="cany") x[f.id]=cBase(v,raw[f.id+"u"]);
+    else x[f.id]=f.kind in U?toBase(f.kind,v,raw[f.id+"u"]):v;
+  }
+  return x;
+}
+function compute(){
+  if(!cur) return;
+  let r={};
+  try{r=cur.calc(values(),solving,raw)||{}}catch(e){r={warn:"Could not calculate: "+e.message}}
+  for(const f of cur.fields){
+    if(f.id!==solving&&!isDerived(f.id)) continue;
+    const el=$("#i_"+f.id); if(!el) continue;
+    const b=r.set&&r.set[f.id]!=null?r.set[f.id]:null;
+    const v=b==null?null:f.kind==="cany"?cFrom(b,raw[f.id+"u"]):f.kind in U?fromBase(f.kind,b,raw[f.id+"u"]):b;
+    if(f.id===solving||b!=null) el.value=v==null||!isFinite(v)?"":plainNum(v,5);
+    if(f.id!==solving&&b!=null) raw[f.id]=el.value;
+  }
+  let h="";
+  if(solving&&r.set&&r.set[solving]!=null){const f=cur.fields.find(z=>z.id===solving);const el=$("#i_"+solving);
+    h+=`<div class="out main"><span class="l">${esc(shortLabel(f.label))}</span><span style="display:flex;align-items:center;gap:2px"><span class="v">${esc(el?el.value:"")} ${esc(raw[solving+"u"]||"")}</span><button type="button" class="cp" data-copy="${esc(el?el.value:"")}" aria-label="Copy"><i class="i i-copy"></i></button></span></div>`}
+  for(const [l,v,c] of r.rows||[]) h+=`<div class="out"><span class="l">${esc(l)}</span><span style="display:flex;align-items:center;gap:2px"><span class="v">${esc(v)}</span><button type="button" class="cp" data-copy="${esc(c!=null?c:String(v))}" aria-label="Copy"><i class="i i-copy"></i></button></span></div>`;
+  if(r.table) h+=`<div class="tbl scrollx"><table class="t"><thead><tr>${r.table.head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${r.table.rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  if(r.warn) h+=`<div class="warnbox">${esc(r.warn)}</div>`;
+  if(r.note) h+=`<p class="formula">${esc(r.note)}</p>`;
+  if(!h) h=`<p class="formula">Fill in the fields above.</p>`;
+  $("#outs").innerHTML=h;
+  cur.__last=r;
+}
+/* fields a calculator also derives besides the one being solved (Eyring: k and t½ move together) */
+const isDerived=id=>cur&&cur.id==="eyring"&&solving!=="g"&&(id==="th"||id==="k")||cur&&cur.id==="select"&&(id==="ratio"||id==="ee")&&solving!=="dd";
+function saveLast(){if(!cur)return;S.last[cur.id]={...raw,__solve:solving};store.save()}
+$("#cBody").addEventListener("input",e=>{
+  const t=e.target; if(t.dataset.f){raw[t.dataset.f]=t.value; if(cur.onChange){const before=JSON.stringify(raw);cur.onChange(t.dataset.f,raw);if(JSON.stringify(raw)!==before)syncInputs()} compute(); saveLast()}
+});
+$("#cBody").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.u){raw[t.dataset.u+"u"]=t.value;compute();saveLast()}
+  else if(t.dataset.f&&t.tagName==="SELECT"){raw[t.dataset.f]=t.value;if(cur.onChange){cur.onChange(t.dataset.f,raw);syncInputs()}compute();saveLast()}
+});
+function syncInputs(){for(const f of cur.fields){const el=$(`[data-f="${f.id}"]`,$("#cBody"));if(el&&el!==document.activeElement&&el.value!==String(raw[f.id]??""))el.value=raw[f.id]??""}}
+$("#cBody").addEventListener("click",e=>{
+  const s=e.target.closest("[data-s]");
+  if(s){solving=s.dataset.s;$$("#solveSeg [data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===solving));
+    $("#fields").innerHTML=cur.fields.map(fieldHTML).join("");compute();saveLast();return}
+  const c=e.target.closest("[data-copy]"); if(c){copyText(c.dataset.copy);return}
+  const m=e.target.closest("[data-mw]"); if(m){openMW(m.dataset.mw);return}
+  if(e.target.closest("#favBtn")){const id=cur.id,on=!arr(S.fav).includes(id);S.fav=on?[...arr(S.fav),id]:arr(S.fav).filter(x=>x!==id);store.save();
+    const b=$("#favBtn");b.innerHTML=`<i class="i ${on?"i-starf":"i-star"}"></i>`;b.style.color=on?"var(--gold)":"var(--muted)";b.setAttribute("aria-pressed",on);toast(on?"Added to favourites":"Removed from favourites");render();return}
+  if(e.target.closest("#resetBtn")){delete S.last[cur.id];store.save();openCalc(cur.id);return}
+  if(e.target.closest("#copyAll")){const r=cur.__last||{};const lines=[cur.title];
+    for(const f of cur.fields){const v=$(`[data-f="${f.id}"]`,$("#cBody"));if(v&&v.value!=="")lines.push(`${shortLabel(f.label)}: ${f.kind==="select"?v.options[v.selectedIndex].text:v.value}${raw[f.id+"u"]?" "+raw[f.id+"u"]:""}`)}
+    for(const [l,v] of r.rows||[]) lines.push(`${l}: ${v}`);
+    if(r.table) lines.push(r.table.head.join("\t"),...r.table.rows.map(x=>x.join("\t")));
+    copyText(lines.join("\n").replace(/×10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(m,e)=>"e"+e.replace(/./g,c=>({"⁻":"-","⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"})[c])),"Results copied")}
+});
+$("#dlg").addEventListener("close",()=>{saveLast();cur=null});
+
+/* ---------------- molar mass picker ---------------- */
+let mwTarget=null;
+function openMW(fid){mwTarget=fid;$("#mwQ").value=raw[fid]&&!/^[\d.,\s]+$/.test(raw[fid])?raw[fid]:"";paintMW();$("#mwDlg").showModal();setTimeout(()=>$("#mwQ").focus(),60)}
+function paintMW(){
+  const q=$("#mwQ").value.trim(), n=norm(q);
+  const m=mwOf(q);
+  $("#mwRes").innerHTML=m?`<span class="lab">${esc(m.src==="formula"?"From the formula":m.src==="number"?"Number":m.src)}${m.f&&m.src!=="formula"?` · <span class="mono">${esc(m.f)}</span>`:""}</span><div class="big">${fmtNum(m.mw,6)} g/mol</div>`:`<span class="lab">${q?"Not a known name or a formula":"Type a formula or a name"}</span>`;
+  const L=allCompounds().filter(c=>!n||norm(c.name).includes(n)||norm(c.f).includes(n)).slice(0,60);
+  $("#mwList").innerHTML=L.map(c=>{const comp=parseFormula(c.f);return `<button type="button" data-n="${esc(c.name)}"><span>${esc(c.name)}${c.mine?" ★":""}</span><small>${comp?fmtNum(c.mw||massOf(comp),6):""}</small></button>`}).join("");
+}
+$("#mwQ").addEventListener("input",paintMW);
+$("#mwList").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;$("#mwQ").value=b.dataset.n;paintMW()});
+$("#mwUse").addEventListener("click",()=>{const m=mwOf($("#mwQ").value);if(!m){toast("Pick a compound or type a formula");return}
+  raw[mwTarget]=plainNum(m.mw,6);const el=$("#i_"+mwTarget);if(el)el.value=raw[mwTarget];$("#mwDlg").close();compute();saveLast()});
+$("#mwPub").addEventListener("click",async()=>{
+  const q=$("#mwQ").value.trim();if(!q){toast("Type a name or CAS number first");return}
+  if(!allowed("pubchem")){toast("PubChem is switched off in Settings, Privacy");return}
+  const b=$("#mwPub");b.disabled=true;b.textContent="Looking up…";
+  try{const j=await getJSON(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,MolecularWeight,Title/JSON`);
+    const p=j&&j.PropertyTable&&j.PropertyTable.Properties&&j.PropertyTable.Properties[0];if(!p)throw {code:404};
+    $("#mwRes").innerHTML=`<span class="lab">PubChem CID ${esc(p.CID)} · ${esc(p.Title||q)} · <span class="mono">${esc(p.MolecularFormula)}</span></span><div class="big">${fmtNum(+p.MolecularWeight,6)} g/mol</div>`;
+    $("#mwQ").value=p.MolecularFormula;
+    if(confirm(`Add “${p.Title||q}” (${p.MolecularFormula}) to My compounds?`)){S.compounds=[{name:p.Title||q,f:p.MolecularFormula,mw:+p.MolecularWeight},...arr(S.compounds)];store.save();paintMW()}
+  }catch(e){toast(e&&e.code===404?"PubChem has no compound by that name":netErr(e))}
+  finally{b.disabled=false;b.textContent="Look up in PubChem"}
+});
+
+/* ---------------- my compounds ---------------- */
+function paintComp(){
+  $("#cpList").innerHTML=arr(S.compounds).map((c,i)=>`<button type="button" data-i="${i}" aria-label="Remove ${esc(c.name)}"><span>${esc(c.name)} <small>${esc(c.f||"")}</small></span><small>${fmtNum(c.mw||massOf(parseFormula(c.f)||{}),6)} g/mol ✕</small></button>`).join("")||`<p class="note" style="margin:0">None yet.</p>`;
+}
+$("#compBtn").addEventListener("click",()=>{$("#cpName").value="";$("#cpF").value="";$("#cpHint").textContent="";paintComp();$("#compDlg").showModal()});
+$("#cpF").addEventListener("input",()=>{const v=$("#cpF").value.trim(),n=num(v),c=parseFormula(v);$("#cpHint").style.color=c||n?"var(--muted)":"var(--danger)";$("#cpHint").textContent=!v?"":n&&!c?`${n} g/mol`:c?`${fmtNum(massOf(c),6)} g/mol`:"Not a formula"});
+$("#cpAdd").addEventListener("click",()=>{const name=$("#cpName").value.trim(),v=$("#cpF").value.trim(),n=num(v),c=parseFormula(v);
+  if(!name||!(c||n)){$("#cpHint").style.color="var(--danger)";$("#cpHint").textContent="Give a name and a formula or a molar mass";return}
+  S.compounds=[{name,f:c?v:"",mw:c?null:n},...arr(S.compounds)];store.save();$("#cpName").value="";$("#cpF").value="";$("#cpHint").textContent="Added";paintComp()});
+$("#cpList").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;S.compounds.splice(+b.dataset.i,1);store.save();paintComp()});
+
+/* ---------------- backup ---------------- */
+$("#exportBtn").addEventListener("click",()=>saveFile(`calculators-${stamp()}.json`,JSON.stringify({app:"calculators",version:1,exported:new Date().toISOString(),...S},null,1)));
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=="calculators")throw 0;
+    const names=new Set(arr(S.compounds).map(c=>c.name));let n=0;for(const c of arr(o.compounds))if(c&&c.name&&!names.has(c.name)){S.compounds.push(c);n++}
+    S.fav=[...new Set([...arr(S.fav),...arr(o.fav)])];S.last={...obj(o.last),...S.last};store.save();render();toast(`Imported ${n} compound${n===1?"":"s"} and your favourites`)}
+  catch(_){toast("Choose a .json backup exported from Calculators")}e.target.value=""});
+
+setupMenu(); render(); $("#sync").textContent=store.status();
+if(window.SuiteApps) window.SuiteApps.onChange(()=>{cat="";render()});
+window.suiteReceive=msg=>{if(msg&&msg.open)openCalc(msg.open)};
+window.__calc={CALCS,parseFormula,massOf,mwOf,values:()=>values(),open:openCalc,raw:()=>raw};
+})();
+</script>
+</body>
+</html>

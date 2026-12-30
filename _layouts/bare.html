@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}" data-mode="dark" data-palette="cherenkov">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+{% seo %}
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark light">
+    <script src="{{ '/assets/js/theme.js' | relative_url }}?v={{ site.github.build_revision }}"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ '/assets/img/favicon.svg' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.github.build_revision }}">
+  </head>
+  <body class="page-{{ page.kind }}">
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <a class="brand" href="{{ '/' | relative_url }}" aria-label="Back to the SciAscent site">{% include mark.html id="top" %}{% include wordmark.html %}</a>
+        <div class="demo-bar">
+          <span class="say">Demo with invented data</span>
+          <label class="vh" for="work">Your work</label>
+          <select id="work"><option value="all">Everything</option><option value="comp">Computational</option><option value="exp">Experimental</option><option value="" hidden>Your choice</option></select>
+          <button type="button" class="link" id="again">Start again</button>
+        </div>
+      </div>
+    </header>
+    <main>{{ content }}</main>
+    <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.github.build_revision }}" defer></script>
+    <script>
+      (function () {
+        var f = document.getElementById("app"), work = document.getElementById("work"), w = function () { return f.contentWindow; };
+        /* the app keeps which of its apps are off; here that is one of three choices, or the visitor's own */
+        function sync() { try { work.value = w().SciAscentDemo.shown(); } catch (e) { /* not there yet */ } }
+        f.addEventListener("load", sync); window.addEventListener("storage", sync);
+        work.addEventListener("change", function () { if (!work.value) return; w().SciAscentDemo.show(work.value); w().location.reload(); });
+        document.getElementById("again").addEventListener("click", function () { if (w().SciAscentDemo && w().SciAscentDemo.reset(work.value)) w().location.replace("control-center.html?d=" + Date.now() + "#today"); });
+      })();
+    </script>
+  </body>
+</html>

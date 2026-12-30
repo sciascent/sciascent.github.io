@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job script generator</title>
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  color-scheme:dark;
+  --paper:var(--t-bg,#000000); --surface:var(--t-surface,#131316); --sunk:var(--t-field,#0F0F12); --ink:var(--t-ink,#F2F2F4); --muted:var(--t-muted,#9D9DA5); --line:var(--t-line,#2E2E35);
+  --accent:var(--t-accent,#EBA8E4); --accent2:var(--t-accent2,#A7CBF4); --accent-soft:var(--t-accent-soft,#35263A); --ochre:var(--t-gold,#E6C170); --ochre-soft:var(--t-pinbg,#2A2413); --good:var(--t-green,#7DCB9C); --bad:var(--t-danger,#EF5A50);
+  --ocean:var(--t-field,#0F0F12); --land:var(--t-faint,#28282E); --visited:#8A6A2E; --pin:var(--t-accent,#EBA8E4);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --r-lg:14px; --r-sm:10px;
+  --sans:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono","Droid Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+img{max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:.1rem;max-width:1100px;margin:0 auto;padding:.9rem 1rem .35rem}
+.brand h1{font-size:1.35rem;font-weight:600;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:.9rem}
+nav.tabs{display:flex;gap:.25rem;max-width:1100px;margin:0 auto;padding:0 .75rem;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:.55rem .6rem .5rem;color:var(--muted);cursor:pointer;font-weight:500;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:1.25rem 1rem 3rem}
+section.tool{display:none}
+section.tool.active{display:block}
+.intro{max-width:68ch;color:var(--muted);margin:0 0 1.25rem}
+h2{font-size:1.2rem;margin:0 0 .25rem;font-weight:600}
+h3{font-size:1rem;margin:0 0 .6rem;font-weight:600}
+
+.grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.grid>*{min-width:0}
+@media (min-width:860px){.grid.two{grid-template-columns:1fr 1fr}.grid.side{grid-template-columns:minmax(0,1fr) 340px}.grid.side-l{grid-template-columns:340px minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1rem}
+.panel.flat{background:var(--sunk)}
+
+label.f{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.25rem}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);padding:.5rem .6rem;min-height:2.5rem}
+textarea{min-height:6rem;resize:vertical;font-family:var(--mono);font-size:.9rem}
+.row{display:flex;gap:.75rem;flex-wrap:wrap}
+.row>*{flex:1 1 140px;min-width:0}
+.field{margin-bottom:.8rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:.45rem .8rem;cursor:pointer;font-weight:500;min-height:2.4rem}
+@media (hover:hover){.btn:hover{border-color:var(--accent)}}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.small{padding:.25rem .55rem;min-height:2rem;font-size:.88rem}
+.btn.danger{color:var(--bad)}
+.hint{font-size:.85rem;color:var(--muted);margin:.35rem 0 0}
+.warn{font-size:.88rem;background:var(--ochre-soft);color:var(--ink);border-left:3px solid var(--ochre);padding:.5rem .7rem;border-radius:var(--r-sm);margin:.5rem 0}
+.num{font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.3rem .75rem;cursor:pointer;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.84rem}
+td.r,th.r{text-align:right}
+pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);padding:.8rem;overflow-x:auto;font-family:var(--mono);font-size:.84rem;line-height:1.45;margin:0;white-space:pre}
+.toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.5rem .9rem;border-radius:var(--r-sm);font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* converter: the energy ladder */
+.ladder{display:grid;gap:.5rem}
+.rung{display:grid;grid-template-columns:7.5rem 1fr;align-items:center;gap:.6rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:.35rem .5rem .35rem .8rem}
+.rung.src{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.rung span{font-weight:500}
+.rung input{border:0;background:transparent;font-family:var(--mono);font-size:1.05rem;text-align:right;min-height:2.2rem}
+.pop-bar{height:.55rem;background:var(--accent);border-radius:3px;min-width:1px}
+
+/* eyring */
+.big{font-size:1.9rem;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.2rem .9rem;font-size:.95rem}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+
+/* dft */
+.q{margin-bottom:1rem}
+.q>p{margin:0 0 .4rem;font-weight:500}
+.rec h4{margin:.9rem 0 .25rem;font-size:.9rem;color:var(--muted);font-weight:500}
+.rec .lvl{font-size:1.25rem;font-weight:600;margin:.1rem 0}
+.rec ul{margin:.25rem 0 0;padding-left:1.1rem}
+.rec li{margin:.2rem 0}
+
+/* journals */
+.jr td:first-child{font-weight:500}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:0 .45rem;margin:.1rem .15rem 0 0;color:var(--muted)}
+.oa-diamond{color:var(--good)}
+.oa-gold{color:var(--ochre)}
+dialog{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--ink);padding:1.1rem;width:min(520px,calc(100vw - 2rem))}
+dialog::backdrop{background:var(--t-backdrop,rgba(10,15,20,.45))}
+
+/* map */
+.map-shell{position:relative;background:var(--ocean);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;height:min(62vh,560px);touch-action:none}
+.map-shell svg{display:block;width:100%;height:100%}
+.country{fill:var(--land);stroke:var(--ocean);stroke-width:.4}
+.country.visited{fill:var(--visited)}
+.pin circle{fill:var(--pin);stroke:var(--surface)}
+.pin.sel circle{fill:var(--ochre)}
+.map-ctrl{position:absolute;right:.6rem;top:.6rem;display:flex;flex-direction:column;gap:.3rem}
+.map-ctrl .btn{width:2.4rem;justify-content:center;padding:0}
+.map-mode{position:absolute;left:.6rem;top:.6rem}
+.map-mode .btn[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.stat-line{display:flex;gap:1.25rem;flex-wrap:wrap;margin:.6rem 0 0;color:var(--muted);font-size:.92rem}
+.stat-line b{color:var(--ink);font-size:1.1rem}
+.place-list{list-style:none;margin:0;padding:0;max-height:380px;overflow-y:auto}
+.place-list li{padding:.5rem .4rem;border-bottom:1px solid var(--line);cursor:pointer;border-radius:var(--r-sm)}
+.place-list li.sel{background:var(--sunk)}@media (hover:hover){.place-list li:hover{background:var(--sunk)}}
+.place-list small{color:var(--muted)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:.4rem;margin:.5rem 0}
+.photos figure{margin:0;position:relative}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);display:block;cursor:zoom-in}
+.photos button{position:absolute;top:.2rem;right:.2rem;background:var(--surface);border:1px solid var(--line);border-radius:999px;width:1.6rem;height:1.6rem;cursor:pointer;line-height:1;padding:0}
+.lightbox img{max-height:75vh;margin:0 auto;display:block}
+.empty{color:var(--muted);font-size:.92rem;padding:.6rem 0}
+.sync{font-size:.8rem;color:var(--muted)}
+
+/* ---- Theme: dark with pink-to-blue accents (shared with research-log) ---- */
+body{background-color:var(--t-bg,#000);background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 90px,var(--t-head3,#15121A) 210px,var(--t-bg,#000) 320px);background-repeat:no-repeat;background-size:100% 340px}
+header.top{background:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-headbar,#2A2432) 100%);border-bottom-color:var(--t-line,#2E2E35)}
+.brand h1{font-weight:500;font-size:1.6rem;letter-spacing:0}
+nav.tabs button[aria-selected="true"]{border-bottom-color:transparent;background:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%) bottom/100% 3px no-repeat}
+.panel{border-color:var(--t-faint,#28282E)}
+input:focus,select:focus,textarea:focus{border-color:var(--t-focus,#9C8BC0);outline:none}
+.btn{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43)}
+@media (hover:hover){.btn:hover{border-color:var(--t-focus,#9C8BC0)}}
+.btn.primary,.map-mode .btn[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C)}
+.chip{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C);font-weight:500}
+.pop-bar{background:var(--grad)}
+.oa-diamond{color:var(--good)}
+.oa-gold{color:var(--ochre)}
+.toast{background:var(--t-raised2,#26262C);color:var(--ink)}
+dialog{background:var(--t-raised,#1D1D22);border-color:var(--t-line,#2E2E35)}
+dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
+.sync{color:var(--t-dim,#6F6F77)}
+.hbtns{display:flex;align-items:center;position:relative}
+.ibtn{min-width:44px;min-height:44px;display:inline-grid;place-items:center;border:0;background:none;color:var(--t-muted);cursor:pointer;padding:0}
+.menu{position:absolute;right:0;min-width:210px;display:none;z-index:20}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:none;cursor:pointer;color:inherit}
+.menu hr{border:0;border-top:1px solid var(--t-line);margin:4px 8px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+.wrap > main{max-width:none;margin:0;padding:0}
+body{padding-bottom:0}
+.btn{justify-content:center;text-align:center;display:inline-flex;align-items:center;gap:8px}
+.btnpair{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 14px}
+.panel{padding-top:18px}
+pre.code{border-radius:18px}
+.warn{border-radius:14px}
+.kept{display:flex;flex-direction:column;margin:0 0 16px;border-radius:20px;overflow:hidden}
+.kept:empty{display:none}
+.kept > .fds{margin:0 -16px!important;border:0!important;box-shadow:none!important;background:none!important}.kept .fdb .kr{margin:0 4px 0 16px}
+.kr{display:flex;align-items:center;gap:4px;min-height:58px;padding:4px 0;margin-right:-12px}
+.kr+.kr{border-top:1px solid var(--g-hair,var(--line))}
+.kr .tx{flex:1;min-width:0;text-align:left;border:0;background:none;padding:6px 0;cursor:pointer}
+.kr b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kr small{display:block;color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr.on b{color:var(--accent)}
+.nowon{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.92rem;color:var(--muted)}.nowon b{color:var(--ink);font-weight:500}
+textarea.code{background:var(--sunk);width:100%;min-height:420px;border-radius:18px;font-size:.84rem;line-height:1.45;white-space:pre;overflow:auto;padding:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Job scripts</h1></div><div class="hbtns"><button type="button" class="ibtn" data-about="about" data-title="Job scripts" aria-label="About this app"><i class="i i-info"></i></button></div></header>
+<main>
+<div class="kept panel" id="kept" style="padding:0" aria-label="Scripts you kept"></div>
+<section class="tool active" id="tool-jobs" role="tabpanel">
+  <div class="grid side-l">
+    <div class="panel open-form">
+      <div class="row">
+        <div class="field"><label class="f" for="js-preset">Preset</label><select id="js-preset"></select></div>
+      </div>
+      <div class="btnpair">
+        <button class="btn small" id="js-save">Save as preset</button>
+        <button class="btn small danger" id="js-del">Delete</button>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="js-sched">Scheduler</label><select id="js-sched"><option value="slurm">SLURM</option><option value="pbs">PBS Pro / Torque</option></select></div>
+        <div class="field"><label class="f" for="js-sw">Software</label><select id="js-sw">
+          <option value="gaussian">Gaussian 16</option><option value="orca">ORCA</option><option value="cp2k">CP2K</option>
+          <option value="gromacs">GROMACS</option><option value="amber">AMBER (pmemd)</option><option value="custom">Custom command</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="js-name">Job name</label><input id="js-name" type="text" value="job"></div>
+      </div>
+      <h3 class="fs">Resources</h3>
+      <div class="row">
+        <div class="field"><label class="f" for="js-part">Partition / queue</label><input id="js-part" type="text" placeholder="normal"></div>
+        <div class="field"><label class="f" for="js-time">Walltime (HH:MM:SS)</label><input id="js-time" type="text" value="24:00:00"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="js-nodes">Nodes</label><input id="js-nodes" type="number" value="1" min="1"></div>
+        <div class="field"><label class="f" for="js-ntasks">MPI tasks per node</label><input id="js-ntasks" type="number" value="1" min="1"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="js-cpus">Threads per task</label><input id="js-cpus" type="number" value="16" min="1"></div>
+        <div class="field"><label class="f" for="js-gpus">GPUs per node</label><input id="js-gpus" type="number" value="0" min="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="js-mem">Memory per node (GB)</label><input id="js-mem" type="number" value="32" min="1"></div>
+      </div>
+      <h3 class="fs">Environment</h3>
+      <div class="field"><label class="f" for="js-mods">Modules, conda, exports</label><textarea id="js-mods" spellcheck="false" style="min-height:4.5rem"></textarea></div>
+      <div id="js-swfields"></div>
+      <details class="more-d"><summary>More options<span id="js-moresum"></span></summary><div class="mored">
+        <div class="field"><label class="f" for="js-acct">Account / project</label><input id="js-acct" type="text" placeholder="optional"></div>
+      <div class="field"><label class="f" for="js-mail">Email for END/FAIL (optional)</label><input id="js-mail" type="text" placeholder="you@example.org"></div>
+      <div class="field">
+        <label style="display:flex;gap:.5rem;align-items:center;font-size:.92rem"><input type="checkbox" id="js-scratch"> Run in node-local scratch and copy results back</label>
+        <input id="js-scratchdir" type="text" value="/tmp/$USER" style="margin-top:.4rem" aria-label="Scratch base directory">
+      </div>
+      </div></details>
+    </div>
+    <div>
+      <div class="nowon" id="js-now" hidden></div>
+      <div class="row" style="margin-bottom:.6rem;flex-wrap:wrap">
+        <button class="btn primary" id="js-keep" style="flex:0 0 auto"><i class="i i-bookmark"></i> <span>Keep</span></button>
+        <button class="btn" id="js-copy" style="flex:0 0 auto">Copy</button>
+        <button class="btn" id="js-dl" style="flex:0 0 auto">Save .sh</button>
+        <button class="btn" id="js-edit" style="flex:0 0 auto" aria-pressed="false"><i class="i i-edit"></i> Edit</button>
+        <button class="btn" id="js-track" style="flex:0 0 auto"><i class="i i-server"></i> Track this job</button>
+      </div>
+      <div id="js-warn"></div>
+      <pre class="code" id="js-out"></pre>
+      <textarea class="code" id="js-hand" spellcheck="false" autocapitalize="off" aria-label="The script" hidden></textarea>
+    </div>
+  </div>
+</section>
+</main>
+<p class="sync" id="jobs-sync" style="text-align:center"></p>
+</div>
+<template id="about"><p>Pick a scheduler and software, set the resources, then copy or save the script. Save your clusters as presets, so partitions, accounts and modules are set only once.</p><p><b style="color:var(--ink)">Keep</b> puts the script in the list above, with its project, so that you can come back to it, connect it to other things and find it on GitHub. <b style="color:var(--ink)">Edit</b> lets you change the text itself.</p><p><b style="color:var(--ink)">Track this job</b> adds it to the HPC tracker as queued, with its name, cores, GPUs and walltime already filled in.</p></template>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function fmt(x, sig=6){
+  if(!isFinite(x)) return "";
+  if(x===0) return "0";
+  const a=Math.abs(x);
+  if(a>=1e-3 && a<1e7) return String(parseFloat(x.toPrecision(sig)));
+  return x.toExponential(Math.max(0,sig-1)).replace(/\.?0+e/,"e");
+}
+function parseNum(s){ if(s==null) return NaN; s=String(s).trim().replace(/,/g,".").replace(/×10\^?/i,"e").replace(/x10\^?/i,"e"); return s===""?NaN:Number(s); }
+function humanTime(sec){
+  if(!isFinite(sec)) return "∞";
+  const u=[["years",31557600],["days",86400],["h",3600],["min",60],["s",1],["ms",1e-3],["µs",1e-6],["ns",1e-9],["ps",1e-12],["fs",1e-15]];
+  for(const [n,v] of u){ if(sec>=v) return fmt(sec/v,3)+" "+n; }
+  return fmt(sec,3)+" s";
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); toast("Copied"); }
+  catch{ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");toast("Copied");}catch{toast("Select the text to copy");} ta.remove(); }
+}
+
+
+/* Storage: this browser (keys start with "bench.") */
+const Store = {
+  async get(key, fb){ return SuiteData.load("bench."+key)??fb; },
+  async set(key, v){ try{ SuiteData.save("bench."+key,v); }catch(e){ console.warn("local storage full or blocked",e); } },
+  label(){ return "Saved on this device."; }
+};
+
+const SW_FIELDS = {
+  gaussian:[["input","Input file","input.com"]],
+  orca:[["input","Input file","input.inp"]],
+  cp2k:[["input","Input file","input.inp"],["exe","Executable","cp2k.psmp"]],
+  gromacs:[["deffnm","Run name (-deffnm, expects NAME.tpr)","md"],["extra","Extra mdrun flags",""]],
+  amber:[["mdin","Control file (-i)","md.in"],["prmtop","Topology (-p)","system.prmtop"],["inpcrd","Start coordinates (-c)","prev.rst"],["out","Output name","md"]],
+  custom:[["cmd","Command","./run.sh"]],
+};
+const JS_DEFAULT = {sched:"slurm",sw:"gaussian",name:"job",part:"",acct:"",time:"24:00:00",nodes:1,ntasks:1,cpus:16,gpus:0,mem:32,mail:"",mods:"module purge\nmodule load gaussian/16",scratch:false,scratchdir:"/tmp/$USER",swv:{}};
+const BUILTIN_PRESETS = {
+  "Generic SLURM":{...JS_DEFAULT},
+  "Generic PBS":{...JS_DEFAULT, sched:"pbs"},
+  "GROMACS on 1 GPU":{...JS_DEFAULT, sw:"gromacs", cpus:8, gpus:1, mem:16, mods:"module purge\nmodule load gromacs", swv:{deffnm:"md",extra:""}},
+  "AMBER pmemd.cuda":{...JS_DEFAULT, sw:"amber", cpus:1, gpus:1, mem:8, mods:"module purge\nmodule load amber", swv:{}},
+};
+const KEPT="jobscripts.v1";
+/* more than a few scripts are one line above the form, and by project when it is opened */
+const FBYP=Groups.fold("jobscripts.byproject",{noun:"scripts",many:8,render:()=>Jobs.list(),name:x=>x.name,body:(L,row)=>L.map(row).join(""),ways:{proj:["project","",Groups.on(x=>x.proj,"No project")]}});
+const FKEPT=Groups.fold("jobscripts.view",{fixed:true,cap:1e9,render:()=>Jobs.list(),name:x=>x.name,ways:{all:["","",L=>[{key:"kept",title:"Kept scripts",items:L}]]},body:(L,row)=>FBYP.html(L,row)});
+const Jobs = {
+  presets:{},
+  async init(){
+    this.renderSwFields();
+    ["#js-sched","#js-name","#js-part","#js-acct","#js-time","#js-nodes","#js-ntasks","#js-cpus","#js-gpus","#js-mem","#js-mail","#js-mods","#js-scratch","#js-scratchdir"].forEach(s=>$(s).addEventListener("input",()=>this.gen()));
+    $("#js-sw").addEventListener("change",()=>{ this.renderSwFields();
+      /* the module of the program, as long as the one that is there was put there by this app */
+      const M={gaussian:"gaussian/16",orca:"orca",cp2k:"cp2k",gromacs:"gromacs",amber:"amber"}, m=$("#js-mods"), n=M[$("#js-sw").value]; if(n&&/^module purge\nmodule load (gaussian\/16|orca|cp2k|gromacs|amber)\s*$/.test(m.value)) m.value="module purge\nmodule load "+n; this.gen(); });
+    $("#js-swfields").addEventListener("input",()=>this.gen());
+    $("#js-copy").addEventListener("click",()=>copyText(this.text()));
+    $("#js-keep").addEventListener("click",()=>this.keep());
+    $("#js-edit").addEventListener("click",()=>this.byHand(this.hand==null));
+    $("#js-hand").addEventListener("input",e=>{this.hand=e.target.value;this.now()});
+    $("#js-dl").addEventListener("click",()=>this.download());
+    $("#js-track").addEventListener("click",()=>this.track());
+    $("#js-preset").addEventListener("change",()=>this.load($("#js-preset").value));
+    $("#js-save").addEventListener("click",()=>this.savePreset());
+    $("#js-del").addEventListener("click",()=>this.deletePreset());
+    this.load("Generic SLURM");
+    this.presets = await Store.get("jobPresets", {});
+    this.renderPresets("Generic SLURM"); this.load("Generic SLURM");
+    $("#jobs-sync").textContent = Store.label(); this.list();
+    window.addEventListener("storage",e=>{if(e.key===KEPT||e.key==null)this.list()});
+  },
+  /* ---------------- the scripts that are kept ----------------
+     jobscripts.v1: {items: [{id, name, proj, set, text, hand, notes, added, updated}]}. set is the form, text the script as it was;
+     hand says that the text was changed by hand, so the form no longer makes it */
+  cur:"", hand:null,
+  items(){let d=null; try{d=JSON.parse(localStorage.getItem(KEPT)||"null")}catch(_){/* damaged: start again */} return (d&&Array.isArray(d.items)?d.items:[]).filter(x=>x&&typeof x==="object"&&x.id).map(x=>({...x,name:String(x.name??"")||"Script",proj:String(x.proj??""),text:String(x.text??""),set:x.set&&typeof x.set==="object"?x.set:{}}))},
+  put(fn){const L=this.items(); const r=fn(L); try{localStorage.setItem(KEPT,JSON.stringify({items:Array.isArray(r)?r:L}))}catch(_){toast("This device has no room left for it");return} this.list(); this.now()},
+  text(){return this.hand!=null?this.hand:$("#js-out").textContent},
+  sub(x){const s=x.set||{}; return [x.proj,{gaussian:"Gaussian",orca:"ORCA",cp2k:"CP2K",gromacs:"GROMACS",amber:"AMBER"}[s.sw],s.nodes?`${s.nodes} node${s.nodes>1?"s":""}${s.gpus?`, ${s.nodes*s.gpus} GPU`:`, ${s.nodes*s.ntasks*s.cpus} cores`}`:"",x.hand?"edited":""].filter(Boolean).join(" · ")},
+  list(){
+    const L=this.items().sort((a,b)=>(b.updated||0)-(a.updated||0)); $("#kept").innerHTML=FKEPT.html(L,x=>`<div class="kr ${x.id===this.cur?"on":""}" data-kept="${esc(x.id)}"><button type="button" class="tx" data-go><b>${esc(x.name)}</b><small>${esc(this.sub(x))}</small></button><button type="button" class="ibtn" data-more aria-label="More for ${esc(x.name)}"><i class="i i-more"></i></button></div>`);
+  },
+  now(){
+    const x=this.cur&&this.items().find(z=>z.id===this.cur); if(!x) this.cur=""; $("#js-now").hidden=!x; if(x) $("#js-now").innerHTML=`<span>From <b>${esc(x.name)}</b>${x.text!==this.text()?", changed since":""}</span>`;
+    $("#js-keep span").textContent=x?(x.text!==this.text()?"Keep changes":"Kept"):"Keep"; $("#js-keep").disabled=!!x&&x.text===this.text();
+  },
+  open(id){
+    const x=this.items().find(z=>z.id===id); if(!x) return; this.cur=id; this.fill({...JS_DEFAULT,...x.set}); this.byHand(!!x.hand,x.text); this.list(); this.now(); $("#js-now").scrollIntoView({block:"nearest"});
+  },
+  byHand(on,text){
+    const t=$("#js-hand"); if(!on&&this.hand!=null&&text===undefined&&this.hand!==$("#js-out").textContent&&!confirm("Make the script from the form again? What you changed in its text is lost.")) return;
+    this.hand=on?(text??this.text()):null; t.hidden=!on; t.value=on?this.hand:""; $("#js-out").hidden=on; $("#js-edit").setAttribute("aria-pressed",on); this.now(); if(on&&text===undefined) t.focus();
+  },
+  keep(){
+    const v=this.read(), now=Date.now(), was=this.cur&&this.items().find(x=>x.id===this.cur), data={set:v,text:this.text(),hand:this.hand!=null,updated:now};
+    if(was){this.put(L=>{Object.assign(L.find(x=>x.id===was.id),data)}); toast("Changes kept"); return}
+    const name=(prompt("Name of the script",v.name)||"").trim(); if(!name) return; const id="js"+now.toString(36)+Math.random().toString(36).slice(2,6); this.cur=id;
+    this.put(L=>{L.push({id,name:name.slice(0,120),proj:window.SuiteLink?SuiteLink.focus():"",notes:"",added:now,...data})}); toast("Kept");
+  },
+  menu(x){
+    const L=window.SuiteLink, put=(o,m)=>{this.put(A=>{const i=A.find(z=>z.id===x.id); if(i) Object.assign(i,o,{updated:Date.now()})}); if(m) toast(m)}; return [
+      {icon:"right",label:"Open",run:()=>this.open(x.id)},{icon:"copy",label:"Copy the script",run:()=>copyText(x.text)},{icon:"download",label:"Save .sh",run:()=>saveBlob(this.file(x.name,x.set.sched),x.text)},
+      {icon:"server",label:"Track it as a job",run:()=>{this.open(x.id);this.track(x.proj)}},{icon:"link",label:"Connect",sub:x.proj||"Project, log, idea, deadline",run:()=>L.connect({app:"scripts",id:x.id,title:x.name,sub:this.sub(x),text:x.name+": ",proj:x.proj,setProj:p=>put({proj:p})})},
+      {icon:"edit",label:"Rename",run:()=>{const n=(prompt("Name of the script",x.name)||"").trim(); if(n) put({name:n.slice(0,120)})}},{icon:"text",label:"Notes",sub:String(x.notes||"").slice(0,60),run:()=>{const n=prompt("Notes about "+x.name,x.notes||""); if(n!=null) put({notes:n.trim()},"Saved")}},
+      {icon:"dup",label:"Duplicate",run:()=>this.put(A=>{A.push({...JSON.parse(JSON.stringify(x)),id:"js"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:x.name+" (2)",added:Date.now(),updated:Date.now()})})},
+      {danger:true,icon:"trash",label:"Delete",run:()=>{this.put(A=>A.filter(z=>z.id!==x.id)); L.undo("Deleted",()=>this.put(A=>{if(!A.some(z=>z.id===x.id)) A.push(x)}))}}]},
+  file:(name,sched)=>`${name.replace(/[^\w.-]+/g,"_")}.${sched==="pbs"?"pbs":"slurm"}.sh`,
+  allPresets(){ return {...BUILTIN_PRESETS, ...this.presets}; },
+  renderPresets(sel){
+    const all=this.allPresets();
+    $("#js-preset").innerHTML = Object.keys(all).map(k=>`<option ${k===sel?"selected":""}>${esc(k)}</option>`).join("");
+    $("#js-del").disabled = !this.presets[sel];
+  },
+  renderSwFields(vals={}){
+    const sw=$("#js-sw").value;
+    $("#js-swfields").innerHTML = `<div class="row">`+SW_FIELDS[sw].map(([k,l,d])=>`<div class="field"><label class="f" for="jsf-${k}">${l}</label><input id="jsf-${k}" data-k="${k}" type="text" value="${esc(vals[k]??d)}"></div>`).join("")+`</div>`;
+  },
+  read(){
+    const v={sched:$("#js-sched").value,sw:$("#js-sw").value,name:$("#js-name").value.trim()||"job",part:$("#js-part").value.trim(),acct:$("#js-acct").value.trim(),
+      time:$("#js-time").value.trim()||"01:00:00",nodes:Math.max(1,+$("#js-nodes").value||1),ntasks:Math.max(1,+$("#js-ntasks").value||1),cpus:Math.max(1,+$("#js-cpus").value||1),
+      gpus:Math.max(0,+$("#js-gpus").value||0),mem:Math.max(1,+$("#js-mem").value||1),mail:$("#js-mail").value.trim(),mods:$("#js-mods").value,
+      scratch:$("#js-scratch").checked,scratchdir:$("#js-scratchdir").value.trim()||"/tmp/$USER",swv:{}};
+    $$("#js-swfields input").forEach(i=>v.swv[i.dataset.k]=i.value.trim());
+    return v;
+  },
+  load(name){
+    this.cur=""; if(this.hand!=null) this.byHand(false,""); this.fill({...JS_DEFAULT,...this.allPresets()[name]}); $("#js-del").disabled=!this.presets[name]; this.list();
+  },
+  fill(p){
+    $("#js-sched").value=p.sched; $("#js-sw").value=p.sw; $("#js-name").value=p.name; $("#js-part").value=p.part; $("#js-acct").value=p.acct;
+    $("#js-time").value=p.time; $("#js-nodes").value=p.nodes; $("#js-ntasks").value=p.ntasks; $("#js-cpus").value=p.cpus; $("#js-gpus").value=p.gpus;
+    $("#js-mem").value=p.mem; $("#js-mail").value=p.mail; $("#js-mods").value=p.mods; $("#js-scratch").checked=!!p.scratch; $("#js-scratchdir").value=p.scratchdir;
+    this.renderSwFields(p.swv||{}); this.gen();
+  },
+  /* the best settings of Benchmarks: into the preset of that partition if there is one (its account, modules and memory), else
+     into the plain one. The walltime is set when the run fits in it, with 15 % to spare */
+  setup(s){
+    const P=Object.entries(this.presets).filter(([,p])=>p&&p.part&&s.part&&String(p.part).toLowerCase()===s.part.toLowerCase()), hit=P.find(([,p])=>p.sw===s.sw)||P[0], same=hit&&hit[1].sw===s.sw, name=hit?hit[0]:"Generic SLURM";
+    this.load(name); this.renderPresets(name); const base={...JS_DEFAULT,...(hit?hit[1]:{})}, set={...base,sw:s.sw,part:s.part,nodes:s.nodes,ntasks:s.ntasks,cpus:s.cpus,gpus:s.gpus,swv:same?{...base.swv}:{}};
+    if(!same) set.mods=s.sw==="custom"?"module purge":"module purge\nmodule load "+({gaussian:"gaussian/16"}[s.sw]||s.sw); if(s.sw==="gromacs"&&s.flags) set.swv.extra=s.flags;
+    const m=/^(?:(\d+)-)?(\d+):(\d{1,2})/.exec(base.time), most=m?(+(m[1]||0))*24+(+m[2])+(+m[3])/60:24, h=s.hours?Math.ceil(s.hours*1.15):0; if(h&&h<=most) set.time=`${String(h).padStart(2,"0")}:00:00`;
+    this.fill(set); toast((hit?`In your preset ${name}`:"Settings filled in")+(h>most?`. The run needs about ${Math.ceil(h/most)} jobs of this walltime`:"")); document.scrollingElement.scrollTop=0;
+  },
+  async savePreset(){
+    const cur=$("#js-preset").value;
+    const name=(prompt("Preset name (for example your cluster and software)", this.presets[cur]?cur:"")||"").trim();
+    if(!name) return;
+    if(BUILTIN_PRESETS[name]){ toast("Pick a name different from the built-in presets"); return; }
+    this.presets[name]=this.read(); await Store.set("jobPresets",this.presets); this.renderPresets(name); toast("Preset saved");
+  },
+  async deletePreset(){
+    const n=$("#js-preset").value; if(!this.presets[n]) return;
+    if(!confirm(`Delete preset "${n}"?`)) return;
+    delete this.presets[n]; await Store.set("jobPresets",this.presets); this.renderPresets("Generic SLURM"); this.load("Generic SLURM"); toast("Preset deleted");
+  },
+  gen(){
+    const v=this.read(), s=v.sched==="slurm", L=[], W=[];
+    // what is set inside the folded part stays visible in its title
+    $("#js-moresum").textContent=[v.acct&&"account "+v.acct,v.mail&&"email",v.scratch&&"local scratch"].filter(Boolean).map(x=>", "+x).join("");
+    const totalTasks=v.nodes*v.ntasks, coresPerNode=v.ntasks*v.cpus;
+    L.push("#!/bin/bash");
+    if(s){
+      L.push(`#SBATCH --job-name=${v.name}`);
+      if(v.part) L.push(`#SBATCH --partition=${v.part}`);
+      if(v.acct) L.push(`#SBATCH --account=${v.acct}`);
+      L.push(`#SBATCH --nodes=${v.nodes}`,`#SBATCH --ntasks-per-node=${v.ntasks}`,`#SBATCH --cpus-per-task=${v.cpus}`);
+      if(v.gpus>0) L.push(`#SBATCH --gres=gpu:${v.gpus}`);
+      L.push(`#SBATCH --mem=${v.mem}G`,`#SBATCH --time=${v.time}`,`#SBATCH --output=%x-%j.out`,`#SBATCH --error=%x-%j.err`);
+      if(v.mail) L.push(`#SBATCH --mail-type=END,FAIL`,`#SBATCH --mail-user=${v.mail}`);
+    } else {
+      L.push(`#PBS -N ${v.name}`);
+      if(v.part) L.push(`#PBS -q ${v.part}`);
+      if(v.acct) L.push(`#PBS -A ${v.acct}`);
+      L.push(`#PBS -l select=${v.nodes}:ncpus=${coresPerNode}:mpiprocs=${v.ntasks}:ompthreads=${v.cpus}${v.gpus>0?`:ngpus=${v.gpus}`:""}:mem=${v.mem}gb`);
+      L.push(`#PBS -l walltime=${v.time}`,`#PBS -j oe`,`#PBS -o ${v.name}.log`);
+      if(v.mail) L.push(`#PBS -m ae`,`#PBS -M ${v.mail}`);
+    }
+    L.push("","set -eo pipefail","");
+    const jobid = s ? "$SLURM_JOB_ID" : "$PBS_JOBID";
+    const workdir = s ? "$SLURM_SUBMIT_DIR" : "$PBS_O_WORKDIR";
+    L.push(`# ---- environment ----`);
+    v.mods.split("\n").forEach(x=>L.push(x));
+    L.push(`set -u    # only after the modules: some module systems read unset variables`);
+    if(s) L.push(`export SRUN_CPUS_PER_TASK="$SLURM_CPUS_PER_TASK"    # Slurm 22.05+ no longer passes --cpus-per-task on to srun`);
+    L.push(`export OMP_NUM_THREADS=${s?"${SLURM_CPUS_PER_TASK}":v.cpus}`);
+    L.push(`export OMP_PLACES=cores`,`export OMP_PROC_BIND=close`,"");
+    L.push(`# ---- run information ----`);
+    L.push(`SUBMIT_DIR="${workdir}"`,`cd "$SUBMIT_DIR"`);
+    L.push(`echo "Job ${jobid} started on $(hostname) at $(date)"`);
+    L.push(`echo "Nodes: ${v.nodes}, MPI tasks: ${totalTasks}, threads per task: ${v.cpus}, GPUs per node: ${v.gpus}"`,"");
+    const inputs=[];
+    const sw=v.sw, f=v.swv, launcher = s ? "srun" : `mpirun -np ${totalTasks}`;
+    let run=[];
+    if(sw==="gaussian"){
+      const inp=f.input||"input.com", base=inp.replace(/\.[^.]+$/,"");
+      inputs.push(inp);
+      run.push(`export GAUSS_SCRDIR="$RUN_DIR"`,`g16 < "${inp}" > "${base}.log"`);
+      if(v.nodes>1) W.push("Gaussian runs shared-memory on one node unless you use Linda; set Nodes to 1.");
+      W.push(`Match the input header: %NProcShared=${coresPerNode} and %Mem=${Math.max(1,Math.floor(v.mem*0.85))}GB (leave about 15% headroom).`);
+      if(v.ntasks>1) W.push("Gaussian uses threads, not MPI tasks. Use 1 task per node and put the cores in Threads per task.");
+    } else if(sw==="orca"){
+      const inp=f.input||"input.inp", base=inp.replace(/\.[^.]+$/,"");
+      inputs.push(inp);
+      run.push(`ORCA_BIN="$(command -v orca)"`,`"$ORCA_BIN" "${inp}" > "${base}.out"`);
+      W.push(`ORCA must be called with its full path for parallel runs (done above). Set %pal nprocs ${totalTasks} end and %maxcore about ${Math.floor(v.mem*1000*0.75/Math.max(1,totalTasks))} MB in the input.`);
+      if(v.cpus>1) W.push("ORCA parallelises with MPI processes; set Threads per task to 1 and raise MPI tasks instead.");
+    } else if(sw==="cp2k"){
+      const inp=f.input||"input.inp", base=inp.replace(/\.[^.]+$/,""), exe=f.exe||"cp2k.psmp";
+      inputs.push(inp,"*.xyz","*.pdb","*.psf","*.restart","BASIS*","*POTENTIAL*");
+      run.push(`${launcher} ${exe} -i "${inp}" -o "${base}.out"`);
+    } else if(sw==="gromacs"){
+      const n=f.deffnm||"md", also=(...L)=>L.filter(o=>!(" "+(f.extra||"")+" ").includes(" "+o.split(" ")[0]+" ")).map(o=>" "+o).join("");      // an option given by hand is not given twice
+      inputs.push(`${n}.tpr`,`${n}.cpt`);
+      if(v.gpus>0 && totalTasks===1){
+        run.push(`gmx mdrun -deffnm "${n}" -cpi "${n}.cpt" -ntmpi 1 -ntomp "$OMP_NUM_THREADS"${also("-nb gpu","-pme gpu","-bonded gpu","-update gpu","-pin on")}${f.extra?" "+f.extra:""}`);
+      } else {
+        run.push(`${launcher} gmx_mpi mdrun -deffnm "${n}" -cpi "${n}.cpt" -ntomp "$OMP_NUM_THREADS"${v.gpus>0?also("-nb gpu","-pme gpu","-npme 1"):""}${f.extra?" "+f.extra:""}`);
+        if(v.gpus>0&&!/(^|\s)-npme\b/.test(f.extra||"")) W.push("Multi-rank GPU runs: check that one PME rank on GPU suits your system, or benchmark -npme 0.");
+      }
+      W.push("-cpi restarts from the checkpoint if it exists and starts fresh otherwise, so the same script works for resubmissions.");
+    } else if(sw==="amber"){
+      const o=f.out||"md";
+      inputs.push(f.mdin||"md.in",f.prmtop||"system.prmtop",f.inpcrd||"prev.rst");
+      const exe = v.gpus>0 ? "pmemd.cuda" : `${launcher} pmemd.MPI`;
+      run.push(`${exe} -O -i "${f.mdin||"md.in"}" -p "${f.prmtop||"system.prmtop"}" -c "${f.inpcrd||"prev.rst"}" -ref "${f.inpcrd||"prev.rst"}" \\\n    -o "${o}.out" -r "${o}.rst" -x "${o}.nc" -inf "${o}.info"`);
+      if(v.gpus>1) W.push("pmemd.cuda runs best on a single GPU per simulation; use separate jobs for replicas.");
+      if(v.gpus>0 && v.cpus>1) W.push("pmemd.cuda needs one CPU core; extra threads are idle.");
+    } else {
+      run.push(f.cmd||"./run.sh");
+    }
+    if(v.scratch){
+      L.push(`# ---- node-local scratch ----`);
+      L.push(`RUN_DIR="${v.scratchdir}/${v.name}_${jobid}"`,`mkdir -p "$RUN_DIR"`);
+      L.push(`copy_back() {`,`    echo "Copying results back to $SUBMIT_DIR"`,`    rsync -a --exclude='*.rwf' --exclude='*.tmp' "$RUN_DIR/" "$SUBMIT_DIR/" || true`,`    rm -rf "$RUN_DIR"`,`}`,`trap copy_back EXIT`);
+      const list = inputs.length ? inputs.map(x=>x.includes("*")?x:`"${x}"`).join(" ") : "*";
+      L.push(`shopt -s nullglob`,`for f in ${list}; do [ -e "$f" ] && cp -r "$f" "$RUN_DIR/"; done`,`cd "$RUN_DIR"`,"");
+      if(v.nodes>1) W.push("Node-local scratch only exists on the first node; for multi-node MPI runs use a shared scratch path instead.");
+    } else {
+      L.push(`RUN_DIR="$SUBMIT_DIR"`,"");
+    }
+    L.push(`# ---- run ----`); run.forEach(x=>L.push(x));
+    L.push("",`echo "Job ${jobid} finished at $(date)"`);
+    $("#js-out").textContent = L.join("\n")+"\n";
+    $("#js-warn").innerHTML = W.map(w=>`<div class="warn">${esc(w)}</div>`).join(""); this.now();
+  },
+  /* hand the job over to the HPC tracker, queued, with what is already known about it */
+  track(proj){
+    const v=this.read(), L=window.SuiteLink, m=/^(?:(\d+)-)?(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(v.time);
+    const wall=m?(+(m[1]||0))*24+(+m[2])+(+m[3])/60+(+(m[4]||0))/3600:null, preset=$("#js-preset").value;
+    const ok=L.addJob({name:v.name,proj:typeof proj==="string"&&proj||(this.items().find(x=>x.id===this.cur)||{}).proj||L.focus(),cluster:BUILTIN_PRESETS[preset]?"":preset,soft:{gaussian:"Gaussian",orca:"ORCA",cp2k:"CP2K",gromacs:"GROMACS",amber:"AMBER"}[v.sw]||"",
+      nodes:v.nodes,cores:v.nodes*v.ntasks*v.cpus,gpus:v.gpus?v.nodes*v.gpus:null,wall:wall?+wall.toFixed(2):null,notes:v.part?"Partition: "+v.part:""});
+    if(ok){toast("Added to the tracker as queued");setTimeout(()=>L.go("jobs",{find:v.name.slice(0,40),pick:"all"}),650)}
+  },
+  download(){
+    const v=this.read(), x=this.items().find(z=>z.id===this.cur); saveBlob(this.file(x?x.name:v.name,v.sched),this.text());
+  }
+};
+function saveBlob(name, data){
+  try{
+    const url=URL.createObjectURL(new Blob([data],{type:"text/x-shellscript;charset=utf-8"}));
+    const a=document.createElement("a"); a.href=url; a.download=name; a.style.display="none";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000); toast("Saved to Downloads");
+  }catch(_){ copyText(data); toast("Download blocked; script copied instead"); }
+}
+
+$("#kept").addEventListener("click",e=>{const r=e.target.closest("[data-kept]"), x=r&&Jobs.items().find(z=>z.id===r.dataset.kept); if(!x) return; if(e.target.closest("[data-more]")) SuiteLink.menu(x.name,Jobs.menu(x)); else Jobs.open(x.id)});
+if(window.SuiteLink) SuiteLink.press("[data-kept]",el=>{const x=Jobs.items().find(z=>z.id===el.dataset.kept); return x?{title:x.name,items:Jobs.menu(x)}:null});
+/* from search, the map or a project: open that one */
+window.suiteReceive=m=>{if(m&&m.type==="kept") Jobs.open(m.id); else if(m&&m.type==="setup"&&m.set) Jobs.setup(m.set)};
+Jobs.init();
+</script>
+</body>
+</html>

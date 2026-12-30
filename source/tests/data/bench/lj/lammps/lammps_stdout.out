@@ -1,0 +1,105 @@
+LAMMPS (22 Jul 2025 - Update 6)
+  using 2 OpenMP thread(s) per MPI task
+using multi-threaded neighbor list subroutines
+Lattice spacing in x,y,z = 5.4 5.4 5.4
+Created orthogonal box = (0 0 0) to (43.2 43.2 43.2)
+  1 by 1 by 1 MPI processor grid
+Created 2048 atoms
+  using lattice units in orthogonal box = (0 0 0) to (43.2 43.2 43.2)
+  create_atoms CPU = 0.001 seconds
+Generated 0 of 0 mixed pair_coeff terms from geometric mixing rule
+Last active /omp style is pair_style lj/cut/omp
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 11
+  ghost atom cutoff = 11
+  binsize = 5.5, bins = 8 8 8
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair lj/cut/omp, perpetual
+      attributes: half, newton on, omp
+      pair build: half/bin/newton/omp
+      stencil: half/bin/3d
+      bin: standard
+Setting up Verlet run ...
+  Unit style    : real
+  Current step  : 0
+  Time step     : 2
+Per MPI rank memory allocation (min/avg/max) = 7.264 | 7.264 | 7.264 Mbytes
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+         0   120           -3883.1565      0             -3150.9503     -1101.6356    
+       500   117.95346     -3187.0951      0             -2467.3763      2095.2295    
+Loop time of 0.348708 on 2 procs for 500 steps with 2048 atoms
+
+Performance: 247.772 ns/day, 0.097 hours/ns, 1433.864 timesteps/s, 2.937 Matom-step/s
+198.7% CPU use with 1 MPI tasks x 2 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.30274    | 0.30274    | 0.30274    |   0.0 | 86.82
+Bond    | 2.8608e-05 | 2.8608e-05 | 2.8608e-05 |   0.0 |  0.01
+Neigh   | 0.01176    | 0.01176    | 0.01176    |   0.0 |  3.37
+Comm    | 0.012651   | 0.012651   | 0.012651   |   0.0 |  3.63
+Output  | 3.256e-05  | 3.256e-05  | 3.256e-05  |   0.0 |  0.01
+Modify  | 0.018845   | 0.018845   | 0.018845   |   0.0 |  5.40
+Other   |            | 0.002651   |            |       |  0.76
+
+Nlocal:           2048 ave        2048 max        2048 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:           5210 ave        5210 max        5210 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:         145686 ave      145686 max      145686 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 145686
+Ave neighs/atom = 71.135742
+Ave special neighs/atom = 0
+Neighbor list builds = 5
+Dangerous builds = 0
+Generated 0 of 0 mixed pair_coeff terms from geometric mixing rule
+Last active /omp style is pair_style lj/cut/omp
+Setting up Verlet run ...
+  Unit style    : real
+  Current step  : 500
+  Time step     : 2
+Per MPI rank memory allocation (min/avg/max) = 7.264 | 7.264 | 7.264 Mbytes
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+       500   117.95346     -3187.0951      0             -2467.3763      2095.2295    
+      1000   116.6732      -3239.6317      0             -2527.7247      1860.7296    
+      1500   117.88088     -3246.4907      0             -2527.2148      1839.7172    
+      2000   120.43633     -3240.4709      0             -2505.6024      1874.1704    
+      2500   120.97314     -3243.1602      0             -2505.0162      1866.4879    
+      3000   123.17746     -3258.6203      0             -2507.0261      1799.6624    
+      3500   118.66769     -3234.332       0             -2510.2552      1903.613     
+      4000   119.86233     -3254.4115      0             -2523.0454      1802.7803    
+      4500   117.01796     -3232.0596      0             -2518.049       1896.2629    
+Loop time of 2.88053 on 2 procs for 4000 steps with 2048 atoms
+
+Performance: 239.956 ns/day, 0.100 hours/ns, 1388.632 timesteps/s, 2.844 Matom-step/s
+199.7% CPU use with 1 MPI tasks x 2 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 2.4919     | 2.4919     | 2.4919     |   0.0 | 86.51
+Bond    | 0.00020622 | 0.00020622 | 0.00020622 |   0.0 |  0.01
+Neigh   | 0.12112    | 0.12112    | 0.12112    |   0.0 |  4.20
+Comm    | 0.099773   | 0.099773   | 0.099773   |   0.0 |  3.46
+Output  | 0.00026398 | 0.00026398 | 0.00026398 |   0.0 |  0.01
+Modify  | 0.14672    | 0.14672    | 0.14672    |   0.0 |  5.09
+Other   |            | 0.02053    |            |       |  0.71
+
+Nlocal:           2048 ave        2048 max        2048 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:           5331 ave        5331 max        5331 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:         145179 ave      145179 max      145179 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 145179
+Ave neighs/atom = 70.888184
+Ave special neighs/atom = 0
+Neighbor list builds = 49
+Dangerous builds = 0
+Total wall time: 0:00:03

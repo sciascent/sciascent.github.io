@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<title>Paper library</title>
+<style>
+:root{
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+  --bg:var(--t-bg,#14161B);--surface:var(--t-surface,#1C1F26);--raised:var(--t-raised,#242832);--ink:var(--t-ink,#E7E9EE);--muted:var(--t-muted,#8B919E);--faint:var(--t-faint,#2C303A);
+  --accent:var(--t-accent,#9DB2FF);--danger:var(--t-red,#F28B82);--gold:var(--t-gold,#E6C170);--green:var(--t-green,#7DCB9C);--violet:var(--t-violet,#C3A6F0);--pink:var(--t-pink,#EE93AF);--teal:var(--t-teal,#8CC3CC);
+  --font:"Manrope",system-ui,Roboto,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 16px}
+h1{font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.01em}
+h1 .n{font-weight:400;color:var(--muted);font-size:1rem;margin-left:6px}
+.hbtns{display:flex;gap:4px;position:relative}
+.ibtn{min-width:44px;min-height:44px;border-radius:12px;color:var(--muted);display:grid;place-items:center;font-size:1.1rem}
+.ibtn:active{background:var(--surface)}
+.menu{position:absolute;right:0;top:48px;background:var(--raised);border-radius:12px;padding:6px;min-width:200px;display:none;z-index:5;box-shadow:0 8px 24px var(--t-shadow,rgba(0,0,0,.4))}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:12px;border-radius:8px}
+.menu button:active{background:var(--faint)}
+.search{width:100%;background:var(--surface);border:0;border-radius:12px;padding:12px 14px;min-height:48px}
+.search::placeholder{color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border-radius:999px;padding:8px 14px;min-height:38px;color:var(--muted);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip .c{opacity:.7}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px;color:var(--muted);font-size:.85rem;gap:8px}
+.bar select{background:transparent;border:0;color:var(--muted);padding:6px 0;min-height:40px;max-width:60%}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border-radius:14px;padding:14px 10px 8px 16px}
+.card h3{font-size:1rem;font-weight:500;margin:0;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tags{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:.82rem;color:var(--muted)}
+.pill{flex:0 0 auto;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent)}
+.note{font-size:.88rem;color:var(--muted);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;justify-content:flex-end;margin-top:2px;flex-wrap:wrap}
+.acts .ibtn{min-width:40px;min-height:40px;font-size:.95rem}
+.acts .txt{font-size:.85rem;padding:0 10px;color:var(--accent)}
+.star-on{color:var(--gold)}
+.empty{color:var(--muted);text-align:center;padding:48px 16px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:18px;background:var(--accent);color:var(--t-on-accent,#14161B);font-size:1.8rem;box-shadow:0 6px 18px var(--t-shadow,rgba(0,0,0,.45));z-index:4}
+dialog{border:0;padding:0;background:var(--raised);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:92vh}
+@media (min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
+.sheet{padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:1.15rem;font-weight:700}
+.sheet h4{margin:6px 0 -4px;font-size:.8rem;font-weight:500;color:var(--accent)}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);min-width:0}
+.sheet input,.sheet select,.sheet textarea{background:var(--surface);border:0;border-radius:12px;padding:12px;color:var(--ink);min-height:48px;width:100%;min-width:0}
+.sheet textarea{min-height:90px;resize:vertical}
+.mono{font-family:var(--mono)!important;font-size:.88rem!important}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.check{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--ink)!important;font-size:1rem!important}
+.check input{min-height:auto!important;width:20px!important;height:20px;accent-color:var(--accent)}
+.hint{font-size:.8rem;color:var(--danger);min-height:1em;margin:0}
+.sbar{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.btn{border-radius:12px;padding:12px 16px;min-height:48px}
+.btn.primary{background:var(--accent);color:var(--t-on-accent,#14161B);font-weight:700}
+.btn.ghost{color:var(--muted)}
+.btn.danger{color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raised);padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:6}
+.toast.show{opacity:1}
+.sync{font-size:.8rem;color:var(--muted);text-align:center;margin-top:24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hidden{display:none!important}
+.paper{background:var(--surface);border-radius:14px;padding:14px 8px 8px 16px}
+.paper h3{font-size:1rem;font-weight:500;margin:0 8px 0 0;overflow-wrap:anywhere}
+.auth{font-size:.85rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.venue{font-size:.82rem;color:var(--muted);margin-top:2px}
+.doi{display:block;margin-top:4px;color:var(--accent2);font-size:.82rem;text-decoration:none;overflow-wrap:anywhere;padding:2px 0}
+.pmeta{display:flex;justify-content:space-between;align-items:center;margin-top:2px;gap:8px}
+.coll{font-size:.8rem;color:var(--muted)}
+.tps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.tps:empty{display:none}
+.tp{min-height:32px;padding:4px 12px;border-radius:999px;font-size:.82rem;color:var(--muted);background:none;box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-look] .tp{min-height:32px!important;padding:4px 12px!important;background:none!important;box-shadow:inset 0 0 0 1px var(--g-line)!important}
+html[data-look] .tp[aria-pressed="true"]{color:var(--accent);background:var(--g-sel)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+.pbtns{display:flex}
+.pbtns .ibtn{min-width:40px;min-height:40px;font-size:1rem}
+.lookup{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.lookup .btn{white-space:nowrap}
+.res{background:var(--surface);border-radius:12px;padding:12px;margin-bottom:8px}
+.res b{font-weight:500}
+.res .s{display:block;font-size:.82rem;color:var(--muted);margin-top:3px}
+.hit{display:block;width:100%;text-align:left;color:inherit;font:inherit;border:1.5px solid var(--faint);cursor:pointer}
+.hit:focus-visible{border-color:var(--muted)}@media (hover:hover){.hit:hover{border-color:var(--muted)}}
+.hit b{overflow-wrap:anywhere}
+.hitfoot{display:flex!important;flex-wrap:wrap;gap:2px 12px}
+.hitfoot .mono{font-size:.8rem!important;overflow-wrap:anywhere}
+.have{color:var(--accent2)}
+.hithead{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+.morehits{width:100%;margin-bottom:8px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent2);font:inherit;text-decoration:underline;cursor:pointer}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.catlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.crow{display:flex;gap:6px;align-items:center}
+.crow input{flex:1}
+/* ---- Theme: dark with pink-to-blue accents ---- */
+:root{
+  --bg:var(--t-bg,#000000);--surface:var(--t-surface,#131316);--raised:var(--t-raised,#1D1D22);--ink:var(--t-ink,#F2F2F4);--muted:var(--t-muted,#9D9DA5);--faint:var(--t-faint,#28282E);
+  --accent:var(--t-accent,#EBA8E4);--accent2:var(--t-accent2,#A7CBF4);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --danger:var(--t-danger,#EF5A50);--star:var(--t-accent,#EBA8E4);--pinbg:var(--t-pinbg,#2A2413);
+  --font:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono","Droid Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+body{background-color:var(--t-bg,#000);background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 90px,var(--t-head3,#15121A) 210px,var(--t-bg,#000) 320px);background-repeat:no-repeat;background-size:100% 340px}
+h1{font-weight:500;font-size:1.85rem;letter-spacing:0}
+h1 .n{font-size:1rem}
+.search{background:var(--t-field,#0E0E11);border:1.5px solid var(--t-line,#2E2E35);border-radius:999px}
+.search:focus{border-color:var(--t-focus,#9C8BC0);outline:none}
+.chip{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C);font-weight:500}
+.chip.add{color:var(--accent)}
+.tab[aria-selected="true"]::after{background:var(--grad)}
+.btn.primary,.add{background:var(--grad)!important;color:var(--t-on-grad,#17161C)!important}
+.fab{background:var(--t-fab,#17171C);border:1px solid var(--t-edge,#3A3A42);color:var(--t-fab-ink,#D9B9EE);box-shadow:0 8px 22px var(--t-shadow,rgba(0,0,0,.7))}
+.star-on{color:var(--star)!important}
+.card:has(.star-on),.paper:has(.star-on),.entry:has(.star-on){background:var(--pinbg)}
+.menu{background:var(--raised);border:1px solid var(--t-line,#2E2E35)}
+dialog{background:var(--raised)}
+.sheet input,.sheet select,.sheet textarea,.dlg input,.dlg textarea,.dlg select{background:var(--t-field,#0F0F12)}
+.toast{background:var(--t-raised2,#26262C);color:var(--ink)}
+.doi{color:var(--accent2)}
+.sync{color:var(--t-dim,#6F6F77)}
+.seg button[aria-pressed="true"]{background:var(--grad);color:var(--t-on-grad,#17161C)}
+.topbar{background:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-headbar,#2A2432) 100%)}
+.toolbar{background:var(--t-bg,#000)}
+.bk.hidden{display:none!important}
+.bk{display:flex;align-items:center;gap:8px;background:var(--pinbg,var(--t-pinbg,#2A2413));border-radius:14px;padding:10px 8px 10px 14px;margin:0 0 14px}
+.bk .bkt{flex:1;min-width:0;font-size:.9rem;line-height:1.3}
+.bk .bkt b{display:block;font-weight:500}
+.bk .bkt span{color:var(--muted);font-size:.8rem}
+.bk .bkgo{background:var(--grad);color:var(--t-on-grad,#17161C);border-radius:999px;padding:10px 14px;min-height:44px;font-weight:500;white-space:nowrap}
+.bk .bkno{color:var(--muted);padding:10px 8px;min-height:44px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Papers<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="collBtn">Manage collections</button>
+        <button role="menuitem" id="fillBtn">Fetch missing details</button>
+        <button role="menuitem" id="bibBtn">Export BibTeX</button>
+        <button role="menuitem" id="risBtn">Export RIS</button>
+        <button role="menuitem" id="csvBtn">Export CSV</button>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+        <button role="menuitem" id="mailBtn">Set contact email</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <label class="sr" for="search">Search papers</label>
+  <input class="search" id="search" type="search" placeholder="Search title, author, topic, DOI">
+  <div class="chips" id="chips"></div>
+  <div class="bar">
+    <span id="count"></span>
+    <label><span class="sr">Sort</span><select id="sort">
+      <option value="new">Recently added</option><option value="year">Year, newest</option><option value="az">Title A to Z</option><option value="auth">First author</option>
+    </select></label>
+  </div>
+  <div id="gby"></div>
+  <main id="list" data-tap="edit"></main>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="Add paper"><i class="i l i-plus"></i></button>
+
+<dialog id="dlg">
+  <form class="sheet" id="form" autocomplete="off" novalidate>
+    <h2 id="dTitle">Add paper</h2>
+    <div class="lookup">
+      <input class="inp" id="fLookup" style="flex:1;background:var(--surface);border:0;border-radius:12px;padding:12px;min-height:48px" placeholder="DOI, or words from the title or authors" autocapitalize="off" spellcheck="false">
+      <button type="button" class="btn primary" id="lookBtn" style="flex:0 0 auto">Look up</button>
+    </div>
+    <div id="results"></div>
+    <label>Title<input id="fTitle" maxlength="500" required></label>
+    <label>Authors<input id="fAuthors" maxlength="600" placeholder="Surname, A. B.; Other, C. D."></label>
+    <div class="row">
+      <label>Journal<input id="fVenue" maxlength="200"></label>
+      <label>Year<input id="fYear" inputmode="numeric" maxlength="4"></label>
+    </div>
+    <label>DOI<input id="fDoi" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="10.1021/acscatal..."></label>
+    <p class="hint" id="hint"></p>
+    <label>Collection<select id="fColl"></select></label>
+    <label>Topics<input id="fTopics" maxlength="400" placeholder="Separate them with commas" autocapitalize="off"></label>
+    <div class="tps" id="tps" style="margin:-4px 0 0"></div>
+    <div class="sbar">
+      <button type="button" class="btn danger" id="delBtn">Delete</button>
+      <span style="display:flex;gap:6px;margin-left:auto">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <div class="sheet">
+    <h2>Collections</h2>
+    <div id="clist" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="crow">
+      <label class="sr" for="newColl">New collection</label>
+      <input id="newColl" placeholder="New collection" maxlength="60" style="background:var(--surface);border:0;border-radius:12px;padding:12px;min-height:48px;color:var(--ink)">
+      <button class="btn primary" id="addColl">Add</button>
+    </div>
+    <div class="sbar"><span></span><button class="btn primary" id="cDone">Done</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const stamp=()=>new Date().toISOString().slice(0,10);
+let _tt=null;
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove("show"),2400)}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg||"Copied")}
+  catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();
+    try{document.execCommand("copy");toast(msg||"Copied")}catch(__){toast("Copy not available")}a.remove()}
+}
+function storageWorks(){try{const k="__probe"+Math.random();localStorage.setItem(k,"1");localStorage.removeItem(k);return true}catch(_){return false}}
+function saveFile(filename,data){
+  try{
+    const ext=(filename.split(".").pop()||"").toLowerCase();
+    const type={json:"application/json",csv:"text/csv",md:"text/markdown",py:"text/x-python",sh:"text/x-shellscript",png:"image/png"}[ext]||"text/plain";
+    const blob=data instanceof Blob?data:new Blob([data],{type:type+";charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    toast("Saved to Downloads");if(/\.json$/i.test(filename)&&window.__markBackup)window.__markBackup();
+  }catch(_){toast("Couldn't save the file")}
+}
+function setupMenu(){
+  const menu=$("#menu"),btn=$("#moreBtn");
+  const close=()=>{menu.classList.remove("open");btn.setAttribute("aria-expanded","false")};
+  btn.addEventListener("click",e=>{e.stopPropagation();btn.setAttribute("aria-expanded",menu.classList.toggle("open"))});
+  document.addEventListener("click",e=>{if(!e.target.closest("#menu"))close()});
+  menu.addEventListener("click",close);
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+  document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+}
+// Store: kept in this browser's local storage only.
+function makeStore(lsKey,docName,listKeys,onChange){
+  const S={data:null};
+  S.data=SuiteData.load(lsKey);
+  if(!S.data||typeof S.data!=="object") S.data={};
+  listKeys.forEach(k=>{if(!Array.isArray(S.data[k]))S.data[k]=[];else S.data[k]=S.data[k].filter(x=>x&&typeof x==="object"&&!Array.isArray(x))});
+  S.saveLocal=()=>{try{SuiteData.save(lsKey,S.data)}catch(_){toast("Couldn't save. Storage is full or blocked; export a backup.")}};
+  S.persist=()=>S.saveLocal();
+  S.connect=()=>{
+    $("#sync").textContent=storageWorks()?"Saved on this device.":"Storage is blocked here, so changes will be lost when you close this page.";
+  };
+  return S;
+}
+
+// ---- network helpers (self-hosted: real internet access) ----
+const MAILTO=()=>{try{return localStorage.getItem("net.mailto")||""}catch(_){return ""}};
+function withMail(url){const m=MAILTO();return m?url+(url.includes("?")?"&":"?")+"mailto="+encodeURIComponent(m):url}
+async function getJSON(url,opts){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),20000);
+  try{
+    const r=await fetch(withMail(url),{signal:c.signal,headers:{Accept:"application/json"},...(opts||{})});
+    if(!r.ok) throw {code:r.status,message:"HTTP "+r.status};
+    return await r.json();
+  }catch(e){
+    if(e&&e.name==="AbortError") throw {code:"timeout",message:"The request timed out"};
+    if(e&&e.code) throw e;
+    throw {code:"offline",message:"No connection, or the service refused the request"};
+  }finally{clearTimeout(t)}
+}
+async function getText(url){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),30000);
+  try{
+    const r=await fetch(url,{signal:c.signal});
+    if(!r.ok) throw {code:r.status,message:"HTTP "+r.status};
+    return await r.text();
+  }catch(e){
+    if(e&&e.name==="AbortError") throw {code:"timeout",message:"The request timed out"};
+    if(e&&e.code) throw e;
+    throw {code:"offline",message:"No connection, or the service refused the request"};
+  }finally{clearTimeout(t)}
+}
+const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and try again.":e&&e.code==="timeout"?"The service did not answer in time.":e&&e.code===404?"Not found.":"Request failed ("+((e&&e.message)||"unknown")+").";
+
+(function(){
+  let filter="all",query="",sortBy="new",editing=null;
+  const store=makeStore("paperlib.v1","library",["papers","collections","topics"],render);
+  const D=()=>store.data;
+
+  const normDoi=s=>{s=String(s||"").trim().replace(/^doi:\s*/i,"").replace(/^https?:\/\/(dx\.)?doi\.org\//i,"");try{s=decodeURIComponent(s)}catch(_){}return s.trim()};
+  const validDoi=d=>/^10\.\d{4,9}\/\S+$/.test(d);
+  const doiUrl=d=>"https://doi.org/"+encodeURI(d);
+  const collName=id=>(D().collections.find(c=>c.id===id)||{}).name||"";
+  /* topics are names: the topic map draws them, and has the ones without papers in D().topics */
+  const low=s=>String(s||"").trim().toLowerCase(), tidyT=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,60);
+  const listT=a=>[...new Map((Array.isArray(a)?a:[]).filter(t=>typeof t==="string"&&t.trim()).map(t=>[low(t),t.trim()])).values()], tagsOf=p=>listT(p.tags);
+  const allTopics=()=>listT([...D().topics.map(t=>t.name),...D().papers.flatMap(tagsOf)]).sort((a,b)=>a.localeCompare(b));
+  const keepT=L=>{const A=allTopics(); return listT(L.map(tidyT)).map(t=>A.find(x=>low(x)===low(t))||t)};          /* the way it is already written */
+  const nameT=L=>L.forEach(t=>{if(!D().topics.some(x=>low(x.name)===low(t))) D().topics.push({id:uid(),name:t,added:Date.now(),updated:Date.now()})});
+  const firstAuthor=p=>(p.authors||"").split(";")[0].trim();
+
+  // ---------- Crossref ----------
+  const TYPE_LABEL={"posted-content":"Preprint","proceedings-article":"Conference paper","book-chapter":"Book chapter",
+    "book":"Book","monograph":"Book","edited-book":"Book","reference-entry":"Reference entry","dissertation":"Thesis",
+    "report":"Report","dataset":"Dataset","peer-review":"Peer review","component":"Supplementary item","standard":"Standard"};
+  const yearOf=m=>{for(const k of ["issued","published-print","published-online","posted"]){const y=(((m[k]||{})["date-parts"]||[[]])[0]||[])[0];if(y)return String(y)}return ""};
+  function fromCrossref(m){
+    const au=(m.author||[]).map(a=>a.family?`${a.family}, ${(a.given||"").split(/\s+/).map(x=>x[0]?x[0]+".":"").join(" ")}`.trim():(a.name||"")).filter(Boolean);
+    const server=(m.institution&&m.institution[0]&&m.institution[0].name)||"";
+    return {title:(m.title&&m.title[0]||"").replace(/\s+/g," ").trim(),
+      authors:au.join("; "),
+      venue:(m["container-title"]&&m["container-title"][0])||(m.type==="posted-content"?(server||"Preprint"):server),
+      year:yearOf(m),doi:(m.DOI||"").toLowerCase(),type:m.type||"",
+      cites:typeof m["is-referenced-by-count"]==="number"?m["is-referenced-by-count"]:null};
+  }
+  /* Crossref only accepts its own list of fields in select, and answers 400 to anything else */
+  const ROWS=10, MAX_HITS=100;
+  const SEL="DOI,title,author,container-title,issued,published-print,published-online,posted,type,is-referenced-by-count";
+  async function searchCrossref(q,offset){
+    const base=`https://api.crossref.org/works?rows=${ROWS}&offset=${offset||0}&query.bibliographic=${encodeURIComponent(q)}`;
+    let r;
+    try{ r=await getJSON(base+"&select="+SEL) }
+    catch(e){ if(e&&e.code===400) r=await getJSON(base); else throw e }     // fields no longer offered: take whole records
+    const m=(r&&r.message)||{};
+    return {hits:(m.items||[]).map(fromCrossref).filter(x=>x.title),total:+m["total-results"]||0};
+  }
+  async function byDoi(doi){
+    const r=await getJSON(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+    return fromCrossref((r&&r.message)||{});
+  }
+  function fillForm(x){
+    $("#fTitle").value=x.title||""; $("#fAuthors").value=x.authors||"";
+    $("#fVenue").value=x.venue||""; $("#fYear").value=x.year||""; $("#fDoi").value=x.doi||"";
+  }
+
+  // ---------- matches ----------
+  let hits=[], hitQ="", hitTotal=0, searching=false;
+  const inLibrary=doi=>!!doi&&D().papers.some(p=>(p.doi||"").toLowerCase()===doi&&p.id!==editing);
+  const shortAuthors=a=>{const l=String(a||"").split(";").map(x=>x.trim()).filter(Boolean);return l.length>3?l.slice(0,3).join("; ")+" et al.":l.join("; ")};
+  function hitCard(h,i){
+    const meta=[h.venue,h.year,TYPE_LABEL[h.type]&&TYPE_LABEL[h.type]!==h.venue?TYPE_LABEL[h.type]:""].filter(Boolean).join(", ");
+    const foot=[h.doi?`<span class="mono">${esc(h.doi)}</span>`:"",h.cites!=null?`<span>cited ${h.cites.toLocaleString("en-GB")} times</span>`:"",
+      inLibrary(h.doi)?`<span class="have">already in your library</span>`:""].filter(Boolean).join("");
+    return `<button type="button" class="res hit" data-r="${i}"><b>${esc(h.title)}</b>`
+      +(h.authors?`<span class="s">${esc(shortAuthors(h.authors))}</span>`:"")
+      +(meta?`<span class="s">${esc(meta)}</span>`:"")
+      +(foot?`<span class="s hitfoot">${foot}</span>`:"")+`</button>`;
+  }
+  function showHits(note){
+    const n=hits.length, all=Math.max(hitTotal,n);
+    const head=`<p class="hithead">${all>n?`${n} of ${all.toLocaleString("en-GB")} matches`:`${n} match${n===1?"":"es"}`} in Crossref. Tap the right one to fill in the details.</p>`;
+    const more=all>n&&n<MAX_HITS?`<button type="button" class="btn ghost morehits" id="moreHits">Show ${Math.min(ROWS,all-n)} more</button>`:"";
+    $("#results").innerHTML=head+hits.map(hitCard).join("")+(note||"")+more;
+  }
+  async function runSearch(more){
+    if(searching) return;
+    const q=more?hitQ:$("#fLookup").value.trim();
+    if(!q){toast("Type a DOI or words from the title");return}
+    searching=true; $("#lookBtn").disabled=true;
+    if(more){const b=$("#moreHits");if(b){b.disabled=true;b.innerHTML=`<span class="spin"></span>Loading more...`}}
+    else{hits=[];hitTotal=0;hitQ=q;$("#results").innerHTML=`<div class="res"><span class="spin"></span>Searching Crossref...</div>`}
+    try{
+      const doi=normDoi(q);
+      if(!more&&validDoi(doi)){
+        let h=null;
+        try{h=await byDoi(doi)}catch(e){if(!(e&&e.code===404))throw e}
+        if(h&&h.title){fillForm(h);$("#results").innerHTML=`<div class="res">Found <span class="mono">${esc(h.doi||doi)}</span>. Check the fields below.</div>`;checkDup(h.doi);return}
+        /* not a Crossref DOI (DataCite DOIs, from Zenodo for example, are not in Crossref): search for it instead */
+      }
+      const r=await searchCrossref(q,hits.length);
+      const have=new Set(hits.map(h=>h.doi||h.title));
+      hits=hits.concat(r.hits.filter(h=>!have.has(h.doi||h.title)));
+      hitTotal=r.total;
+      if(!hits.length){$("#results").innerHTML=`<div class="res">Nothing in Crossref matches "${esc(q)}". Try fewer or different words, or fill in the fields by hand.</div>`;return}
+      showHits();
+    }catch(e){
+      const msg=`<div class="res" style="color:var(--danger)">${esc(netErr(e))}</div>`;
+      if(more&&hits.length) showHits(msg); else $("#results").innerHTML=msg;
+    }finally{searching=false;$("#lookBtn").disabled=false}
+  }
+  $("#lookBtn").addEventListener("click",()=>runSearch(false));
+  $("#fLookup").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();runSearch(false)}});
+  $("#results").addEventListener("click",async e=>{
+    if(e.target.closest("#moreHits")){runSearch(true);return}
+    if(e.target.closest("#backHits")){showHits();return}
+    const b=e.target.closest("[data-r]"); if(!b) return;
+    const h=hits[+b.dataset.r]; if(!h) return;
+    fillForm(h); checkDup(h.doi);
+    const back=`<button type="button" class="linkbtn" id="backHits">Back to the matches</button>`;
+    $("#results").innerHTML=`<div class="res">Loaded. Check the fields below. ${back}</div>`;
+    /* the full record names the preprint server, which a search result leaves out */
+    if(h.doi&&h.type==="posted-content"){
+      try{const f=await byDoi(h.doi);if(f.venue&&$("#fVenue").value===h.venue)$("#fVenue").value=f.venue}catch(_){}
+    }
+  });
+  function checkDup(doi){
+    const d=D().papers.find(p=>p.doi&&doi&&p.doi.toLowerCase()===doi.toLowerCase()&&p.id!==editing);
+    $("#hint").textContent=d?`Already saved as "${d.title}".`:"";
+  }
+  $("#fillBtn").addEventListener("click",async()=>{
+    const todo=D().papers.filter(p=>p.doi&&validDoi(p.doi)&&(!p.authors||!p.venue||!p.year));
+    if(!todo.length){toast("Nothing to fill in");return}
+    toast(`Fetching details for ${todo.length} paper${todo.length===1?"":"s"}...`);
+    let n=0;
+    for(const p of todo){
+      try{
+        const r=await getJSON(`https://api.crossref.org/works/${encodeURIComponent(p.doi)}`);
+        const x=fromCrossref(r.message);
+        p.authors=p.authors||x.authors; p.venue=p.venue||x.venue; p.year=p.year||x.year;
+        if(x.title&&(!p.title||p.title==="Untitled")) p.title=x.title;
+        p.updated=Date.now(); n++;
+        if(n%5===0){store.persist();render()}
+      }catch(_){}
+      await new Promise(r=>setTimeout(r,250));
+    }
+    store.persist(); render(); toast(`Filled in ${n} of ${todo.length}`);
+  });
+
+  // ---------- render ----------
+  function visible(p){
+    if(filter==="star"&&!p.star) return false;
+    if(filter==="none"&&p.coll) return false;
+    if(filter!=="all"&&filter!=="star"&&filter!=="none"&&p.coll!==filter) return false;
+    if(!query) return true;
+    return [p.title,p.authors,p.venue,p.year,p.doi,...tagsOf(p)].join(" ").toLowerCase().includes(query);
+  }
+  function sorted(l){
+    const a=[...l];
+    if(sortBy==="new") a.sort((x,y)=>y.added-x.added);
+    else if(sortBy==="year") a.sort((x,y)=>(+y.year||0)-(+x.year||0)||y.added-x.added);
+    else if(sortBy==="az") a.sort((x,y)=>x.title.localeCompare(y.title,undefined,{sensitivity:"base"}));
+    else a.sort((x,y)=>firstAuthor(x).localeCompare(firstAuthor(y)));
+    return a;
+  }
+  function render(){
+    if(filter!=="all"&&filter!=="star"&&filter!=="none"&&!D().collections.some(c=>c.id===filter)) filter="all";
+    const P=D().papers;
+    $("#total").textContent=P.length||"";
+    const items=[{id:"all",name:"All",n:P.length},{id:"star",icon:"starf",name:"Starred",n:P.filter(p=>p.star).length},
+      ...D().collections.map(c=>({id:c.id,name:c.name,n:P.filter(p=>p.coll===c.id).length})),
+      {id:"none",name:"Unsorted",n:P.filter(p=>!p.coll).length}];
+    $("#chips").innerHTML=items.map(i=>`<button class="chip" data-f="${i.id}" aria-pressed="${filter===i.id}">${i.icon?`<i class="i s i-${i.icon}"></i>`:""}${esc(i.name)}<span class="c">${i.n}</span></button>`).join("")
+      +`<button class="chip add" id="chipAdd">+ Collection</button>`;
+    const list=sorted(P.filter(visible));
+    $("#count").textContent=`${list.length} paper${list.length===1?"":"s"}`;
+    $("#list").innerHTML=list.length?FOLD.html(list,p=>`<article class="paper" data-id="${p.id}">
+      <h3>${esc(p.title)}</h3>
+      ${p.authors?`<div class="auth">${esc(p.authors)}</div>`:""}
+      ${p.venue||p.year?`<div class="venue">${esc([p.venue,p.year].filter(Boolean).join(", "))}</div>`:""}
+      ${p.doi?`<a class="doi" href="${esc(doiUrl(p.doi))}" target="_blank" rel="noopener">${esc(p.doi)}</a>`:""}
+      <div class="tps">${tagsOf(p).map(t=>`<button type="button" class="tp" data-topic="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <div class="pmeta"><span class="coll">${esc(collName(p.coll))}${p.proj?`<br><span class="proj-tag">${esc(p.proj)}</span>`:""}</span>
+        <span class="pbtns">
+          ${p.doi?`<button class="ibtn" data-act="copy" aria-label="Copy DOI"><i class="i i-copy"></i></button>`:""}
+          <button class="ibtn" data-act="cite" aria-label="Copy citation"><i class="i i-quote"></i></button>
+          <button class="ibtn ${p.star?"star-on":""}" data-act="star" aria-label="${p.star?"Unstar":"Star"}"><i class="i ${p.star?"i-starf":"i-star"}"></i></button>
+          <button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button>
+          <button class="ibtn" data-act="edit" aria-label="Edit"><i class="i i-edit"></i></button>
+        </span></div>
+    </article>`,{query})
+      :`<div class="empty">${P.length?"No papers match.":"Tap + and paste a DOI, or search with a few words from the title. The details come from Crossref."}</div>`;
+    $("#gby").innerHTML=list.length?FOLD.bar():"";
+  }
+  const FOLD=Groups.fold("paperlib.view",{noun:"papers",render:()=>render(),save:()=>{store.persist();render()},name:p=>p.title,
+    ways:{coll:["collection","",L=>Groups.on(p=>p.coll?collName(p.coll):"","Unsorted")(L)],year:["year","",L=>Groups.on(p=>p.year,"No year")(L).sort((a,b)=>!a.key-!b.key||b.key.localeCompare(a.key))],proj:["project","",Groups.on(p=>p.proj,"No project")],
+      added:["when they were saved","The last days, then month by month",Groups.when(p=>p.added)],venue:["journal","",Groups.on(p=>p.venue,"No journal")],author:["first author","",Groups.on(p=>firstAuthor(p),"No author")],topic:["topic","A paper with several goes under its first",Groups.on(p=>tagsOf(p)[0]||"","No topic")]},
+    menu:g=>[{icon:"quote",label:"Copy their citations",run:()=>copyText(g.vis.map(cite).join("\n"),"Citations copied")}]});
+
+  // ---------- sheet ----------
+  const dlg=$("#dlg");
+  function openSheet(id){
+    editing=id||null; $("#hint").textContent=""; $("#results").innerHTML=""; $("#fLookup").value="";
+    const p=id?D().papers.find(x=>x.id===id):null;
+    $("#dTitle").textContent=p?"Edit paper":"Add paper";
+    fillForm(p||{});
+    $("#fColl").innerHTML=`<option value="">Unsorted</option>`+D().collections.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    $("#fColl").value=p?p.coll:(filter!=="all"&&filter!=="star"&&filter!=="none"?filter:"");
+    $("#fTopics").value=p?tagsOf(p).join(", "):""; paintT();
+    $("#delBtn").style.display=p?"":"none";
+    dlg.showModal(); if(!p) $("#fLookup").focus();
+  }
+  $("#fab").addEventListener("click",()=>openSheet());
+  $("#form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const title=$("#fTitle").value.trim().replace(/\s+/g," ");
+    const doi=normDoi($("#fDoi").value);
+    if(!title){$("#hint").textContent="Add a title, or look one up.";return}
+    if(doi&&!validDoi(doi)){$("#hint").textContent="That doesn't look like a DOI.";return}
+    const dup=doi&&D().papers.find(x=>x.doi.toLowerCase()===doi.toLowerCase()&&x.id!==editing);
+    if(dup){$("#hint").textContent=`Already saved as "${dup.title}".`;return}
+    const data={title,doi,authors:$("#fAuthors").value.trim(),venue:$("#fVenue").value.trim(),
+      year:$("#fYear").value.trim(),coll:$("#fColl").value,tags:keepT($("#fTopics").value.split(/[,;]/)),updated:Date.now()};
+    nameT(data.tags);
+    const p=editing?D().papers.find(x=>x.id===editing):null;
+    if(p) Object.assign(p,data); else D().papers.push({id:uid(),star:false,added:Date.now(),...data});
+    store.persist(); render(); dlg.close(); toast(p?"Saved":"Paper added");
+  });
+  /* the topics there are, to tap */
+  function paintT(){const on=listT($("#fTopics").value.split(/[,;]/)).map(low), A=allTopics(); $("#tps").innerHTML=A.length<=14?A.map(t=>`<button type="button" class="tp" data-t="${esc(t)}" aria-pressed="${on.includes(low(t))}">${esc(t)}</button>`).join(""):A.filter(t=>!on.includes(low(t))).slice(0,14).map(t=>`<button type="button" class="tp" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join("")}
+  $("#fTopics").addEventListener("input",paintT);
+  $("#tps").addEventListener("click",e=>{const b=e.target.closest("[data-t]"); if(!b) return; const L=listT($("#fTopics").value.split(/[,;]/)), k=low(b.dataset.t); $("#fTopics").value=(L.some(t=>low(t)===k)?L.filter(t=>low(t)!==k):[...L,b.dataset.t]).join(", "); paintT()});
+  function setT(id,tags){const p=D().papers.find(x=>x.id===id); if(!p) return; const was=tagsOf(p); p.tags=keepT(tags); nameT(p.tags); p.updated=Date.now(); store.persist(); render(); SuiteLink.undo("Topics changed",()=>{const x=D().papers.find(z=>z.id===id); if(x){x.tags=was;x.updated=Date.now();store.persist();render()}})}
+  $("#delBtn").addEventListener("click",()=>{
+    const p=D().papers.find(x=>x.id===editing); if(!p||!confirm(`Delete "${p.title}"?`)) return;
+    D().papers=D().papers.filter(x=>x.id!==editing); store.persist(); render(); dlg.close(); toast("Deleted");
+  });
+  SuiteLink.press("article.paper",c=>{const p=D().papers.find(x=>x.id===c.dataset.id); return p?[
+    p.doi?{icon:"out",label:"Open the paper",run:()=>window.open(doiUrl(p.doi),"_blank","noopener")}:null,
+    {icon:"folder",label:"Collection",sub:collName(p.coll),run:()=>SuiteLink.menu("Collection",[...D().collections.map(k=>({icon:p.coll===k.id?"check":"",label:k.name,run:()=>shelve(p.id,k.id,k.name)})),{icon:p.coll?"":"check",label:"Unsorted",run:()=>shelve(p.id,"","Unsorted")},{icon:"plus",label:"New collection",run:()=>{const n=(prompt("Name of the new collection")||"").trim().slice(0,60); if(!n) return; let k=D().collections.find(x=>x.name.toLowerCase()===n.toLowerCase()); if(!k){k={id:uid(),name:n};D().collections.push(k)} shelve(p.id,k.id,k.name)}}])},
+    {icon:"link",label:"Topics",sub:tagsOf(p).join(", ")||"None",run:()=>{const on=tagsOf(p).map(low); SuiteLink.menu("Topics",[...allTopics().map(t=>({icon:on.includes(low(t))?"check":"",label:t,run:()=>setT(p.id,on.includes(low(t))?tagsOf(p).filter(x=>low(x)!==low(t)):[...tagsOf(p),t])})),{icon:"plus",label:"New topic",run:()=>{const n=tidyT((prompt("Name of the new topic")||"").replace(/[,;]/g," ")); if(n) setT(p.id,[...tagsOf(p),n])}}])}},
+    {danger:true,icon:"trash",label:"Delete",run:()=>{editing=p.id;$("#delBtn").click()}}]:null});
+  function shelve(id,coll,name){const p=D().papers.find(x=>x.id===id); if(!p) return; const was=p.coll; p.coll=coll; p.updated=Date.now(); store.persist(); render(); SuiteLink.undo("In "+name,()=>{const x=D().papers.find(z=>z.id===id); if(x){x.coll=was; store.persist(); render()}})}
+  SuiteLink.press("#chips [data-f]",b=>{const c=D().collections.find(x=>x.id===b.dataset.f); return c?{title:c.name,items:[{icon:"right",label:"Show it",run:()=>{filter=c.id;render()}},
+    {icon:"edit",label:"Rename",run:()=>{const n=(prompt("Name of the collection",c.name)||"").trim().slice(0,60); if(n){c.name=n;store.persist();render()}}},{icon:"copy",label:"Copy its citations",run:()=>copyText(D().papers.filter(p=>p.coll===c.id).map(cite).join("\n"),"Citations copied")},
+    {danger:true,icon:"trash",label:"Delete the collection",run:()=>{renderColls(); const r=[...document.querySelectorAll("#clist .crow")].find(x=>x.dataset.id===c.id); if(r) r.querySelector("[data-del]").click()}}]}:null});
+  const cite=p=>`${p.authors||"Unknown"} (${p.year||"n.d."}). ${p.title}. ${p.venue||""}${p.doi?". https://doi.org/"+p.doi:""}`.replace(/\s+\./g,".");
+  $("#list").addEventListener("click",async e=>{
+    const tp=e.target.closest("[data-topic]"); if(tp){if(SuiteApps.has("graph")) SuiteLink.go("graph",{load:"kept:topic:"+low(tp.dataset.topic)}); else{$("#search").value=tp.dataset.topic;$("#search").dispatchEvent(new Event("input"))} return}
+    const card=e.target.closest(".paper"); const b=e.target.closest("[data-act]"); if(!card||!b) return;
+    const p=D().papers.find(x=>x.id===card.dataset.id); if(!p) return;
+    const a=b.dataset.act;
+    if(a==="star"){p.star=!p.star;p.updated=Date.now();store.persist();render()}
+    else if(a==="edit") openSheet(p.id);
+    else if(a==="link") SuiteLink.connect({app:"papers",id:p.id,title:p.title,sub:[(p.authors||"").split(";")[0],p.year].filter(Boolean).join(", "),text:`Read “${p.title}”${p.year?" ("+p.year+")":""}: `,url:p.doi?doiUrl(p.doi):"",proj:p.proj,setProj:v=>{p.proj=v;p.updated=Date.now();store.persist();render()},
+      extra:[p.doi&&{icon:"out",label:"Open paper",color:"--t-sky",run:()=>window.open(doiUrl(p.doi),"_blank","noopener")}]});
+    else if(a==="copy") copyText(p.doi,"DOI copied");
+    else if(a==="cite") copyText(cite(p),"Citation copied");
+  });
+  async function copyText(t,msg){
+    try{await navigator.clipboard.writeText(t);toast(msg)}
+    catch(_){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy");toast(msg)}catch(__){toast("Copy not available")}x.remove()}
+  }
+  $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+  $("#sort").addEventListener("change",e=>{sortBy=e.target.value;render()});
+  $("#chips").addEventListener("click",e=>{
+    if(e.target.closest("#chipAdd")){openColls();return}
+    const b=e.target.closest("[data-f]"); if(!b) return; filter=b.dataset.f; render();
+  });
+
+  // ---------- collections ----------
+  const cdlg=$("#cdlg");
+  function renderColls(){
+    $("#clist").innerHTML=D().collections.length?D().collections.map(c=>`<div class="crow" data-id="${c.id}">
+      <label class="sr" for="cn-${c.id}">Name</label>
+      <input id="cn-${c.id}" value="${esc(c.name)}" maxlength="60" style="background:var(--surface);border:0;border-radius:12px;padding:12px;min-height:48px;color:var(--ink)">
+      <button class="ibtn" data-del aria-label="Delete" style="color:var(--danger)"><i class="i i-x"></i></button></div>`).join("")
+      :`<p style="margin:0;color:var(--muted);font-size:.9rem">No collections yet. Try "Enzymes", "Methods" or "To cite".</p>`;
+  }
+  function openColls(){renderColls();cdlg.showModal()}
+  $("#collBtn").addEventListener("click",openColls);
+  $("#addColl").addEventListener("click",()=>{
+    const n=$("#newColl").value.trim(); if(!n) return;
+    if(D().collections.some(c=>c.name.toLowerCase()===n.toLowerCase())){toast("That collection exists");return}
+    D().collections.push({id:uid(),name:n}); $("#newColl").value=""; store.persist(); renderColls(); render();
+  });
+  $("#clist").addEventListener("change",e=>{
+    const row=e.target.closest(".crow"); if(!row) return;
+    const c=D().collections.find(x=>x.id===row.dataset.id), v=e.target.value.trim();
+    if(c&&v){c.name=v;store.persist();render()}
+  });
+  $("#clist").addEventListener("click",e=>{
+    if(!e.target.closest("[data-del]")) return;
+    const row=e.target.closest(".crow"), c=D().collections.find(x=>x.id===row.dataset.id); if(!c) return;
+    const n=D().papers.filter(p=>p.coll===c.id).length;
+    if(!confirm(`Delete "${c.name}"?${n?` Its ${n} paper${n===1?"":"s"} move to Unsorted.`:""}`)) return;
+    D().papers.forEach(p=>{if(p.coll===c.id)p.coll=""});
+    D().collections=D().collections.filter(x=>x.id!==c.id); store.persist(); renderColls(); render();
+  });
+  $("#cDone").addEventListener("click",()=>cdlg.close());
+
+  // ---------- exports ----------
+  function bibKey(p,used){
+    let k=(firstAuthor(p).split(",")[0]||"ref").replace(/[^A-Za-z]/g,"")+(p.year||"");
+    let base=k||"ref", i=1; while(used.has(k)){k=base+String.fromCharCode(96+i++)}
+    used.add(k); return k;
+  }
+  const bibEsc=s=>String(s||"").replace(/[{}]/g,"");
+  $("#bibBtn").addEventListener("click",()=>{
+    const used=new Set();
+    const out=sorted(D().papers.filter(visible)).map(p=>{
+      const au=(p.authors||"").split(";").map(s=>s.trim()).filter(Boolean).join(" and ");
+      return `@article{${bibKey(p,used)},\n  title = {${bibEsc(p.title)}},\n${au?`  author = {${bibEsc(au)}},\n`:""}${p.venue?`  journal = {${bibEsc(p.venue)}},\n`:""}${p.year?`  year = {${p.year}},\n`:""}${p.doi?`  doi = {${p.doi}},\n`:""}${tagsOf(p).length?`  keywords = {${bibEsc(tagsOf(p).join(", "))}},\n`:""}}`;
+    }).join("\n\n");
+    if(!out){toast("Nothing to export");return}
+    saveFile(`papers-${stamp()}.bib`,out+"\n");
+  });
+  $("#risBtn").addEventListener("click",()=>{
+    const out=sorted(D().papers.filter(visible)).map(p=>{
+      const au=(p.authors||"").split(";").map(s=>s.trim()).filter(Boolean).map(a=>`AU  - ${a}`).join("\n");
+      return `TY  - JOUR\nTI  - ${p.title}\n${au?au+"\n":""}${p.venue?`JO  - ${p.venue}\n`:""}${p.year?`PY  - ${p.year}\n`:""}${p.doi?`DO  - ${p.doi}\nUR  - ${doiUrl(p.doi)}\n`:""}${tagsOf(p).map(t=>`KW  - ${t}\n`).join("")}ER  - `;
+    }).join("\n\n");
+    if(!out){toast("Nothing to export");return}
+    saveFile(`papers-${stamp()}.ris`,out+"\n");
+  });
+  $("#csvBtn").addEventListener("click",()=>{
+    const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+    const rows=[["title","authors","journal","year","doi","url","collection","topics","starred"].join(",")]
+      .concat(sorted(D().papers.filter(visible)).map(p=>[p.title,p.authors,p.venue,p.year,p.doi,p.doi?doiUrl(p.doi):"",collName(p.coll),tagsOf(p).join("; "),p.star?"yes":"no"].map(q).join(",")));
+    saveFile(`papers-${stamp()}.csv`,rows.join("\n"));
+  });
+  $("#exportBtn").addEventListener("click",()=>saveFile(`papers-${stamp()}.json`,JSON.stringify({version:2,exported:new Date().toISOString(),papers:D().papers,collections:D().collections,topics:D().topics},null,2)));
+  $("#importBtn").addEventListener("click",()=>$("#importFile").click());
+  $("#importFile").addEventListener("change",async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{
+      const o=JSON.parse(await f.text()); if(!Array.isArray(o.papers)) throw 0;
+      const cm={};
+      for(const c of (o.collections||[])){
+        if(!c||!c.name) continue;
+        let ex=D().collections.find(x=>x.name.toLowerCase()===String(c.name).toLowerCase());
+        if(!ex){ex={id:uid(),name:String(c.name)};D().collections.push(ex)}
+        cm[c.id]=ex.id;
+      }
+      const dois=new Set(D().papers.map(p=>(p.doi||"").toLowerCase()).filter(Boolean)), ids=new Set(D().papers.map(p=>p.id));
+      let n=0;
+      for(const p of o.papers){
+        if(!p||!p.title) continue;
+        const doi=normDoi(p.doi||"");
+        if((doi&&dois.has(doi.toLowerCase()))||ids.has(p.id)) continue;
+        D().papers.push({id:p.id||uid(),title:String(p.title),doi,authors:p.authors||"",venue:p.venue||"",year:p.year||"",
+          coll:cm[p.coll]||"",tags:keepT(listT(p.tags)),star:!!p.star,added:p.added||Date.now(),updated:Date.now()});
+        if(doi) dois.add(doi.toLowerCase()); n++;
+      }
+      nameT(keepT((Array.isArray(o.topics)?o.topics:[]).map(t=>t&&t.name)));
+      store.persist(); render(); toast(`Imported ${n} paper${n===1?"":"s"}. Use "Fetch missing details" to complete them.`);
+    }catch(_){toast("Choose a .json backup exported from this library")}
+    e.target.value="";
+  });
+  $("#mailBtn").addEventListener("click",()=>{
+    const cur=localStorage.getItem("net.mailto")||"";
+    const v=prompt("Your email is sent to Crossref and OpenAlex so they give faster, more reliable service. Optional.",cur);
+    if(v!==null){try{localStorage.setItem("net.mailto",v.trim())}catch(_){};toast("Saved")}
+  });
+
+  setupMenu(); render(); store.connect();
+  // papers added by the literature radar (same server) show up on return
+  const again=()=>{if(document.querySelector("dialog[open]")) return; try{const r=localStorage.getItem("paperlib.v1"); if(r&&r!==JSON.stringify(D())){const d=SuiteData.load("paperlib.v1"); if(d&&Array.isArray(d.papers)){["collections","topics"].forEach(k=>{if(!Array.isArray(d[k])) d[k]=[]}); store.data=d; render()}}}catch(_){/* damaged: what is here stays */}};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) again()});
+  window.addEventListener("storage",e=>{if(e.key==="paperlib.v1") again()});          // the topic map, the radar
+})();
+</script>
+<script>window.__BACKUP={id:"paper-library-live",key:"paperlib.v1"};</script>
+<script>
+(function(){
+  const C=window.__BACKUP, LK=C.id+".lastBackup", SK=C.id+".backupSnooze", WEEK=7*864e5;
+  const get=k=>{try{return +localStorage.getItem(k)||0}catch(_){return 0}};
+  const set=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(_){}};
+  function hasData(){
+    try{const v=JSON.parse(localStorage.getItem(C.key)||"null");if(!v)return false;
+      if(Array.isArray(v))return v.length>0;
+      return Object.values(v).some(x=>Array.isArray(x)&&x.length>0)}catch(_){return false}
+  }
+  const bar=document.createElement("div");
+  bar.className="bk hidden"; bar.setAttribute("role","status");
+  bar.innerHTML='<div class="bkt"><b></b><span>A copy goes to your Downloads folder.</span></div><button class="bkno" type="button">Later</button><button class="bkgo" type="button">Back up now</button>';
+  const wrap=document.querySelector(".wrap"), head=wrap&&wrap.querySelector(":scope > header");
+  if(head) head.insertAdjacentElement("afterend",bar); else if(wrap) wrap.prepend(bar);
+  function check(){
+    const now=Date.now(), last=get(LK), data=hasData();
+    // never backed up: start the 7-day clock from when data first appears
+    if(!last&&data&&!get(C.id+".firstData")) set(C.id+".firstData",now);
+    const ref=last||get(C.id+".firstData")||now;
+    const due=data&&now-ref>WEEK&&now>get(SK);
+    bar.classList.toggle("hidden",!due);
+    if(due){
+      const days=last?Math.floor((now-last)/864e5):0;
+      bar.querySelector("b").textContent=last?`Last backup ${days} days ago`:"Not backed up yet";
+    }
+  }
+  window.__markBackup=()=>{set(LK,Date.now());set(SK,0);check()};
+  bar.querySelector(".bkgo").addEventListener("click",()=>{const b=document.getElementById("exportBtn");if(b)b.click()});
+  bar.querySelector(".bkno").addEventListener("click",()=>{set(SK,Date.now()+864e5);check()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+  window.addEventListener("storage",check);
+  setInterval(check,36e5);
+  // first check after the app has loaded its data; recheck when data changes
+  setTimeout(check,300);
+  let t=null; document.addEventListener("click",()=>{clearTimeout(t);t=setTimeout(check,600)},true);
+})();
+</script>
+</body>
+</html>

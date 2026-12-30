@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<script src="suite-structures.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<title>QM/MM</title>
+<script>/*__SHARED_3DMOL__*/</script>
+<style>
+/*@include molstage.css*/
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 4px}
+.qs button{padding:9px 4px 8px;border-radius:16px;background:var(--g-clear);text-align:center;min-width:0}.qs b{display:block;font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums}.qs span{font-size:.74rem;color:var(--muted)}.qs button[data-own] b{color:var(--accent)}
+.iss{display:flex;flex-direction:column;gap:8px;margin-top:10px}.is{border-radius:18px;background:var(--g-clear);padding:11px 13px 11px 14px;border-left:3px solid var(--c)}.is.bad{--c:var(--red)}.is.warn{--c:var(--gold)}.is.info{--c:var(--muted)}.is.ok{--c:var(--green)}
+.is p{margin:0;color:var(--ink);font-size:.9rem}.is .mwrap{margin-top:9px}.is .mc{min-height:36px}
+.ml .cut{flex:none;min-height:38px;padding:6px 12px;border-radius:999px;background:var(--g-clear);box-shadow:inset 0 0 0 1px var(--g-line);font-size:.8rem}
+.ml .q{flex:none;font-variant-numeric:tabular-nums;font-size:.88rem;min-width:24px;text-align:right;color:var(--muted)}.ml .q.on{color:var(--ink);font-weight:600}
+/* an amino acid as its four parts, between the peptide groups it shares with its neighbours */
+.pic{display:grid;grid-template-columns:minmax(0,1.3fr) 9px minmax(0,1fr) 9px minmax(0,.8fr) 9px minmax(0,1fr) 9px minmax(0,1.3fr);align-items:center;margin:11px 0 0}
+.pt{min-width:0;min-height:44px;padding:4px 3px;border-radius:14px;text-align:center;font-size:.86rem;font-weight:500;line-height:1.2;background:var(--g-clear);box-shadow:inset 0 0 0 1px var(--g-line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt small{display:block;font-size:.68rem;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.pt.sc{grid-column:3/8;grid-row:1;justify-self:center;min-width:112px}.pt:is(.prev,.next){box-shadow:none;border:1px dashed var(--g-line)}
+.pt[aria-pressed=true]{background:var(--g-sel);color:var(--g-selink)}.pt[aria-pressed=mixed]{background:linear-gradient(115deg,var(--g-sel) 50%,var(--g-clear) 50%)}
+.bo{height:3px;background:var(--g-line);grid-row:3}.bo.up{grid-row:2;grid-column:5;justify-self:center;width:3px;height:11px}.bo[data-s=in]{background:var(--accent)}.bo[data-s=ok]{background:#5FE08A}.bo[data-s=warn]{background:#F2D64B}.bo[data-s=bad]{background:#FF5D6E}
+.pic .pt:not(.sc){grid-row:3}.picm{display:flex;align-items:center;gap:8px;min-height:38px;margin-top:7px;font-size:.8rem;color:var(--muted)}.picm span{flex:1;min-width:0}.mbar .pic,.mbar .picm{margin-right:8px;margin-left:-4px}.mbar .picm{padding-left:4px}
+.hh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}.hh h3{margin:0 0 0 2px}.hh button{min-height:34px;padding:4px 10px;border-radius:999px;font-size:.82rem;color:var(--red)}
+.pre{margin:10px 0 0;padding:12px 13px;border-radius:16px;background:var(--g-well);box-shadow:var(--g-wellin);font:.72rem/1.5 var(--mono);white-space:pre;overflow:auto;max-height:260px;-webkit-user-select:text;user-select:text}
+.fnm{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:.88rem;font-weight:500}.fnm .mwrap{gap:6px}
+.fg{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:.88rem;margin-top:12px}.fg label{color:var(--muted)}.fg .mi{min-height:42px;padding:8px 12px}
+.seg{display:flex;border-radius:14px;background:var(--g-well);padding:3px}.seg button{flex:1;min-height:38px;border-radius:11px;font-size:.86rem}.seg button[aria-pressed=true]{background:var(--g-sel);color:var(--g-selink)}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="3D structure"></div>
+
+<header class="mtop gl">
+  <button class="mname" id="nameBtn" type="button" aria-label="The region in numbers"><b id="fname">QM/MM</b><span id="fmeta">Nothing open</span></button>
+  <button class="ib" id="handBtn" type="button" aria-label="Moving. Turn it again" aria-pressed="true" hidden><i class="i i-move"></i></button>
+  <button class="ib" id="centreBtn" type="button" aria-label="Put the QM region in the middle" disabled><i class="i i-target"></i></button>
+  <button class="ib" id="undoBtn" type="button" aria-label="Undo" disabled><i class="i i-undo"></i></button>
+  <button class="ib" id="keepBtn" type="button" aria-label="Keep this preparation" disabled><i class="i i-bookmark"></i></button>
+  <button class="ib" id="moreBtn" type="button" aria-label="More" aria-haspopup="dialog" disabled><i class="i i-more"></i></button>
+</header>
+
+<div class="mwel" id="welcome"><div class="gl">
+  <h2>Prepare a QM/MM calculation</h2>
+  <p>Open a protonated structure, tap the residues that go into the QM region, look at every bond that is cut, and take the input for CP2K, GROMACS, Amber, ORCA or Gaussian.</p>
+  <div class="mrow"><button class="mb pri" type="button" id="welcomeOpen">Open a file</button><button class="mb" type="button" data-sheet="p-open">Paste</button></div>
+  <div id="welList"></div>
+</div></div>
+
+<div class="mhint gl" id="measHint" hidden><span>Tap its atoms, one by one</span><button type="button" class="go" id="atomDone">Done</button></div>
+<div class="mbar gl" id="bar" hidden></div>
+
+<section class="mp" id="p-open" aria-label="Structure">
+  <header><h2>Structure</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="now" id="nowBox" hidden></div>
+  <div class="mrow"><button class="mb pri" id="pickBtn" type="button" style="flex:1">Choose a file</button></div>
+  <input type="file" id="fileIn" hidden>
+  <div id="openList"></div>
+  <h3>Paste coordinates</h3>
+  <textarea class="mi" id="pasteTxt" spellcheck="false" autocapitalize="off" placeholder="ATOM      1  N   SER A   1 ..."></textarea>
+  <div class="mrow" style="margin-top:8px"><button class="mb" id="pasteBtn" type="button" style="flex:1">Open it</button></div>
+</section>
+
+<section class="mp" id="p-region" aria-label="QM region">
+  <header><h2>QM region</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="hh"><h3 id="selT">In the region</h3><button type="button" id="clearAll" hidden>Empty it</button></div>
+  <div class="mlist" id="selList"></div>
+  <h3>Take in</h3>
+  <div id="startBox"></div>
+  <div class="mrow"><input class="mi" id="addText" type="search" placeholder="A:160, backbone and 48-50" autocapitalize="off" spellcheck="false" aria-label="Residues to take in"><button class="mb pri" id="addBtn" type="button">Take in</button></div>
+  <p id="addMsg"></p>
+  <h3>A new residue comes in as</h3>
+  <div class="mwrap" id="defMode"></div>
+  <div id="defPic"></div>
+  <label class="msw sw" id="endsRow"><span>Finish its peptide groups, so that every cut is between carbons</span><input type="checkbox" id="endsSw" role="switch"></label>
+  <h3 id="nearT">What is near</h3>
+  <div class="mrange" id="nearRow"><input type="range" id="nearSl" min="2" max="8" step="0.5" value="3.5" aria-label="Distance"><output id="nearOut">3.5 Å</output></div>
+  <div class="mwrap" id="nearKinds" style="margin:4px 0 9px"></div>
+  <div class="mlist" id="nearList"></div>
+</section>
+
+<section class="mp" id="p-check" aria-label="Check">
+  <header><h2>Check</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="qs" id="nums"></div>
+  <div class="iss" id="issues"></div>
+  <h3 id="cutT">Bonds that are cut</h3>
+  <div class="mlist" id="cuts"></div>
+</section>
+
+<section class="mp" id="p-export" aria-label="Input files">
+  <header><h2>Input files</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="mwrap" id="kinds"></div>
+  <div class="fg" id="opts"></div>
+  <div id="files"></div>
+</section>
+
+<nav class="mtools gl" aria-label="Tools">
+  <button class="mt" type="button" data-sheet="p-open" aria-pressed="false"><i class="i i-open"></i>Structure</button>
+  <button class="mt" type="button" data-sheet="p-region" aria-pressed="false" disabled><i class="i i-atom"></i>Region</button>
+  <button class="mt" type="button" data-sheet="p-check" aria-pressed="false" disabled><i class="i i-check"></i>Check<em id="badge" hidden></em></button>
+  <button class="mt" type="button" data-sheet="p-export" aria-pressed="false" disabled><i class="i i-download"></i>Input files</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include molkit.js*/
+/*@include qmcore.js*/
+/*@include ribbon.js*/
+/*@include molstage.js*/
+</script>
+<script>
+(function(){
+  "use strict";
+  if(!window.$3Dmol){$("#welcome").innerHTML='<div class="gl"><h2>The builder did not start</h2><p>The 3D library could not run on this device.</p></div>';return}
+  const K=MolKit, SS=window.SuiteStructures, LINK=window.SuiteLink, fmtQ=QMCore.fmtQ, host=(()=>{try{return window.parent!==window&&window.parent.suiteHas?window.parent:null}catch(_){return null}})();
+  let PREF={}; try{PREF=JSON.parse(localStorage.getItem("qmmm.prefs")||"{}")||{}}catch(_){} if(typeof PREF!=="object"||Array.isArray(PREF)) PREF={};
+  const savePref=()=>{try{localStorage.setItem("qmmm.prefs",JSON.stringify(PREF))}catch(_){}};
+  /* S: the structure and its region (qmcore). M: the same atoms on the stage. F: where it came from. O: what the inputs say */
+  let S=null, M=null, F=null, toS=null, toM=null, at=-1, atoms=false, drawn=false, undo=[], ISS=[];
+  const OPT={numbering:"order",q:"",m:"",tot:"",pad:"5",ecoupl:"GAUSS",alpha:"geom",gmx:"PBE",theory:"DFTB3",qmcut:"10",orca:"PBE0 D4 def2-SVP",move:"12",method:"B3LYP/6-31G(d):UFF",route:"opt nosymm geom=connectivity",nproc:"16",mem:"32GB",chk:"qmmm.chk",link:"H-HC",conn:true}; let O={...OPT};
+  const st=MolStage($("#stage"),{tap,twice,hold,single:()=>atoms,say:toast,atoms:()=>atoms,free(){let b=0; for(const e of $$(".mtools,.mbar:not([hidden]),.mp.open")) if(innerWidth<900||!e.matches(".mp")) b=Math.max(b,innerHeight-e.getBoundingClientRect().top); const o=innerWidth>=900&&$(".mp.open"); return {top:$(".mtop").getBoundingClientRect().bottom,bottom:b,right:o?innerWidth-o.getBoundingClientRect().left:0}}});
+  window.__stage=st; const maskM=I=>{const m=new Uint8Array(M.n); for(const i of I) m[toM[i]]=1; return m}, short=n=>String(n).replace(/\.[^.]+$/,"").slice(0,40);
+
+  /* ---------------------------------------------------------------- drawing */
+  function draw(){
+    if(!S) return; const L=[], add=(mask,style,color,o)=>{if(mask.some(Boolean)) L.push({mask,style,color,...o})}, where=(fn)=>{const m=new Uint8Array(M.n); for(let i=0;i<M.n;i++){const s=toS[i]; if(s>=0&&fn(S.atoms[s],S.residues[S.atoms[s].res])) m[i]=1} return m};
+    const near=S.qm.size?new Set(S.near(5).map(x=>x.rid)):new Set(), wet=PREF.water&&S.qm.size?new Set(S.near(6).map(x=>x.rid)):null, qm=S.qm, edge=new Set(S.links.map(l=>l.m));
+    add(where((a,r)=>r.isAA||r.isNuc||r.isCap),"cartoon","one:#7C8596",{size:.6,op:S.qm.size?.4:1});
+    add(where((a,r)=>near.has(r.id)&&(r.kind==="protein"||r.kind==="nucleic")),"stick","element:#8D96A8",{size:.55});
+    add(where((a,r)=>r.kind==="ligand"&&!qm.has(a.i)),"stick","element:#B9C0CC",{size:.9}); add(where((a,r)=>r.isIon&&!qm.has(a.i)&&(!S.qm.size||near.has(r.id)||QMCore.METALS.has(a.el)&&!["Na","K"].includes(a.el))),"sphere","element",{size:.35});
+    if(wet) add(where((a,r)=>r.isWater&&wet.has(r.id)&&!qm.has(a.i)),"stick","element:#8D96A8",{size:.6});
+    add(where(a=>qm.has(a.i)),"ball","element:#F2D64B",{size:1.05}); add(where(a=>edge.has(a.i)),"ball","one:#FF8AC2",{size:.9});
+    st.hyd=PREF.hyd||"all"; st.cut=PREF.cut!==false; st.draw(L,over());
+  }
+  function over(){
+    const dashes=[], balls=[], labels=[]; S.links.forEach(l=>{const c=l.sev==="ok"?"#5FE08A":l.sev==="warn"?"#F2D64B":"#FF5D6E"; dashes.push({a:S.atoms[l.q],b:l.h,color:c,r:.09,solid:true}); balls.push({at:l.h,r:.2,color:c})});
+    if(PREF.names) [...S.sel.keys()].slice(0,60).forEach(rid=>{const r=S.residues[rid], I=S.atomsFor(rid,S.sel.get(rid)); labels.push({text:r.isAA?cap3(r.resn)+r.resiStr:r.resn+r.resiStr,at:S.atoms[I.find(i=>/^C[BG]/.test(S.atoms[i].name))??I[0]],back:"#E6EAF2",size:12})});
+    return {dashes,balls,labels,halo:at>=0?maskM(S.residues[at].atoms):null};
+  }
+  const cap3=s=>s.charAt(0)+s.slice(1).toLowerCase();
+
+  /* ---------------------------------------------------------------- everything that changes goes through here */
+  const snap=()=>JSON.stringify({r:S.region(),O});
+  function change(fn,say){if(!S) return; undo.push(snap()); if(undo.length>80) undo.shift(); fn(); $("#undoBtn").disabled=false; paint(); if(say) toast(say)}
+  function stepBack(){const s=undo.pop(); if(!s) return; const d=JSON.parse(s); S.setRegion(d.r); O={...OPT,...d.O}; $("#undoBtn").disabled=!undo.length; paint()}
+  function paint(){S.update(); if(at>=0&&!S.sel.has(at)&&atoms){atoms=false;$("#measHint").hidden=true} ISS=S.issues(O); draw(); numbers(); bar(); sheets(); draft()}
+  const over2=()=>{st.over(over()); bar()};
+  function numbers(){
+    const bad=ISS.filter(i=>i.sev!=="info").length; $("#fname").textContent=F.name; $("#fmeta").textContent=S.qm.size?`${S.qm.size} QM atoms, ${plural(S.links.length,"cut")}, charge ${fmtQ(S.q(O))}, ${["","singlet","doublet","triplet","quartet","quintet","sextet"][S.mult(O)]||"multiplicity "+S.mult(O)}`:`${plural(S.atoms.length,"atom")}, tap the residues that react`;
+    $("#badge").hidden=!bad; $("#badge").textContent=bad; $("#badge").style.background=ISS.some(i=>i.sev==="bad")?"var(--red)":"var(--gold)"; $("#badge").style.color=ISS.some(i=>i.sev==="bad")?"#fff":"#1b1500";
+  }
+  $("#undoBtn").addEventListener("click",stepBack);
+
+  /* ---------------------------------------------------------------- opening */
+  async function load(text,name,fmt,o){
+    o=o||{}; fmt=fmt||K.format(name,text); if(!fmt){toast("That format is not known. Give it a name that ends in .pdb or .gro");return false}
+    let pdb=text; try{
+      if(fmt!=="pdb"&&fmt!=="pqr"){const m=st.load(text,name,fmt); pdb=K.toPDB(m.atoms)}
+      const s=QMCore(pdb), m=st.load(s.pdb(),name,"pdb"); S=s; M=m;
+    }catch(e){S=M=null; $("#welcome").hidden=false; toast(e&&/ATOM|atoms/.test(e.message)?e.message:"That could not be read as "+fmt.toUpperCase()); return false}
+    /* the stage has the same atoms in the same order, unless 3Dmol left one out */
+    toS=new Int32Array(M.n).fill(-1); toM=new Int32Array(S.atoms.length).fill(0); if(M.n===S.atoms.length) for(let i=0;i<M.n;i++) toS[i]=toM[i]=i; else{const key=new Map(S.atoms.map(a=>[(a.i+1)%100000+"|"+a.name.replace(/ /g,"")+"|"+a.x,a.i])); M.atoms.forEach((a,i)=>{const s=key.get(a.serial+"|"+a.atom+"|"+a.x); if(s!=null){toS[i]=s;toM[s]=i}})}
+    F={name:short(name),pdb,sid:o.sid||"",prep:o.prep||"",proj:o.proj||""}; O={...OPT,...(PREF.opt||{}),q:"",m:"",tot:"",...(o.opts||{})}; at=-1; atoms=false; $("#measHint").hidden=true; undo=[]; $("#undoBtn").disabled=true;
+    if(o.region) S.setRegion(o.region); if(o.pick) pickFrom(o.pick);
+    $("#welcome").hidden=true; $$(".mt,#moreBtn,#keepBtn,#centreBtn").forEach(b=>b.disabled=false); Sheets.close(); paint(); keptMark(); lookQM(0); if(!PREF.tip){PREF.tip=1;savePref();st.tip()}
+    if(S.noH) toast("No hydrogens in it. Protonate it first, for the charges and the link atoms to be right"); else if(S.dropped) toast(`Kept the first of the alternate positions (${plural(S.dropped,"atom")} left out)`);
+    /* the coordinates go into the library as a draft, so that nothing is lost if the app is closed */
+    SS.store(F.pdb,true).then(id=>{F.sid=id; draft()}).catch(()=>{}); return true;
+  }
+  /* ---------------------------------------------------------------- which part of an amino acid goes in */
+  /* the ways, by their parts (qmcore). "near" is for new ones: the part that is tapped, or the one that touches the region */
+  const WAYS=[["sc","Side chain","Cut between Cα and Cβ"],["sc+ca","Side chain and Cα","Cuts N-Cα and Cα-C"],["ca+nh+co","Backbone","N-H, Cα and C=O, without the side chain"],["ca+nh","Its N-H","With the C=O before it, as in an oxyanion hole"],["co","Its C=O","With the N-H after it"],["sc+ca+nh+co","Whole residue","Side chain and backbone"]], WAY={side:"sc",sideca:"sc+ca",back:"ca+nh+co",full:"sc+ca+nh+co"};
+  const defWay=()=>PREF.part||WAY[PREF.mode]||"sc", ends=k=>!!PREF.ends||k==="ca+nh"||k==="co", /* glycine is all backbone */ waysOf=r=>!r.isAA?[]:S.parts(r.id).sc?WAYS:WAYS.filter(([k])=>["ca+nh","co","sc+ca+nh+co"].includes(k));
+  function setWay(rid,k){at=rid; change(()=>{S.free(rid); if(!S.residues[rid].isAA) S.mode(rid,"full"); else{S.put(rid,k.split("+")); if(ends(k)) S.tidy(rid)}})}
+  /* a residue that was not in comes in the usual way; i is the atom that says which part, if that is the way. Called inside change() */
+  function takeIn(rid,i){
+    const r=S.residues[rid], came=S.sel.has(rid)&&S.brought.has(rid); if(S.sel.has(rid)&&!came) return false; if(!r.isAA) return S.add(rid,"full");
+    let k=defWay(); if(k==="near"){if(i==null&&S.qm.size){const n=S.near(8).find(x=>x.rid===rid); if(n) i=n.i} k=i==null?"sc":{sc:"sc",ca:"ca+nh+co",nh:"ca+nh",co:"co"}[S.partOf(i)]||"sc"}
+    const old=came?S.how(rid).split("+"):[]; S.put(rid,[...k.split("+"),...old]); if(ends(k)||came) S.tidy(rid); return true;
+  }
+  /* the drawing. c: how much of each part is in (0, 1, 2), its bonds: in, ok, warn, bad or nothing; n: the names */
+  const picture4=(c,b,n)=>{const cell=(k,t,s)=>`<button type="button" class="pt ${k}" data-part="${k}" aria-pressed="${c[k]===2?"true":c[k]===1?"mixed":"false"}">${t}${s?`<small>${esc(s)}</small>`:""}</button>`, bond=(k,cl)=>`<i class="bo${cl||""}" data-s="${b[k]||""}"></i>`;
+    return `<div class="pic" role="group" aria-label="Its parts">${c.sc!=null?cell("sc","Side chain")+bond("sc"," up"):""}${c.prev!=null?cell("prev","C=O",n.prev):"<span></span>"}${c.prev!=null?bond("prev"):"<span></span>"}${cell("nh",n.nh||"N-H")}${bond("nh")}${cell("ca","Cα")}${bond("co")}${cell("co","C=O")}${c.next!=null?bond("next"):"<span></span>"}${c.next!=null?cell("next",n.pro?"N, ring":"N-H, Cα",n.next):"<span></span>"}</div>`};
+  const nameOf=r=>r.isAA?cap3(r.resn)+" "+r.resiStr:r.label;
+  function partsOf(rid){
+    const r=S.residues[rid], P=S.parts(rid), p=S.prevOf(r), n=S.nextOf(r), on=(q,...K)=>{const X=S.parts(q.id); if(!X) return 0; const v=K.filter(k=>X[k]).map(k=>X[k].on); return v.every(x=>x===2)?2:v.some(Boolean)?1:0}, N=x=>x.byName.get("N"), C=x=>x.byName.get("C"), A=x=>x.byName.get("CA");
+    const bond=(a,b)=>{if(a==null||b==null) return ""; const l=S.links.find(l=>l.q===a&&l.m===b||l.q===b&&l.m===a); return l?l.sev:S.qm.has(a)&&S.qm.has(b)?"in":""}, ring=n&&n.resn.toUpperCase()==="PRO";
+    const c={sc:P.sc?P.sc.on:null,ca:P.ca.on,nh:P.nh.on,co:P.co.on,prev:p&&p.isAA?on(p,"co"):null,next:n&&n.isAA?on(n,"nh","ca",...(ring?["sc"]:[])):null}, b={sc:bond(A(r),r.byName.get("CB")),nh:bond(N(r),A(r)),co:bond(A(r),C(r)),prev:p?bond(C(p),N(r)):"",next:n?bond(C(r),N(n)):""};
+    const mine=new Set([rid,...[p,n].filter(x=>x&&S.brought.get(x.id)===rid).map(x=>x.id)]), L=S.links.filter(l=>mine.has(S.atoms[l.q].res)), off=L.filter(l=>l.sev!=="ok"); return {r,p,n,ring,c,b,L,off};
+  }
+  const cutsSay=x=>!S.sel.has(x.r.id)?"Tap the parts that go into QM":!x.L.length?"No bond is cut":!x.off.length?(x.L.length>1?`${x.L.length} cuts, all`:"One cut,")+" between two carbons":`${x.off.length} of ${plural(x.L.length,"cut")} not between two carbons`;
+  const picOf=rid=>{const x=partsOf(rid); return picture4(x.c,x.b,{prev:x.p&&nameOf(x.p),next:x.n&&nameOf(x.n),pro:x.ring,nh:x.r.resn.toUpperCase()==="PRO"?"N":""})+`<div class="picm"><span>${cutsSay(x)}</span>${x.off.length?`<button class="mc" type="button" data-a="tidy">${ico("cut")}Cut between carbons</button>`:`<button class="mc" type="button" data-a="atoms">Atom by atom</button>`}</div>`};
+  function togglePart(rid,k){const x=partsOf(rid), full=x.c[k]===2; change(()=>{
+    if(k==="prev"||k==="next"){const q=k==="prev"?x.p:x.n, had=S.sel.has(q.id), by=S.brought.get(q.id); for(const y of k==="prev"?["co"]:x.ring?["nh","ca","sc"]:["nh","ca"]) S.part(q.id,y,!full); if(S.sel.has(q.id)&&(!had||by!=null)) S.brought.set(q.id,by??rid)}
+    else if(!S.sel.has(rid)) S.put(rid,[k]); else S.part(rid,k,!full)})}
+
+  /* what was picked in the viewer: residues by name and number, or single atoms of them */
+  function pickFrom(list){let n=0; list.forEach(p=>{const r=S.residues.find(r=>r.resi===p.resi&&r.resn.toUpperCase().slice(0,4)===String(p.resn).toUpperCase().slice(0,4)&&(r.chain===p.chain||!p.chain||r.chain.startsWith(p.chain))&&(r.icode||"")===(p.icode||"")); if(!r) return; n++; if(p.names) S.set(withH(p.names.map(x=>r.byName.get(String(x).toUpperCase())).filter(i=>i!=null)),true); else takeIn(r.id)}); return n}
+  const withH=I=>[...new Set(I.flatMap(i=>S.atoms[i].el==="H"?[i]:[i,...S.adj[i].filter(j=>S.atoms[j].el==="H")]))];
+  /* closes it: back to the first page. The region stays there under Not kept, and Undo opens it as it was */
+  function shut(){
+    if(!S) return; const was={...F,region:S.region(),opts:own()}; saveDraft(); if(atoms){atoms=false;$("#measHint").hidden=true}
+    st.clear(); S=M=F=toS=toM=null; at=-1; undo=[]; ISS=[]; NEAR=[]; Sheets.close(true); $$("[data-sheet]").forEach(b=>b.setAttribute("aria-pressed","false")); $("#bar").hidden=true; $("#badge").hidden=true; $$("#moreBtn,#keepBtn,#centreBtn,#undoBtn,.mt:not([data-sheet=p-open])").forEach(b=>b.disabled=true);
+    $("#keepBtn").setAttribute("aria-pressed","false"); $("#fname").textContent="QM/MM"; $("#fmeta").textContent="Nothing open"; $("#welcome").hidden=false; lists(); LINK.undo("Closed",()=>load(was.pdb,was.name,"pdb",was));
+  }
+  function lookQM(ms){const m=S.qm.size?maskM(S.qm):null; st.look(m,ms??350)}
+  const lookRes=(rid,ms)=>st.look(K.near(M,maskM(S.residues[rid].atoms),4),ms??350);
+
+  /* ---------------------------------------------------------------- a tap takes a residue in, or shows what can be done with it */
+  /* a second tap undoes what the first one did, and puts that atom in the middle; beside the structure, the region */
+  let before=null; function twice(i){if(!S) return; if(before&&undo[undo.length-1]!==before.top) stepBack(); at=before?before.at:-1; over2(); if(i>=0) st.centre(i,280); else lookQM()}
+  function tap(i){
+    if(!S) return; before={at,top:undo[undo.length-1]}; if(Sheets.any()&&innerWidth<900){Sheets.close(); return} const s=i>=0?toS[i]:-1; if(s<0){if(atoms) return; at=-1; over2(); return} const a=S.atoms[s], r=S.residues[a.res];
+    if(atoms){if(a.res!==at){toast(`This is ${r.label}. Tap Done first`);return} const on=!S.qm.has(s); change(()=>S.set(on&&a.el!=="H"?[s,...S.adj[s].filter(j=>S.atoms[j].el==="H")]:!on&&a.el!=="H"?[s,...S.adj[s].filter(j=>S.atoms[j].el==="H")]:[s],on)); return}
+    if(S.sel.has(a.res)){at=at===a.res?-1:a.res; over2(); return} at=a.res; change(()=>takeIn(a.res,s));
+  }
+  const chargeOf=rid=>{const e=S.sel.get(rid); return S.own.has(rid)?S.own.get(rid):S.estimate(new Set(e?S.atomsFor(rid,e):S.residues[rid].atoms)).q};
+  function askCharge(rid){const r=S.residues[rid], t=prompt(`Charge of ${r.label} in the QM region (empty: worked out from its hydrogens)`,S.own.has(rid)?S.own.get(rid):""); if(t==null) return; const v=t.trim(); if(v&&!/^[+-]?\d+$/.test(v)){toast("A whole number, like -1 or 2");return} change(()=>{if(v) S.own.set(rid,parseInt(v,10)); else S.own.delete(rid)})}
+  function bar(){
+    const b=$("#bar"), r=at>=0?S.residues[at]:null; b.hidden=!r||atoms; if(b.hidden) return; const e=S.sel.get(at), n=e?S.atomsFor(at,e).length:0, q=chargeOf(at), P=(a,i,t,on)=>`<button type="button" data-a="${a}"${on!=null?` aria-pressed="${!!on}"`:""}>${i?ico(i):""}${t}</button>`;
+    const how=e?S.how(at):"", full=e&&n===r.atoms.length, gly=r.isAA&&!S.parts(at).sc, dirty=e&&r.isAA&&partsOf(at).off.length, by=S.brought.has(at)?S.residues[S.brought.get(at)]:null, ways=r.isAA?[gly?"":P("side","","Side chain",how==="sc"),gly?"":P("back","","Backbone",how==="ca+nh+co"&&!full),P("full","","Whole",!!full),P("parts","","Parts",drawn)].join(""):"";
+    b.innerHTML=`<div class="h"><div><b>${esc(r.label)}</b><span>${e?`${full?plural(n,"atom"):`${esc(S.what(at))}: ${n} of ${r.atoms.length} atoms`}${by?", for "+esc(nameOf(by)):""}, charge ${fmtQ(q)}`:"In MM"}</span></div><button class="ib" type="button" data-a="shut" aria-label="Close">${ico("x")}</button></div>
+      <div class="mchips">${e?ways+[dirty&&!drawn?P("tidy","cut","Cut between carbons"):"",P("out","minus","Take out"),r.isAA&&!(drawn&&dirty)?"":P("atoms","","Atom by atom",S.what(at)==="Chosen atoms"),P("charge","","Charge "+fmtQ(q),S.own.has(at)),P("near","target","Near it"),P("go","eye","Go to")].join(""):[P("in","plus","Take in"),ways,P("near","target","Near it"),P("go","eye","Go to")].join("")}</div>${r.isAA&&drawn?picOf(at):""}`;
+  }
+  $("#bar").addEventListener("click",e=>{const b=e.target.closest("[data-a]"), k=e.target.closest("[data-part]"); if(b) act(b.dataset.a,at); else if(k) togglePart(at,k.dataset.part)});
+  function act(a,rid){
+    const r=S.residues[rid]; if(a==="shut"){at=-1;over2()} else if(WAY[a]) setWay(rid,WAY[a]); else if(a==="in"){at=rid;change(()=>takeIn(rid))} else if(a==="parts"){drawn=!drawn;bar();st.again(260)}
+    else if(a==="tidy"){const n=S.sel.size; change(()=>S.tidy(rid)); toast(S.sel.size>n?"With the rest of its peptide groups":"Taken in what was missing")}
+    else if(a==="out"){at=-1; change(()=>S.drop(rid)); LINK.undo(r.label+" is out",stepBack)} else if(a==="charge") askCharge(rid); else if(a==="go") lookRes(rid);
+    else if(a==="atoms"){at=rid; if(!S.sel.has(rid)) change(()=>takeIn(rid)); atoms=true; Sheets.close(); $("#measHint").hidden=false; bar(); lookRes(rid)}
+    else if(a==="near") nearMenu(rid);
+  }
+  $("#atomDone").addEventListener("click",()=>{atoms=false; $("#measHint").hidden=true; bar()});
+  /* which part of a neighbour is the near one */
+  const partSay=i=>({sc:", its side chain",ca:", its Cα",nh:", its N-H",co:", its C=O"})[S.partOf(i)]||"";
+  function nearMenu(rid){const r=S.residues[rid], L=S.near(4,r.atoms).filter(x=>x.rid!==rid&&!S.sel.has(x.rid)).slice(0,12); LINK.menu("Near "+r.label,L.length?L.map(x=>({icon:"plus",label:S.residues[x.rid].label,sub:`${x.d.toFixed(1)} Å${partSay(x.i)}`,run:()=>{at=x.rid;change(()=>takeIn(x.rid,x.i))}})):[{label:"Nothing else within 4 Å",run(){}}])}
+  function hold(i,x,y,held){
+    if(!S) return; const s=i>=0?toS[i]:-1; if(s<0) return LINK.pop(x,y,"",[{icon:"target",label:"See the QM region",run:()=>lookQM()},{icon:"eye",label:"See all of it",run:()=>st.look(null,350)},undo.length?{icon:"undo",label:"Undo",run:stepBack}:null,...looks()],null,held);
+    const a=S.atoms[s], r=S.residues[a.res], rid=a.res, e=S.sel.get(rid), on=S.qm.has(s), h=a.el==="H"?[s]:[s,...S.adj[s].filter(j=>S.atoms[j].el==="H")];
+    LINK.pop(x,y,`${r.label} ${a.name}`,[e?{icon:"minus",label:`Take ${r.label} out`,run:()=>act("out",rid)}:{icon:"plus",label:`Take ${r.label} in`,run:()=>act("in",rid)},
+      {icon:on?"minus":"plus",label:on?`Leave ${a.name} in MM`:`Take in only ${a.name}`,run:()=>{at=rid;change(()=>S.set(h,!on))}},
+      ...waysOf(r).filter(([k])=>["sc","ca+nh+co","sc+ca+nh+co"].includes(k)&&S.how(rid)!==k).map(([k,l])=>({icon:"cut",label:"Only its "+l.toLowerCase(),run:()=>setWay(rid,k)})).map((x,i,L)=>/whole/.test(x.label)?{...x,label:"The whole residue"}:x),
+      r.isAA?{icon:"apps",label:"Choose its parts",run:()=>{at=rid;drawn=true;over2();lookRes(rid)}}:null,{icon:"atom",label:"Atom by atom",run:()=>act("atoms",rid)},{icon:"edit",label:"Set its charge",sub:fmtQ(chargeOf(rid)),run:()=>askCharge(rid)},{icon:"search",label:"What is near it",run:()=>nearMenu(rid)},{icon:"target",label:"Centre here",sub:"It turns around this atom",run:()=>st.centre(i,280)},{icon:"eye",label:"Go to it",run:()=>lookRes(rid)},
+      {icon:"copy",label:"Copy what it is",run:()=>LINK.copy(`${r.label} ${a.name}, atom ${s+1} of the file, serial ${a.serial}`)}],null,held);
+  }
+  const looks=()=>[{icon:PREF.water?"check":"",label:"Show the water around it",run:()=>{PREF.water=!PREF.water;savePref();draw()}},{icon:PREF.names?"check":"",label:"Show the names",run:()=>{PREF.names=!PREF.names;savePref();draw()}},{icon:PREF.cut!==false?"check":"",label:"Cut away what is in front",run:()=>{PREF.cut=PREF.cut===false;savePref();draw()}},{icon:PREF.hyd==="polar"?"":"check",label:"Show all hydrogens",run:()=>{PREF.hyd=PREF.hyd==="polar"?"all":"polar";savePref();draw()}}];
+
+  /* ---------------------------------------------------------------- the region, on its sheet */
+  const sheets=()=>{if(Sheets.is("p-region")) region(); if(Sheets.is("p-check")) check(); if(Sheets.is("p-export")) inputs()};
+  const KINDS=[["protein","Protein"],["hbond","H-bonded"],["charged","Charged"],["polar","Polar"],["ligand","Ligands"],["water","Water"],["ion","Ions"]], CH=/^(ASP|GLU|LYS|ARG|HIP|HSP|CYM)$/, PO=/^(SER|THR|ASN|GLN|TYR|HIS|HID|HIE|HSD|HSE|CYS|CYX|TRP|ASH|GLH|LYN)$/;
+  function nearby(){
+    const k=PREF.near||"protein", w={protein:r=>r.kind==="protein"||r.kind==="nucleic",charged:r=>CH.test(r.resn.toUpperCase()),polar:r=>CH.test(r.resn.toUpperCase())||PO.test(r.resn.toUpperCase()),ligand:r=>r.kind==="ligand",water:r=>r.isWater,ion:r=>r.isIon}[k];
+    if(k==="hbond") return S.bonded().filter(x=>!S.sel.has(x.rid));
+    return S.qm.size?S.near(+$("#nearSl").value).filter(x=>!S.sel.has(x.rid)&&w(S.residues[x.rid])):[];
+  }
+  let NEAR=[], allSel=false;
+  /* how a new one comes in: the ways, and the drawing with the parts of the way that is chosen */
+  function defaults(){
+    const k=defWay(), on=new Set(k.split("+")), e=!!PREF.ends||k==="ca+nh"||k==="co"; $("#defMode").innerHTML=[...WAYS.map(([w,l])=>[w,l]),["near","The part that is near"]].map(([w,l])=>`<button class="mc" type="button" data-w="${w}" aria-pressed="${k===w}">${l}</button>`).join("");
+    if(k==="near"){$("#defPic").innerHTML="<p>The part you tap, or the one that touches the region: the side chain, the N-H with the C=O before it, or the C=O with the N-H after it.</p>";$("#endsRow").hidden=true;return}
+    const c={sc:on.has("sc")?2:0,ca:on.has("ca")?2:0,nh:on.has("nh")?2:0,co:on.has("co")?2:0}, N=c.nh||e&&c.ca, two=(a,b,s)=>a&&b?"in":a||b?s:""; if(e&&N){c.nh=2;c.ca=2} c.prev=e&&N?2:0; c.next=e&&c.co?2:0;
+    $("#defPic").innerHTML=picture4(c,{sc:two(c.sc,c.ca,"ok"),nh:two(c.nh,c.ca,"warn"),co:two(c.ca,c.co,"ok"),prev:two(c.prev,c.nh,"warn"),next:two(c.co,c.next,"warn")},{prev:"before",next:"after"}); $("#endsRow").hidden=k==="ca+nh"||k==="co"||k==="sc"; $("#endsSw").checked=!!PREF.ends;
+  }
+  function region(){
+    const lg=S.residues.filter(r=>r.kind==="ligand"||(r.isIon&&QMCore.METALS.has(S.atoms[r.atoms[0]].el)&&!["Na","K"].includes(S.atoms[r.atoms[0]].el))).slice(0,14);
+    $("#startBox").innerHTML=lg.length?`<div class="mwrap" style="margin-bottom:12px">${lg.map(r=>`<button class="mc" type="button" data-lig="${r.id}" aria-pressed="${S.sel.has(r.id)}">${esc(r.label)}</button>`).join("")}</div>`:"";
+    defaults(); $("#nearRow").hidden=PREF.near==="hbond"; $("#nearOut").textContent=(+$("#nearSl").value).toFixed(1)+" Å"; $("#nearKinds").innerHTML=KINDS.map(([k,n])=>`<button class="mc" type="button" data-k="${k}" aria-pressed="${(PREF.near||"protein")===k}">${n}</button>`).join("");
+    NEAR=nearby(); $("#nearT").textContent=S.qm.size?(PREF.near==="hbond"?`Hydrogen-bonded to the region: ${NEAR.length}`:`Near the region: ${NEAR.length}`):"What is near";
+    $("#nearList").innerHTML=NEAR.slice(0,40).map(x=>`<div class="ml" data-near="${x.rid}"><button type="button" class="tx" data-go><b>${esc(S.residues[x.rid].label)}</b><small>${x.d.toFixed(1)} Å${partSay(x.i)}</small></button><button class="ib" type="button" data-in aria-label="Take in ${esc(S.residues[x.rid].label)}">${ico("plus")}</button></div>`).join("")+(NEAR.length>1?`<button type="button" class="ml" id="allNear"><span class="tx">Take all ${NEAR.length} in</span></button>`:"")||`<div class="ml"><div><small>${S.qm.size?"Nothing of that kind so near.":"Take something in first: tap it in the structure, or name it above."}</small></div></div>`;
+    const L=[...S.sel].sort((a,b)=>a[0]-b[0]); $("#selT").textContent=L.length?`In the region: ${plural(L.length,"residue")}, ${plural(S.qm.size,"atom")}`:"In the region";
+    const many=L.length>8&&!allSel; $("#clearAll").hidden=!L.length;
+    $("#selList").innerHTML=(many?L.slice(0,7):L).map(([rid,e])=>{const r=S.residues[rid], n=S.atomsFor(rid,e).length, q=chargeOf(rid), by=S.brought.get(rid); return `<div class="ml" data-rid="${rid}"><button type="button" class="tx" data-go><b>${esc(r.label)}</b><small>${plural(n,"atom")}${by!=null?", for "+esc(nameOf(S.residues[by])):""}</small></button><span class="q ${q?"on":""}">${fmtQ(q)}</span>${r.isAA||e.mode==="custom"?`<button type="button" class="cut" data-cut aria-label="What of ${esc(r.label)} is in: ${esc(S.what(rid))}">${esc(S.what(rid))}</button>`:""}<button class="ib" type="button" data-out aria-label="Take out ${esc(r.label)}">${ico("x")}</button></div>`}).join("")+(L.length>8?`<button type="button" class="ml" id="allSel"><span class="tx">${many?`Show all ${L.length}`:"Show fewer"}</span></button>`:"")||'<div class="ml"><div><small>Nothing yet. Tap residues in the structure, or take them in below.</small></div></div>';
+  }
+  Sheets.on["p-region"]=()=>{region();trySel()};
+  $("#startBox").addEventListener("click",e=>{const b=e.target.closest("[data-lig]"); if(!b) return; const id=+b.dataset.lig, had=S.qm.size; change(()=>{if(!S.add(id,"full")) S.drop(id)}); if(!had) lookQM()});
+  $("#defMode").addEventListener("click",e=>{const b=e.target.closest("[data-w]"); if(b){PREF.part=b.dataset.w;savePref();defaults()}});
+  $("#defPic").addEventListener("click",e=>{const b=e.target.closest("[data-part]"); if(!b) return; const k=b.dataset.part; if(k==="prev"||k==="next") PREF.ends=!PREF.ends; else{const on=new Set(defWay().split("+")); on.has(k)?on.delete(k):on.add(k); if(!on.size){toast("One part at least");return} PREF.part=["sc","ca","nh","co"].filter(x=>on.has(x)).join("+")} savePref();defaults()});
+  $("#endsSw").addEventListener("change",e=>{PREF.ends=e.target.checked;savePref();defaults()});
+  $("#clearAll").addEventListener("click",()=>{at=-1;change(()=>S.setRegion([...S.own].map(([i,q])=>({i,mode:"out",q}))));LINK.undo("The region is empty",stepBack)});
+  $("#nearSl").addEventListener("input",region); $("#nearKinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]"); if(b){PREF.near=b.dataset.k;savePref();region()}});
+  $("#nearList").addEventListener("click",e=>{if(e.target.closest("#allNear")){const L=NEAR.slice(); change(()=>L.forEach(x=>takeIn(x.rid,x.i)),plural(L.length,"residue")+" taken in");return} const r=e.target.closest("[data-near]"); if(!r) return; const id=+r.dataset.near; if(e.target.closest("[data-in]")){at=id;const x=NEAR.find(x=>x.rid===id);change(()=>takeIn(id,x&&x.i))} else{at=id;over2();lookRes(id)}});
+  $("#selList").addEventListener("click",e=>{if(e.target.closest("#allSel")){allSel=!allSel;region();return} const r=e.target.closest("[data-rid]"); if(!r) return; const id=+r.dataset.rid; if(e.target.closest("[data-out]")) act("out",id); else if(e.target.closest("[data-cut]")) cutMenu(id); else{at=id;over2();lookRes(id)}});
+  const cutMenu=id=>{const r=S.residues[id], e=S.sel.get(id), how=S.how(id), all=e&&S.atomsFor(id,e).length===r.atoms.length; LINK.menu("What of "+r.label+" goes in",[...(r.isAA?waysOf(r).map(([k,l,s])=>({icon:how===k||k==="sc+ca+nh+co"&&all?"check":"",label:l,sub:k==="sc+ca+nh+co"||k==="ca+nh+co"?s+(PREF.ends?", and its peptide groups":""):s,run:()=>setWay(id,k)})):[{icon:all?"check":"",label:"All its atoms",run:()=>setWay(id,"")}]),
+    r.isAA&&e&&partsOf(id).off.length?{icon:"cut",label:"Cut between carbons",sub:"Takes in the rest of its peptide groups",run:()=>act("tidy",id)}:null,r.isAA?{icon:"apps",label:"Choose its parts",sub:"On a drawing of the residue",run:()=>{Sheets.close();at=id;drawn=true;over2();lookRes(id)}}:null,{icon:e&&S.what(id)==="Chosen atoms"?"check":"atom",label:"Atom by atom",sub:"Tap them in the structure",run:()=>act("atoms",id)}].filter(Boolean))};
+  LINK.press("[data-rid]",el=>{const id=+el.dataset.rid; return {title:S.residues[id].label,items:[{icon:"cut",label:"What of it goes in",sub:S.what(id),run:()=>cutMenu(id)},{icon:"edit",label:"Set its charge",sub:fmtQ(chargeOf(id)),run:()=>askCharge(id)},{icon:"target",label:"What is near it",run:()=>nearMenu(id)},{icon:"eye",label:"Go to it",run:()=>{at=id;over2();lookRes(id)}},{danger:true,icon:"minus",label:"Take out",run:()=>act("out",id)}]}});
+  LINK.press("[data-near]",el=>{const id=+el.dataset.near, r=S.residues[id]; return {title:r.label,items:[...(r.isAA?waysOf(r):[["","All of it",""]]).map(([k,l,s])=>({icon:"plus",label:l,sub:s,run:()=>setWay(id,k)})),{icon:"eye",label:"Go to it",run:()=>{at=id;over2();lookRes(id)}}]}});
+  /* residues in words, the way the viewer takes them. "picked" and "ligand" mean the region and what is not protein */
+  /* do the words name atoms, or residues? What stands after "of" or "same residue as" only says where, so it does not count */
+  const wordy=t=>{for(let o="";o!==t;){o=t; t=t.replace(/\b(of|as)\s*\([^()]*\)/gi," "); if(o===t) t=t.replace(/\(([^()]*)\)/," $1 ")} return /\b(name|index|serial|element|backbone|bb|sidechains?|sc|hydrogens?|heavy|noh)\b/i.test(t.replace(/\b(of|as)\s+((name|resname|resid|chain|index|serial|element)\s+)?\S+/gi," "))};
+  function trySel(){
+    const t=$("#addText").value.trim(), m=$("#addMsg"); m.className=""; if(!t){m.textContent="";return null}
+    try{const x=K.select(M,t.replace(/\b(region|qm)\b/gi,"picked"),S.qm.size?maskM(S.qm):null), R=new Set(); let n=0; for(let i=0;i<M.n;i++) if(x[i]&&toS[i]>=0){n++;R.add(S.atoms[toS[i]].res)} const w=n&&wordy(t); m.textContent=n?`${w?`${plural(n,"atom")} of `:""}${plural(R.size,"residue")}, ${[...R].slice(0,6).map(i=>S.residues[i].label).join(", ")}${R.size>6?" ...":""}`:"Nothing in this structure is that."; return n?{x,R,n}:null}
+    catch(e){m.className="bad";m.textContent=e.message;return null}
+  }
+  $("#addText").addEventListener("input",trySel); $("#addText").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#addBtn").click()}});
+  $("#addBtn").addEventListener("click",()=>{
+    const s=trySel(); if(!s) return; if(s.R.size>200&&!confirm(`Take in ${s.R.size} residues?`)) return; const had=S.qm.size, byName=wordy($("#addText").value);
+    /* words that name atoms (name CA, backbone, sidechain) mean those atoms, with their hydrogens; otherwise residues, the usual way */
+    change(()=>{if(byName){const I=[]; s.x.forEach((v,i)=>{if(v&&toS[i]>=0) I.push(toS[i])}); S.set(withH(I),true)} else s.R.forEach(i=>takeIn(i))}); $("#addText").value=""; $("#addMsg").textContent=""; toast(plural(s.R.size,"residue")+" taken in"); if(!had) lookQM();
+  });
+
+  /* ---------------------------------------------------------------- the check */
+  function check(){
+    const q=S.q(O), m=S.mult(O); $("#nums").innerHTML=[["atoms",S.qm.size,"QM atoms"],["electrons",S.electrons(O),"electrons"],["q",fmtQ(q),"charge",O.q!==""],["m",m,"multiplicity",O.m!==""]].map(([k,v,t,own])=>`<button type="button" data-n="${k}"${own?" data-own":""}><b>${S.qm.size?v:0}</b><span>${t}</span></button>`).join("");
+    $("#issues").innerHTML=!S.qm.size?'<div class="is info"><p>The region is empty. Tap the residues that react, or open Region.</p></div>':ISS.map((x,i)=>`<div class="is ${x.sev}" data-is="${i}"><p>${esc(x.text)}</p>${x.fixes.length||x.atoms.length?`<div class="mwrap">${x.fixes.map(([l],k)=>`<button class="mc" type="button" data-fix="${k}">${esc(l)}</button>`).join("")}${x.atoms.length?`<button class="mc" type="button" data-see>${ico("eye")}See it</button>`:""}</div>`:""}</div>`).join("")+(ISS.some(i=>i.sev!=="info")?"":`<div class="is ok"><p>${S.links.length?"Every cut is between two carbons.":"No bond is cut."}</p></div>`);
+    $("#cutT").textContent=`Bonds that are cut: ${S.links.length}`; $("#cuts").innerHTML=S.links.map((l,i)=>{const a=S.atoms[l.q], b=S.atoms[l.m]; return `<button type="button" class="ml" data-cutn="${i}"><span class="cdot" style="width:12px;height:12px;--c:${l.sev==="ok"?"#5FE08A":l.sev==="warn"?"#F2D64B":"#FF5D6E"}"></span><span class="tx"><b>${esc(S.residues[a.res].label)} ${esc(a.name)} to ${a.res===b.res?"":esc(S.residues[b.res].label)+" "}${esc(b.name)}</b><small>${l.d.toFixed(2)} Å, ${esc(l.msg)}</small></span></button>`}).join(""); $("#cuts").hidden=$("#cutT").hidden=!S.links.length;
+  }
+  Sheets.on["p-check"]=check;
+  $("#issues").addEventListener("click",e=>{const b=e.target.closest("[data-is]"); if(!b) return; const x=ISS[+b.dataset.is], f=e.target.closest("[data-fix]"); if(f){const run=x.fixes[+f.dataset.fix][1]; if(typeof run==="function") change(run); else if(run==="charge") setNum("q"); else askCharge(run)} else if(e.target.closest("[data-see]")) st.look(K.near(M,maskM(x.atoms),3.5),350)});
+  $("#cuts").addEventListener("click",e=>{const b=e.target.closest("[data-cutn]"); if(b){const l=S.links[+b.dataset.cutn]; st.look(K.near(M,maskM([l.q,l.m]),3),350)}});
+  function setNum(k){const w={q:"Charge of the QM region",m:"Multiplicity (1 is a singlet)",tot:"Charge of the whole system"}[k], auto=k==="q"?S.charge.q:k==="m"?S.mult({...O,m:""}):S.total({...O,tot:""}), t=prompt(`${w} (empty: ${auto}, worked out here)`,O[k]); if(t==null) return; const v=t.trim(); if(v&&!/^[+-]?\d+$/.test(v)||k==="m"&&v&&+v<1){toast("A whole number");return} change(()=>{O[k]=v===""?"":String(parseInt(v,10))})}
+  $("#nums").addEventListener("click",e=>{const b=e.target.closest("[data-n]"); if(!b||!S.qm.size) return; if(b.dataset.n==="q"||b.dataset.n==="m") setNum(b.dataset.n); else lookQM()});
+  $("#nameBtn").addEventListener("click",()=>{if(!S) Sheets.open("p-open"); else if(Sheets.is("p-check")) Sheets.close(); else Sheets.open("p-check")});
+
+  /* ---------------------------------------------------------------- input files */
+  const PROG=[["cp2k","CP2K"],["gromacs","GROMACS"],["amber","Amber"],["orca","ORCA"],["oniom","Gaussian"],["select","VMD, PyMOL"],["xyz","XYZ"],["cuts","Cuts"]];
+  const NUMB=["numbering","Atom numbers",["order|In the order of the file","serial|Serial numbers of the file"]], MOVE=["move","Moves within (Å)","number"];
+  const FIELDS={cp2k:[NUMB,["ecoupl","ECOUPL",["GAUSS","COULOMB","S-WAVE","NONE"]],["pad","Room around (Å)","number"],["alpha","ALPHA_IMOMM",["geom|From each bond","fixed|1.38 for all"]]],gromacs:[NUMB,["gmx","Method",["PBE","BLYP","INPUT|My own CP2K input"]]],amber:[["theory","qm_theory",["DFTB3","DFTB2","PM6","PM7","AM1","EXTERN"]],["qmcut","qmcut (Å)","number"]],
+    orca:[["orca","Method","text"],MOVE],oniom:[["method","Levels","text"],["route","Keywords","text"],MOVE,["tot","Total charge","tot"],["nproc","%nprocshared","number"],["mem","%mem","text"],["chk","%chk","text"],["link","Link atom","text"],["conn","Connectivity","check"]],select:[NUMB],xyz:[],cuts:[NUMB]};
+  const prog=()=>FIELDS[PREF.prog]?PREF.prog:"cp2k";
+  function inputs(){
+    $("#kinds").innerHTML=PROG.map(([k,n])=>`<button class="mc" type="button" data-p="${k}" aria-pressed="${k===prog()}">${n}</button>`).join("");
+    if($("#opts").dataset.k!==prog()||!$("#opts").contains(document.activeElement)){$("#opts").dataset.k=prog(); $("#opts").innerHTML=FIELDS[prog()].map(([k,l,t])=>`<label for="o_${k}">${l}</label>`+(Array.isArray(t)?`<select class="mi" id="o_${k}" data-o="${k}">${t.map(x=>{const [v,n]=x.split("|"); return `<option value="${v}"${String(O[k])===v?" selected":""}>${n||v}</option>`}).join("")}</select>`:t==="check"?`<span><input type="checkbox" id="o_${k}" data-o="${k}"${O[k]?" checked":""}></span>`:t==="tot"?`<input class="mi" id="o_${k}" data-o="${k}" inputmode="numeric" placeholder="${fmtQ(S.total({...O,tot:""}))}, worked out here" value="${esc(O[k])}">`:`<input class="mi" id="o_${k}" data-o="${k}" ${t==="number"?'inputmode="decimal"':'autocapitalize="off" spellcheck="false"'} value="${esc(O[k])}">`)).join("")}
+    written();
+  }
+  let FILES=[];
+  function written(){
+    FILES=S.files(prog(),{...O,name:F.name}); const bad=ISS.filter(i=>i.sev==="bad").length;
+    $("#files").innerHTML=!FILES.length?'<p>Take something into the QM region first.</p>':(bad?`<div class="iss"><div class="is bad"><p>${plural(bad,"thing")} to put right first.</p><div class="mwrap"><button class="mc" type="button" data-sheet="p-check">Open the check</button></div></div></div>`:"")+FILES.map((f,i)=>{const L=f.text.split("\n"), t=L.length>700?L.slice(0,400).join("\n")+`\n\n... ${(L.length-500).toLocaleString("en-GB")} lines more, all of them in the file ...\n\n`+L.slice(-100).join("\n"):f.text; return `<div class="fnm"><span>${esc(f.name)}</span><span class="mwrap"><button class="mc" type="button" data-copy="${i}">Copy</button><button class="mc" type="button" data-save="${i}">Save</button></span></div><pre class="pre">${esc(t)}</pre>`}).join("")
+      +(prog()==="orca"?`<div class="mrow" style="margin-top:10px"><button class="mb" type="button" id="savePdb">Save ${esc(F.name.replace(/[^\w.-]+/g,"_"))}.pdb</button></div>`:"");
+  }
+  Sheets.on["p-export"]=inputs;
+  $("#kinds").addEventListener("click",e=>{const b=e.target.closest("[data-p]"); if(b){PREF.prog=b.dataset.p;savePref();inputs()}});
+  const optIn=e=>{const k=e.target.dataset.o; if(!k) return; O[k]=e.target.type==="checkbox"?e.target.checked:e.target.value; if(!["q","m","tot"].includes(k)){PREF.opt={...(PREF.opt||{}),[k]:O[k]};savePref()} written(); draft()}; $("#opts").addEventListener("input",optIn); $("#opts").addEventListener("change",optIn);
+  $("#files").addEventListener("click",e=>{const c=e.target.closest("[data-copy]"), s=e.target.closest("[data-save]"); if(c) LINK.copy(FILES[+c.dataset.copy].text); else if(s) saveFile(outName(FILES[+s.dataset.save].name),FILES[+s.dataset.save].text); else if(e.target.closest("#savePdb")) saveFile(F.name.replace(/[^\w.-]+/g,"_")+".pdb",F.pdb)});
+  const outName=n=>F.name.replace(/[^\w.-]+/g,"_")+"_"+n;
+
+  /* ---------------------------------------------------------------- keeping, and the draft */
+  let later=0; function draft(){clearTimeout(later); later=setTimeout(saveDraft,300)}
+  function saveDraft(){clearTimeout(later); if(!S||!F.sid) return; try{localStorage.setItem("qmmm.draft",JSON.stringify({name:F.name,sid:F.sid,prep:F.prep,proj:F.proj,region:S.region(),opts:own(),at:Date.now()}))}catch(_){/* full: only the draft is lost */}}
+  const own=()=>Object.fromEntries(Object.entries(O).filter(([k,v])=>v!==OPT[k])), sum=()=>({qm:S.qm.size,cuts:S.links.length,q:S.q(O),m:S.mult(O),open:ISS.filter(i=>i.sev!=="info").length});
+  const prepOf=()=>F&&F.prep?SS.lib().preps.find(p=>p.id===F.prep):null;
+  function keptMark(){const on=!!prepOf(); $("#keepBtn").setAttribute("aria-pressed",on); $("#keepBtn").setAttribute("aria-label",on?"Kept. Tap to keep the changes":"Keep this preparation")}
+  async function keep(anew){
+    const old=anew?null:prepOf(); let name=old?old.name:""; if(!old){name=(prompt("Keep it as",F.name+(S.sel.size?", "+[...S.sel.keys()].map(i=>S.residues[i]).filter(r=>r.isAA).slice(0,3).map(r=>cap3(r.resn)+r.resiStr).join(" "):""))||"").trim(); if(!name) return}
+    try{F.sid=await SS.store(F.pdb); const now=Date.now(), id=old?old.id:"q"+now.toString(36)+Math.random().toString(36).slice(2,6), p={name,sid:F.sid,file:F.name,region:S.region(),opts:own(),sum:sum(),updated:now};
+      SS.change(d=>{const x=d.preps.find(z=>z.id===id); if(x) Object.assign(x,p); else d.preps.push({id,proj:F.proj||LINK.focus(),notes:"",added:now,...p})}); F.prep=id; keptMark(); draft(); lists(); toast("Kept")}
+    catch(e){toast(e&&e.message||"That could not be kept")}
+  }
+  $("#keepBtn").addEventListener("click",()=>keep(false));
+  const prepMenu=x=>{const put=(o,m)=>{SS.change(d=>{const i=d.preps.find(z=>z.id===x.id); if(i) Object.assign(i,o,{updated:Date.now()})}); if(F&&F.prep===x.id&&o.proj!=null) F.proj=o.proj; lists(); if(m) toast(m)}; return [
+    {icon:"right",label:"Open",run:()=>openPrep(x.id)},{icon:"link",label:"Connect",sub:x.proj||"Project, log, idea, deadline",run:()=>LINK.connect({app:"qmmm",id:x.id,title:x.name,sub:prepSub(x),text:x.name+": ",proj:x.proj,setProj:p=>put({proj:p})})},
+    {icon:"edit",label:"Rename",run:()=>{const n=(prompt("Name",x.name)||"").trim(); if(n) put({name:n})}},{icon:"text",label:"Notes",sub:(x.notes||"").slice(0,60),run:()=>{const n=prompt("Notes about "+x.name,x.notes||""); if(n!=null) put({notes:n.trim()},"Saved")}},
+    {icon:"dup",label:"Duplicate",run:()=>{SS.change(d=>{const i=d.preps.find(z=>z.id===x.id); if(i) d.preps.push({...JSON.parse(JSON.stringify(i)),id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:i.name+" (2)",added:Date.now(),updated:Date.now()})}); lists()}},
+    {danger:true,icon:"trash",label:"Delete",run:()=>{let old; SS.change(d=>{old=d.preps.find(z=>z.id===x.id); d.preps=d.preps.filter(z=>z.id!==x.id)}); if(F) keptMark(); lists(); LINK.undo("Deleted",()=>{SS.change(d=>{if(old&&!d.preps.some(z=>z.id===old.id)) d.preps.push(old)}); lists(); if(F) keptMark()})}}]};
+  const prepSub=x=>{const s=x.sum||{}; return [plural(s.qm||0,"QM atom"),plural(s.cuts||0,"cut"),"charge "+fmtQ(s.q||0),s.open?s.open+" to check":""].filter(Boolean).join(", ")};
+  async function openPrep(id){const x=SS.lib().preps.find(z=>z.id===id); if(!x) return; toast("Opening..."); const t=await SS.text(x.sid); if(!t){toast("Its coordinates are not on this device, and no backup here has them");return} load(t,x.file||x.name,"pdb",{sid:x.sid,prep:x.id,proj:x.proj,region:x.region,opts:x.opts})}
+  let RECENT=[];
+  const inList=(L,row)=>`<div class="mlist">${L.map(row).join("")}</div>`, byProj={proj:["project","",Groups.on(x=>x.proj,"No project")]};
+  const FPREP=Groups.fold("qmmm.preps",{noun:"preparations",render:()=>lists(),name:x=>x.name,body:inList,ways:byProj}), FKEPT=Groups.fold("qmmm.kept",{noun:"structures",render:()=>lists(),name:x=>x.name,body:inList,ways:byProj});
+  async function lists(){
+    const d=SS.lib(), P=d.preps.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)), I=d.items.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)); RECENT=(await Recent.all()).filter(x=>["pdb","gro","cif","pqr"].includes(x.fmt));
+    let dr=null; try{dr=JSON.parse(localStorage.getItem("qmmm.draft")||"null")}catch(_){/* none */} const last=!S&&dr&&dr.sid&&Array.isArray(dr.region)&&dr.region.length&&!P.some(p=>p.id===dr.prep&&JSON.stringify(p.region)===JSON.stringify(dr.region));
+    const html=(last?`<h3>Not kept</h3><div class="mlist"><div class="ml" data-draft><button class="tx" type="button"><b>${esc(dr.name||"Structure")}</b><small>${plural(dr.region.length,"residue")} in the region, ${agoOf(dr.at)}</small></button><button class="ib" type="button" data-forget aria-label="Forget it">${ico("x")}</button></div></div>`:"")
+      +(P.length?`<h3>Preparations</h3>${FPREP.html(P,x=>`<div class="ml" data-prep="${esc(x.id)}"><button class="tx" type="button" data-go><b>${esc(x.name)}</b><small>${esc([x.proj,prepSub(x)].filter(Boolean).join(" · "))}</small></button><button class="ib" type="button" data-more aria-label="More for ${esc(x.name)}">${ico("more")}</button></div>`)}`:"")
+      +(I.length?`<h3>Structures you kept</h3>${FKEPT.html(I,x=>`<div class="ml" data-kept="${esc(x.id)}"><button class="tx" type="button" data-go><b>${esc(x.name)}</b><small>${esc([x.proj,plural(x.atoms||0,"atom")].filter(Boolean).join(" · "))}</small></button></div>`)}`:"")
+      +(RECENT.length?`<h3>Recent</h3><div class="mlist">${RECENT.map((x,i)=>`<div class="ml" data-rec="${i}"><button class="tx" type="button" data-go><b>${esc(x.name)}</b><small>${sizeOf(x.size)} · ${agoOf(x.at)}</small></button></div>`).join("")}</div>`:"");
+    $("#openList").innerHTML=html; if(!S) $("#welList").innerHTML=html; const now=$("#nowBox"); now.hidden=!S; if(S) now.innerHTML=`<div><b>${esc(F.name)}</b><small>Open now, ${plural(S.sel.size,"residue")} in the region</small></div><button class="mb" type="button" id="shutBtn">Close it</button>`;
+  }
+  $("#nowBox").addEventListener("click",e=>{if(e.target.closest("#shutBtn")) shut()});
+  for(const id of ["openList","welList"]) $("#"+id).addEventListener("click",async e=>{const p=e.target.closest("[data-prep]"), k=e.target.closest("[data-kept]"), r=e.target.closest("[data-rec]"), d=e.target.closest("[data-draft]");
+    if(p){const x=SS.lib().preps.find(z=>z.id===p.dataset.prep); if(!x) return; if(e.target.closest("[data-more]")) LINK.menu(x.name,prepMenu(x)); else openPrep(x.id)}
+    else if(d&&e.target.closest("[data-forget]")){let old=null; try{old=localStorage.getItem("qmmm.draft");localStorage.removeItem("qmmm.draft")}catch(_){/* gone */} lists(); LINK.undo("Forgotten",()=>{try{localStorage.setItem("qmmm.draft",old)}catch(_){/* full */} lists()})}
+    else if(d){let x=null; try{x=JSON.parse(localStorage.getItem("qmmm.draft"))}catch(_){/* gone */} const t=x&&await SS.text(x.sid); if(t) load(t,x.name,"pdb",x); else toast("Its coordinates are not here any more")}
+    else if(k){const x=SS.lib().items.find(z=>z.id===k.dataset.kept), t=x&&await SS.text(x.id); if(t) load(t,x.name,x.fmt,{proj:x.proj}); else toast("Its coordinates are not on this device")}
+    else if(r){const x=RECENT[+r.dataset.rec]; toast("Opening..."); setTimeout(()=>load(x.text,x.name,x.fmt),20)}});
+  LINK.press("[data-prep]",el=>{const x=SS.lib().preps.find(z=>z.id===el.dataset.prep); return x?{title:x.name,items:prepMenu(x)}:null});
+  Sheets.on["p-open"]=lists;
+
+  /* ---------------------------------------------------------------- the rest */
+  $("#moreBtn").addEventListener("click",()=>LINK.menu(F.name,[{icon:"target",label:"See the QM region",run:()=>lookQM()},{icon:"eye",label:"See all of it",run:()=>st.look(null,350)},...st.handItems(),...looks(),
+    prepOf()?{icon:"dup",label:"Keep as another one",run:()=>keep(true)}:null,prepOf()?{icon:"link",label:"Connect",sub:prepOf().proj||"Project, log, idea, deadline",run:()=>prepMenu(prepOf()).find(i=>i.label==="Connect").run()}:null,
+    host&&host.suiteHas("viewer")?{icon:"layers",label:"Open in the viewer",run:()=>host.suiteSend("viewer",{type:"structure",name:F.name+".pdb",fmt:"pdb",text:F.pdb})}:null,
+    {icon:"camera",label:"Save a picture",sub:"600 dpi, for a paper",run:async()=>{toast("Drawing it..."); await new Promise(r=>setTimeout(r,40)); try{saveFile(outName("qm_region.png"),await st.picture(4016,false))}catch(e){toast("That picture is too large for this device")}}},
+    {icon:"download",label:"Save the structure as PDB",run:()=>saveFile(F.name.replace(/[^\w.-]+/g,"_")+".pdb",F.pdb)},
+    S.qm.size?{icon:"download",label:"Save the QM region as PDB",sub:plural(S.qm.size,"atom"),run:()=>saveFile(outName("qm_region.pdb"),K.toPDB(M.atoms,maskM(S.qm)))}:null,{icon:"x",label:"Close it",sub:"Back to the first page",run:shut}].filter(Boolean)));
+  $("#centreBtn").addEventListener("click",()=>{if(S) lookQM()});
+  $("#welcomeOpen").addEventListener("click",()=>$("#fileIn").click()); $("#pickBtn").addEventListener("click",()=>$("#fileIn").click());
+  $("#fileIn").addEventListener("change",async e=>{const f=e.target.files[0]; e.target.value=""; if(!f) return; if(f.size>60*1024*1024){toast("That file is over 60 MB. Take out the water far from the active site first");return} toast("Reading..."); const t=await f.text(); setTimeout(async()=>{const fmt=K.format(f.name,t); if(await load(t,f.name,fmt)) Recent.add(f.name,fmt,t)},20)});
+  $("#pasteBtn").addEventListener("click",()=>{const t=$("#pasteTxt").value; if(t.trim()) load(t,"Pasted",K.format("",t)||"pdb"); else toast("Paste the coordinates first")});
+  document.addEventListener("dragover",e=>e.preventDefault()); document.addEventListener("drop",async e=>{e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) load(await f.text(),f.name)});
+  document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select")||!S) return; if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();stepBack()} else if(document.querySelector("dialog[open]")) return; else if(st.key(e)) return; else if(/^c$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey) lookQM(); else if(e.key==="Escape"&&!Sheets.any()&&!document.querySelector("dialog[open]")){at=-1;atoms=false;$("#measHint").hidden=true;over2()}});
+  window.suiteReceive=msg=>{if(!msg) return; if(msg.type==="kept") openPrep(msg.id); else if(msg.type==="structure"&&msg.text) load(msg.text,msg.name||"Structure",msg.fmt||"pdb",{pick:msg.pick,proj:msg.proj}).then(ok=>{if(ok&&!S.qm.size) Sheets.open("p-region")})};
+  window.addEventListener("storage",e=>{if(e.key===SS.KEY||e.key==null){lists(); if(F) keptMark()}});
+  window.__qm={shut,setWay,togglePart,load:(t,n,f,o)=>load(t,n,f,o),get S(){return S},get O(){return O},get iss(){return ISS},change,act,tap,at:()=>at,toM:i=>toM[i]};
+  Sheets.moved=()=>{if(S) st.again(260)}; Sheets.wire(); lists();
+})();
+</script>
+</body>
+</html>

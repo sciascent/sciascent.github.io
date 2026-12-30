@@ -1,0 +1,29 @@
+           :-) GROMACS - gmx mdrun, 2023.3-Ubuntu_2023.3_1ubuntu3 (-:
+
+Executable:   /usr/bin/gmx
+Data prefix:  /usr
+Working dir:  /tmp/bench/water_box/1r_2t
+Command line:
+  gmx mdrun -deffnm md -ntmpi 1 -ntomp 2 -nsteps 30000 -resethway -noconfout -pin on
+
+Compiled SIMD is SSE4.1, but AVX_512 might be faster (see log).
+Reading file md.tpr, VERSION 2023.3-Ubuntu_2023.3_1ubuntu3 (single precision)
+Overriding nsteps with value passed on the command line: 30000 steps, 60 ps
+Changing nstlist from 10 to 40, rlist from 0.9 to 1.005
+
+
+Using 1 MPI thread
+Using 2 OpenMP threads 
+
+starting mdrun 'water in water'
+30000 steps,     60.0 ps.
+
+step 15000: resetting all time and cycle counters
+
+               Core t (s)   Wall t (s)        (%)
+       Time:       15.948        7.974      200.0
+                 (ns/day)    (hour/ns)
+Performance:      325.067        0.074
+
+GROMACS reminds you: "I Have a Bad Case Of Purple Diarrhea" (Urban Dance Squad)
+

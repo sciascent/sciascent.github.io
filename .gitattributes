@@ -1,0 +1,7 @@
+*.exe binary
+*.apk binary
+*.dmg binary
+*.woff2 binary
+*.png binary
+*.gz binary
+SHA256SUMS.txt text eol=lf

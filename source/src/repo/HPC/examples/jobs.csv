@@ -1,0 +1,4 @@
+name,job_id,status,project,software,type,nodes,cores,gpus,submitted,started,ended,walltime_h,done,target,unit,path,notes
+Lysozyme 300 K replica 2,4821133,running,Lysozyme folding,GROMACS,MD,1,128,4,2026-12-26T18:40:00Z,2026-12-27T09:12:00Z,,48,310,1000,ns,/projects/lysozyme/300K_rep2,
+Kinase reaction window 12,4821207,queued,Kinase mechanism,CP2K,QM/MM MD,2,256,,2026-12-27T08:01:00Z,,,24,0,40,ps,/projects/kinase/w12,"restart from window 11, step 3"
+Polymer box equilibration,4819950,done,Polymers,GROMACS,MD,1,128,2,2026-12-24T11:00:00Z,2026-12-24T11:20:00Z,2026-12-25T07:45:00Z,24,200,200,ns,/projects/polymer/eq1,

@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<title>Structure watcher</title>
+<style>
+
+:root{
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+  --bg:var(--t-bg,#14161B);--surface:var(--t-surface,#1C1F26);--raised:var(--t-raised,#242832);--ink:var(--t-ink,#E7E9EE);--muted:var(--t-muted,#8B919E);--faint:var(--t-faint,#2C303A);
+  --accent:var(--t-accent,#9DB2FF);--danger:var(--t-red,#F28B82);--gold:var(--t-gold,#E6C170);--green:var(--t-green,#7DCB9C);--violet:var(--t-violet,#C3A6F0);--pink:var(--t-pink,#EE93AF);--teal:var(--t-teal,#8CC3CC);
+  --font:"Manrope",system-ui,Roboto,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 16px}
+h1{font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.01em}
+h1 .n{font-weight:400;color:var(--muted);font-size:1rem;margin-left:6px}
+.hbtns{display:flex;gap:4px;position:relative}
+.ibtn{min-width:44px;min-height:44px;border-radius:12px;color:var(--muted);display:grid;place-items:center;font-size:1.1rem}
+.ibtn:active{background:var(--surface)}
+.menu{position:absolute;right:0;top:48px;background:var(--raised);border-radius:12px;padding:6px;min-width:200px;display:none;z-index:5;box-shadow:0 8px 24px var(--t-shadow,rgba(0,0,0,.4))}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:12px;border-radius:8px}
+.menu button:active{background:var(--faint)}
+.search{width:100%;background:var(--surface);border:0;border-radius:12px;padding:12px 14px;min-height:48px}
+.search::placeholder{color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border-radius:999px;padding:8px 14px;min-height:38px;color:var(--muted);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip .c{opacity:.7}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px;color:var(--muted);font-size:.85rem;gap:8px}
+.bar select{background:transparent;border:0;color:var(--muted);padding:6px 0;min-height:40px;max-width:60%}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border-radius:14px;padding:14px 10px 8px 16px}
+.card h3{font-size:1rem;font-weight:500;margin:0;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tags{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:.82rem;color:var(--muted)}
+.pill{flex:0 0 auto;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent)}
+.note{font-size:.88rem;color:var(--muted);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;justify-content:flex-end;margin-top:2px;flex-wrap:wrap}
+.acts .ibtn{min-width:40px;min-height:40px;font-size:.95rem}
+.acts .txt{font-size:.85rem;padding:0 10px;color:var(--accent)}
+.star-on{color:var(--gold)}
+.empty{color:var(--muted);text-align:center;padding:48px 16px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:18px;background:var(--accent);color:var(--t-on-accent,#14161B);font-size:1.8rem;box-shadow:0 6px 18px var(--t-shadow,rgba(0,0,0,.45));z-index:4}
+dialog{border:0;padding:0;background:var(--raised);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:92vh}
+@media (min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
+.sheet{padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:1.15rem;font-weight:700}
+.sheet h4{margin:6px 0 -4px;font-size:.8rem;font-weight:500;color:var(--accent)}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);min-width:0}
+.sheet input,.sheet select,.sheet textarea{background:var(--surface);border:0;border-radius:12px;padding:12px;color:var(--ink);min-height:48px;width:100%;min-width:0}
+.sheet textarea{min-height:90px;resize:vertical}
+.mono{font-family:var(--mono)!important;font-size:.88rem!important}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.check{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--ink)!important;font-size:1rem!important}
+.check input{min-height:auto!important;width:20px!important;height:20px;accent-color:var(--accent)}
+.hint{font-size:.8rem;color:var(--danger);min-height:1em;margin:0}
+.sbar{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.btn{border-radius:12px;padding:12px 16px;min-height:48px}
+.btn.primary{background:var(--accent);color:var(--t-on-accent,#14161B);font-weight:700}
+.btn.ghost{color:var(--muted)}
+.btn.danger{color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raised);padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:6}
+.toast.show{opacity:1}
+.sync{font-size:.8rem;color:var(--muted);text-align:center;margin-top:24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hidden{display:none!important}
+.topicbar{display:flex;gap:8px;margin-bottom:12px}
+.topicbar input{flex:1;min-width:0;background:var(--surface);border:1.5px solid var(--t-raised2,#26262C);border-radius:12px;padding:12px;min-height:48px;color:var(--ink)}
+.work{background:var(--surface);border-radius:14px;padding:14px 10px 8px 16px}
+.work.new{box-shadow:inset 3px 0 0 var(--accent)}
+.work h3{font-size:1rem;font-weight:500;margin:0;overflow-wrap:anywhere}
+.work .auth{font-size:.84rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.work .vn{font-size:.82rem;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.badge.pre{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.abs{font-size:.86rem;color:var(--muted);margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.abs.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{color:var(--accent);font-size:.84rem;padding:4px 0;min-height:32px}
+.wacts{display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap;margin-top:4px}
+.wacts .ibtn{min-width:40px;min-height:40px;font-size:.95rem}
+.wacts .txt{font-size:.84rem;padding:0 10px;color:var(--accent);min-height:40px}
+.status{font-size:.85rem;color:var(--muted);margin:0 2px 10px;display:flex;align-items:center;gap:6px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tchip{position:relative}
+.tchip .x{margin-left:6px;opacity:.6}
+/* ---- Theme: dark with pink-to-blue accents ---- */
+:root{
+  --bg:var(--t-bg,#000000);--surface:var(--t-surface,#131316);--raised:var(--t-raised,#1D1D22);--ink:var(--t-ink,#F2F2F4);--muted:var(--t-muted,#9D9DA5);--faint:var(--t-faint,#28282E);
+  --accent:var(--t-accent,#EBA8E4);--accent2:var(--t-accent2,#A7CBF4);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --danger:var(--t-danger,#EF5A50);--star:var(--t-accent,#EBA8E4);--pinbg:var(--t-pinbg,#2A2413);
+  --font:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono","Droid Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+body{background-color:var(--t-bg,#000);background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 90px,var(--t-head3,#15121A) 210px,var(--t-bg,#000) 320px);background-repeat:no-repeat;background-size:100% 340px}
+h1{font-weight:500;font-size:1.85rem;letter-spacing:0}
+h1 .n{font-size:1rem}
+.search{background:var(--t-field,#0E0E11);border:1.5px solid var(--t-line,#2E2E35);border-radius:999px}
+.search:focus{border-color:var(--t-focus,#9C8BC0);outline:none}
+.chip{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C);font-weight:500}
+.chip.add{color:var(--accent)}
+.tab[aria-selected="true"]::after{background:var(--grad)}
+.btn.primary,.add{background:var(--grad)!important;color:var(--t-on-grad,#17161C)!important}
+.fab{background:var(--t-fab,#17171C);border:1px solid var(--t-edge,#3A3A42);color:var(--t-fab-ink,#D9B9EE);box-shadow:0 8px 22px var(--t-shadow,rgba(0,0,0,.7))}
+.star-on{color:var(--star)!important}
+.card:has(.star-on),.paper:has(.star-on),.entry:has(.star-on){background:var(--pinbg)}
+.menu{background:var(--raised);border:1px solid var(--t-line,#2E2E35)}
+dialog{background:var(--raised)}
+.sheet input,.sheet select,.sheet textarea,.dlg input,.dlg textarea,.dlg select{background:var(--t-field,#0F0F12)}
+.toast{background:var(--t-raised2,#26262C);color:var(--ink)}
+.doi{color:var(--accent2)}
+.sync{color:var(--t-dim,#6F6F77)}
+.seg button[aria-pressed="true"]{background:var(--grad);color:var(--t-on-grad,#17161C)}
+.topbar{background:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-headbar,#2A2432) 100%)}
+.toolbar{background:var(--t-bg,#000)}
+.bk.hidden{display:none!important}
+.bk{display:flex;align-items:center;gap:8px;background:var(--pinbg,var(--t-pinbg,#2A2413));border-radius:14px;padding:10px 8px 10px 14px;margin:0 0 14px}
+.bk .bkt{flex:1;min-width:0;font-size:.9rem;line-height:1.3}
+.bk .bkt b{display:block;font-weight:500}
+.bk .bkt span{color:var(--muted);font-size:.8rem}
+.bk .bkgo{background:var(--grad);color:var(--t-on-grad,#17161C);border-radius:999px;padding:10px 14px;min-height:44px;font-weight:500;white-space:nowrap}
+.bk .bkno{color:var(--muted);padding:10px 8px;min-height:44px}
+.fbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border-radius:12px;padding:10px 12px;margin:10px 0 2px;min-height:44px;color:var(--muted);font-size:.84rem;line-height:1.35}
+.fbar b{color:var(--ink);font-weight:500}
+.fbar .go{margin-left:auto;color:var(--accent);flex:0 0 auto}
+.fbar.on{box-shadow:inset 3px 0 0 var(--accent2)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:9px 13px;border-radius:999px;background:var(--t-field,#0F0F12);color:var(--muted);min-height:40px}
+.fnote{font-size:.78rem;color:var(--muted);margin:-4px 2px 0}
+.capnote{display:block;color:var(--gold);margin-top:2px}
+
+/* ---- structure watcher ---- */
+.idrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
+.idb{font-family:var(--mono);font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--cc,var(--t-teal,#8CC3CC)) 18%,transparent);color:var(--cc,var(--t-teal,#8CC3CC))}
+.idb.pdb{--cc:var(--t-teal,#8CC3CC)}
+a.idb{text-decoration:none}
+.idb.uniprot{--cc:var(--t-violet,#C3A6F0)}
+.ent{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.badge.sp{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.cite{font-size:.84rem;color:var(--ink);margin-top:6px;overflow-wrap:anywhere}
+.cite span{color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.links .lk{font-family:var(--mono);font-size:.76rem;padding:5px 9px;border-radius:8px;background:var(--t-field,#0F0F12);color:var(--accent2);min-height:30px}
+.names{margin-top:6px}
+.sname{font-size:.72rem;padding:2px 8px;border-radius:999px;border:1px solid var(--t-edge,#3B3B43);color:var(--muted)}
+.wacts a.ibtn{text-decoration:none}
+.work .vn i{font-style:italic}
+#refreshBtn:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Watcher<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="refreshBtn" aria-label="Check now" title="Check now">⟳</button>
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false">⋮</button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="markBtn">Mark all as seen</button>
+        <button role="menuitem" id="optBtn">Settings</button>
+        <button role="menuitem" id="testBtn">Test the connection</button>
+        <button role="menuitem" id="clearBtn">Forget found entries</button>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <div class="chips" id="chips"></div>
+  <p class="status" id="status" style="margin-top:12px"></p>
+  <main class="list" id="list"></main>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="New search">+</button>
+
+<dialog id="sDlg" aria-labelledby="sTitle">
+  <form class="sheet" id="sForm" method="dialog" novalidate>
+    <h2 id="sTitle">New search</h2>
+    <label>Name<input id="sName" maxlength="60" placeholder="Lysozymes"></label>
+    <label>Look for<textarea id="sTerms" rows="2" style="min-height:70px" placeholder="3.2.1.17, lysozyme, muramidase" autocapitalize="off" spellcheck="false"></textarea></label>
+    <p class="fnote">Words, EC numbers or UniProt accessions, separated by commas. An entry matches if it has any of them.</p>
+    <h4>Where</h4>
+    <label class="check"><input type="checkbox" id="sPdb">RCSB PDB, new structures</label>
+    <label class="check"><input type="checkbox" id="sUp">UniProt, new sequences</label>
+    <div id="sPdbOpts" style="display:flex;flex-direction:column;gap:10px">
+      <h4>PDB options</h4>
+      <label>Also match structures similar to this sequence (optional)<textarea id="sSeq" class="mono" rows="3" style="min-height:70px" placeholder="Paste a protein sequence or FASTA" autocapitalize="off" spellcheck="false"></textarea></label>
+      <label>Sequence identity at least (%)<input id="sIdent" type="number" min="10" max="100" inputmode="numeric"></label>
+      <label class="check"><input type="checkbox" id="sComp">Include computed models (AlphaFold DB, ModelArchive)</label>
+    </div>
+    <div id="sUpOpts" style="display:flex;flex-direction:column;gap:10px">
+      <h4>UniProt options</h4>
+      <label class="check"><input type="checkbox" id="sSp">Only reviewed entries (Swiss-Prot)</label>
+    </div>
+    <p class="fnote" id="sPreview"></p>
+    <p class="hint" id="sHint"></p>
+    <div class="sbar">
+      <button class="btn danger" type="button" id="sDel">Delete</button>
+      <div style="display:flex;gap:8px;margin-left:auto"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save and check</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="oDlg" aria-labelledby="oTitle">
+  <form class="sheet" id="oForm" method="dialog" novalidate>
+    <h2 id="oTitle">Settings</h2>
+    <label>First check of a new search looks back (days)<input id="oLook" type="number" min="7" max="3650" inputmode="numeric"></label>
+    <p class="fnote">What that first check finds is kept as a baseline and not flagged as new. After that, each check looks two weeks behind the previous one so nothing released in between is missed.</p>
+    <label class="check"><input type="checkbox" id="oAuto">Check automatically when I open the watcher (at most every 12 hours)</label>
+    <div class="sbar"><span></span><div style="display:flex;gap:8px"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+
+const $=s=>document.querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const stamp=()=>new Date().toISOString().slice(0,10);
+const arr=v=>Array.isArray(v)?v:[];
+const uniq=a=>[...new Set(a)];
+const DAY=864e5;
+let _tt=null;
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove("show"),2600)}
+function storageWorks(){try{const k="__probe"+Math.random();localStorage.setItem(k,"1");localStorage.removeItem(k);return true}catch(_){return false}}
+function saveFile(filename,data){
+  try{
+    const blob=data instanceof Blob?data:new Blob([data],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    toast("Saved to Downloads");if(/\.json$/i.test(filename)&&window.__markBackup)window.__markBackup();
+  }catch(_){toast("Couldn't save the file")}
+}
+function localDate(ms){const d=new Date(ms);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function ago(t){
+  if(!t) return "never";
+  const s=(Date.now()-t)/1000;
+  if(s<90) return "just now"; if(s<3600) return Math.floor(s/60)+" min ago"; if(s<86400) return Math.floor(s/3600)+" h ago";
+  const d=Math.floor(s/86400); return d===1?"yesterday":d+" days ago";
+}
+const METHOD={"X-RAY DIFFRACTION":"X-ray","ELECTRON MICROSCOPY":"Cryo-EM","SOLUTION NMR":"NMR","SOLID-STATE NMR":"Solid-state NMR","NEUTRON DIFFRACTION":"Neutron","ELECTRON CRYSTALLOGRAPHY":"MicroED","FIBER DIFFRACTION":"Fibre diffraction","SOLUTION SCATTERING":"SAXS"};
+const method=m=>String(m||"").split(/,\s*/).map(x=>METHOD[x.toUpperCase()]||x).join(", ");
+const niceDate=d=>d?new Date(d+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+
+(function(){
+  /* ---------------- stored data ----------------
+     structwatch.v1   searches, found structures and sequences, settings (backed up)
+     structwatch.visit when you last opened the watcher (not backed up)            */
+  const LS_KEY="structwatch.v1", VISIT_KEY="structwatch.visit";
+  const ROWS=200, CAP=3000;
+  const DB_NAME={pdb:"RCSB PDB",uniprot:"UniProt"};
+  /* new users start with no searches; these are offered as one-tap examples in the empty list */
+  const EXAMPLES=[
+    {name:"Lysozymes",terms:"3.2.1.17, lysozyme",pdb:true,uniprot:true,swissprot:true},
+    {name:"Alcohol dehydrogenases",terms:"1.1.1.1, alcohol dehydrogenase",pdb:true,uniprot:true,swissprot:true},
+    {name:"Carbonic anhydrases",terms:"4.2.1.1, carbonic anhydrase",pdb:true,uniprot:false,swissprot:false}
+  ];
+  const blank=()=>({id:uid(),name:"",terms:"",pdb:true,uniprot:true,swissprot:false,seq:"",ident:30,computed:false,last:{},err:{},total:{},got:{}});
+  function load(){
+    let d=null; try{d=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(_){}
+    if(!d||typeof d!=="object") d={};
+    if(!Array.isArray(d.searches)) d.searches=[];
+    d.searches.forEach(s=>{s.last=s.last||{};s.err=s.err||{};s.total=s.total||{};s.got=s.got||{};if(s.ident==null)s.ident=30});
+    if(!Array.isArray(d.hits)) d.hits=[];
+    if(!d.lookback) d.lookback=90;
+    if(d.auto==null) d.auto=true;
+    if(!d.lastRun) d.lastRun=0;
+    return d;
+  }
+  let S=load();
+  const persist=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(_){toast("Couldn't save. Storage is full or blocked; export a backup.")}};
+  let visit={prev:0,cur:0};
+  try{visit={...visit,...JSON.parse(localStorage.getItem(VISIT_KEY)||"{}")}}catch(_){}
+  function markVisit(){
+    const now=Date.now();
+    if(now-(visit.cur||0)>30*60e3){visit.prev=visit.cur||0;visit.cur=now;try{localStorage.setItem(VISIT_KEY,JSON.stringify(visit))}catch(_){}}
+  }
+  markVisit();
+
+  /* ---------------- search terms ---------------- */
+  const EC_RE=/^\d+\.(\d+|-)\.(\d+|-)\.(\d+|-|n\d+)$/i;
+  const ACC_RE=/^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
+  function terms(str){
+    const t={ec:[],acc:[],words:[]};
+    for(let x of String(str||"").split(/[,;\n]+/)){
+      x=x.trim().replace(/^ec\s*:?\s*/i,""); if(!x) continue;
+      if(EC_RE.test(x)) t.ec.push(x); else if(ACC_RE.test(x)) t.acc.push(x.toUpperCase()); else t.words.push(x.replace(/"/g,""));
+    }
+    return t;
+  }
+  const cleanSeq=s=>String(s||"").replace(/^>.*$/gm,"").replace(/[^A-Za-z]/g,"").toUpperCase();
+  function pdbQuery(s,since){
+    const t=terms(s.terms), nodes=[];
+    const text=(attribute,value)=>({type:"terminal",service:"text",parameters:{attribute,operator:"exact_match",value}});
+    t.ec.forEach(v=>nodes.push(text("rcsb_polymer_entity.rcsb_ec_lineage.id",v.replace(/(\.-)+$/,""))));
+    t.acc.forEach(v=>nodes.push(text("rcsb_polymer_entity_container_identifiers.reference_sequence_identifiers.database_accession",v)));
+    t.words.forEach(v=>nodes.push({type:"terminal",service:"full_text",parameters:{value:/\s/.test(v)?`"${v}"`:v}}));
+    const seq=cleanSeq(s.seq);
+    if(seq.length>=20) nodes.push({type:"terminal",service:"sequence",parameters:{evalue_cutoff:0.1,identity_cutoff:Math.min(1,Math.max(.1,(+s.ident||30)/100)),sequence_type:"protein",value:seq}});
+    if(!nodes.length) return null;
+    const any=nodes.length===1?nodes[0]:{type:"group",logical_operator:"or",nodes};
+    const q={type:"group",logical_operator:"and",nodes:[any,{type:"terminal",service:"text",parameters:{attribute:"rcsb_accession_info.initial_release_date",operator:"greater",value:since}}]};
+    return {query:q,return_type:"entry",request_options:{paginate:{start:0,rows:ROWS},
+      sort:[{sort_by:"rcsb_accession_info.initial_release_date",direction:"desc"}],
+      results_content_type:s.computed?["experimental","computational"]:["experimental"]}};
+  }
+  function upQuery(s,since){
+    const t=terms(s.terms), parts=[];
+    t.ec.forEach(v=>parts.push(`ec:${v}`));
+    t.acc.forEach(v=>parts.push(`accession:${v}`));
+    t.words.forEach(v=>parts.push(`protein_name:"${v}"`));
+    if(!parts.length) return null;
+    return `(${parts.join(" OR ")})`+(since?` AND date_created:[${since} TO *]`:"")+(s.swissprot?" AND reviewed:true":"");
+  }
+  const pdbEditorUrl=s=>{const q=pdbQuery(s,localDate(Date.now()-S.lookback*DAY));return q?"https://search.rcsb.org/query-editor.html?json="+encodeURIComponent(JSON.stringify(q)):""};
+  const upSiteUrl=s=>{const q=upQuery(s,"");return q?"https://www.uniprot.org/uniprotkb?query="+encodeURIComponent(q):""};
+
+  /* ---------------- network: direct from the browser, or through serve_apps.py ---------------- */
+  const PATH={}; let relay=null;
+  /* static hosts (GitHub Pages and similar) never run serve_apps.py, so there is no relay to ask */
+  const STATIC_HOST=(()=>{try{const u=new URL(document.baseURI);return u.protocol==="file:"||/(^|\.)(github\.io|gitlab\.io|netlify\.app|pages\.dev|vercel\.app|codeberg\.page)$/i.test(u.hostname)}catch(_){return false}})();
+  async function relayAvailable(){
+    if(relay!==null) return relay;
+    if(STATIC_HOST) return relay=false;
+    try{const r=await fetch("/api/backup/ping",{cache:"no-store"});const j=await r.json();relay=!!(j&&j.relay)}catch(_){relay=false}
+    return relay;
+  }
+  async function timed(url,opts){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),30000);
+    try{return await fetch(url,{...opts,signal:c.signal})}
+    catch(e){throw e&&e.name==="AbortError"?{code:"timeout"}:{code:"blocked"}}
+    finally{clearTimeout(t)}
+  }
+  async function get(url){
+    const host=new URL(url).host, hdr={headers:{Accept:"application/json"}};
+    if(PATH[host]!=="relay"){
+      try{const r=await timed(url,hdr);PATH[host]="direct";return r}
+      catch(e){if(e.code==="timeout"||!(await relayAvailable()))throw e}
+    }
+    try{const r=await timed("/api/relay?url="+encodeURIComponent(url),{...hdr,cache:"no-store"});PATH[host]="relay";return r}
+    catch(e){throw e.code==="timeout"?e:{code:"offline"}}
+  }
+  function errMsg(e){
+    if(!e) return "unknown error";
+    if(e.code==="timeout") return "the service did not answer in time";
+    if(e.code==="blocked") return STATIC_HOST?"the browser could not reach the service (offline, or blocked by an extension or network policy)":"the browser blocked the request and no serve_apps.py relay was found";
+    if(e.code==="offline") return "no connection";
+    if(e.code===400) return "the service did not accept the search (check the terms)";
+    if(e.code===429) return "too many requests, try again later";
+    if(e.code===502) return "serve_apps.py could not reach the service";
+    return "request failed ("+e.code+")";
+  }
+
+  /* ---------------- RCSB PDB ---------------- */
+  const GQL_FULL=ids=>`{entries(entry_ids:${JSON.stringify(ids)}){rcsb_id struct{title} rcsb_accession_info{initial_release_date} exptl{method} rcsb_entry_info{resolution_combined} rcsb_primary_citation{title journal_abbrev year pdbx_database_id_DOI rcsb_authors} polymer_entities{rcsb_polymer_entity{pdbx_description rcsb_ec_lineage{id}} rcsb_entity_source_organism{ncbi_scientific_name} rcsb_polymer_entity_container_identifiers{uniprot_ids}}}}`;
+  const GQL_MIN=ids=>`{entries(entry_ids:${JSON.stringify(ids)}){rcsb_id struct{title} rcsb_accession_info{initial_release_date}}}`;
+  async function pdbSearch(s,since){
+    const body=pdbQuery(s,since); if(!body) return {ids:[],total:0};
+    const r=await get("https://search.rcsb.org/rcsbsearch/v2/query?json="+encodeURIComponent(JSON.stringify(body)));
+    if(r.status===204) return {ids:[],total:0};          // RCSB answers 204 when nothing matches
+    if(!r.ok) throw {code:r.status};
+    const j=await r.json();
+    return {ids:arr(j.result_set).map(x=>typeof x==="string"?x:x&&x.identifier).filter(Boolean),total:j.total_count||0};
+  }
+  async function pdbDetails(ids){
+    const out={};
+    for(let i=0;i<ids.length;i+=40){
+      const batch=ids.slice(i,i+40); let got=null;
+      for(const q of [GQL_FULL,GQL_MIN]){
+        try{
+          const r=await get("https://data.rcsb.org/graphql?query="+encodeURIComponent(q(batch)));
+          if(r.ok){const j=await r.json();if(j&&j.data&&Array.isArray(j.data.entries)){got=j.data.entries;break}}
+        }catch(e){if(q===GQL_MIN)throw e}
+      }
+      arr(got).forEach(e=>{if(e&&e.rcsb_id)out[e.rcsb_id.toUpperCase()]=e});
+    }
+    return out;
+  }
+  function pdbHit(id,e){
+    e=e||{};
+    const pe=arr(e.polymer_entities).filter(Boolean);
+    const orgs=uniq(pe.flatMap(p=>arr(p.rcsb_entity_source_organism).map(o=>o&&o.ncbi_scientific_name)).filter(Boolean));
+    const unis=uniq(pe.flatMap(p=>arr(p.rcsb_polymer_entity_container_identifiers&&p.rcsb_polymer_entity_container_identifiers.uniprot_ids)).filter(Boolean));
+    const ecs=uniq(pe.flatMap(p=>arr(p.rcsb_polymer_entity&&p.rcsb_polymer_entity.rcsb_ec_lineage).map(x=>x&&x.id)).filter(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x||"")));
+    const mols=uniq(pe.map(p=>p.rcsb_polymer_entity&&p.rcsb_polymer_entity.pdbx_description).filter(Boolean));
+    const c=e.rcsb_primary_citation||null, res=arr(e.rcsb_entry_info&&e.rcsb_entry_info.resolution_combined)[0];
+    return {db:"pdb",id,title:(e.struct&&e.struct.title)||id,mol:mols.slice(0,3).join("; "),org:orgs.slice(0,3).join(", "),
+      date:String((e.rcsb_accession_info&&e.rcsb_accession_info.initial_release_date)||"").slice(0,10),
+      method:uniq(arr(e.exptl).map(x=>x&&x.method).filter(Boolean)).join(", "),res:typeof res==="number"?res:null,ec:ecs,uniprot:unis,
+      cite:c&&c.title?{title:c.title,journal:c.journal_abbrev||"",year:c.year||"",doi:c.pdbx_database_id_DOI||"",authors:arr(c.rcsb_authors)}:null};
+  }
+
+  /* ---------------- UniProt ---------------- */
+  const UP_FIELDS="accession,id,protein_name,organism_name,length,date_created,ec,reviewed,xref_pdb";
+  async function upSearch(s,since){
+    const q=upQuery(s,since); if(!q) return {items:[],total:0};
+    const base=`https://rest.uniprot.org/uniprotkb/search?query=${encodeURIComponent(q)}&format=json&size=${ROWS}`;
+    let r=await get(base+"&fields="+UP_FIELDS);
+    if(r.status===400) r=await get(base);                  // an unknown field name: ask for whole entries instead
+    if(!r.ok) throw {code:r.status};
+    const j=await r.json(), items=arr(j.results).map(upHit).filter(Boolean);
+    let total=0; try{total=+(r.headers.get("x-total-results")||0)}catch(_){}
+    return {items,total:total||items.length};
+  }
+  const val=x=>typeof x==="string"?x:x&&x.value||"";
+  function upHit(r){
+    if(!r||!r.primaryAccession) return null;
+    const pd=r.proteinDescription||{}, rec=pd.recommendedName||{}, subs=arr(pd.submissionNames), alts=arr(pd.alternativeNames);
+    const name=val(rec.fullName)||(subs[0]&&val(subs[0].fullName))||(alts[0]&&val(alts[0].fullName))||r.uniProtkbId||r.primaryAccession;
+    const ecs=uniq([...arr(rec.ecNumbers),...arr(pd.ecNumbers),...subs.flatMap(x=>arr(x.ecNumbers)),...alts.flatMap(x=>arr(x.ecNumbers))].map(val).filter(Boolean));
+    const pdb=arr(r.uniProtKBCrossReferences).filter(x=>x&&x.database==="PDB").map(x=>{
+      const p=k=>(arr(x.properties).find(y=>y&&y.key===k)||{}).value||"";
+      return {id:String(x.id).toUpperCase(),method:p("Method"),res:p("Resolution")};
+    });
+    const gene=arr(r.genes).map(g=>val(g.geneName)||(arr(g.orfNames)[0]&&val(g.orfNames[0]))||"").filter(Boolean)[0]||"";
+    const type=String(r.entryType||"");
+    return {db:"uniprot",id:r.primaryAccession,title:name,entry:r.uniProtkbId||"",gene,org:(r.organism&&r.organism.scientificName)||"",
+      date:String((r.entryAudit&&r.entryAudit.firstPublicDate)||"").slice(0,10),len:(r.sequence&&r.sequence.length)||null,
+      ec:ecs,reviewed:/reviewed/i.test(type)&&!/unreviewed/i.test(type),pdb};
+  }
+
+  /* ---------------- checking ---------------- */
+  let busy=false;
+  const index=()=>new Map(S.hits.map(h=>[h.key,h]));
+  function merge(map,s,hit,baseline){
+    const key=hit.db+":"+hit.id, old=map.get(key);
+    if(old){
+      if(old.hidden) return 0;
+      if(!arr(old.searches).includes(s.id)) old.searches=[...arr(old.searches),s.id];
+      for(const k of ["title","mol","org","date","method","res","ec","uniprot","cite","entry","gene","len","reviewed","pdb"]) if(hit[k]!=null&&hit[k]!==""&&!(Array.isArray(hit[k])&&!hit[k].length)) old[k]=hit[k];
+      return 0;
+    }
+    const h={...hit,key,searches:[s.id],found:Date.now(),seen:!!baseline,base:!!baseline};
+    S.hits.push(h); map.set(key,h);
+    return baseline?0:1;
+  }
+  async function checkOne(s,db,map){
+    const first=!s.last[db];
+    const since=first?localDate(Date.now()-S.lookback*DAY):localDate(s.last[db]-14*DAY);
+    let added=0, got=0, total=0;
+    if(db==="pdb"){
+      const r=await pdbSearch(s,since); total=r.total; got=r.ids.length;
+      const ids=r.ids.map(x=>String(x).toUpperCase()), fresh=ids.filter(id=>!map.has("pdb:"+id));
+      const det=fresh.length?await pdbDetails(fresh):{};
+      for(const id of ids) added+=merge(map,s,map.has("pdb:"+id)?{db:"pdb",id}:pdbHit(id,det[id]),first);
+    }else{
+      const r=await upSearch(s,since); total=r.total; got=r.items.length;
+      for(const it of r.items) added+=merge(map,s,it,first);
+    }
+    s.last[db]=Date.now(); s.total[db]=total; s.got[db]=got; s.err[db]="";
+    return {added,first,got};
+  }
+  function tidy(){
+    let live=S.hits.filter(h=>!h.hidden), gone=S.hits.filter(h=>h.hidden);
+    if(live.length>CAP){const drop=new Set(live.filter(h=>h.seen).sort((a,b)=>a.found-b.found).slice(0,live.length-CAP));live=live.filter(h=>!drop.has(h))}
+    if(gone.length>2000) gone=gone.slice(-2000);
+    S.hits=[...live,...gone];
+  }
+  async function checkAll(quiet,only){
+    if(busy) return;
+    const list=S.searches.filter(s=>(!only||s.id===only)&&(s.pdb||s.uniprot));
+    if(!list.length){if(!quiet)toast("Add a search first");return}
+    busy=true; render();
+    const map=index(); let added=0, base=0; const errs=[];
+    for(const s of list){
+      for(const db of ["pdb","uniprot"]){
+        if(!s[db]) continue;
+        setStatus(true,`${s.name}: asking ${DB_NAME[db]}...`);
+        try{const r=await checkOne(s,db,map);added+=r.added;if(r.first)base+=r.got}
+        catch(e){s.err[db]=errMsg(e);errs.push(`${s.name} (${DB_NAME[db]}): ${s.err[db]}`)}
+        persist();
+      }
+    }
+    tidy(); S.lastRun=Date.now(); busy=false; persist(); render();
+    if(errs.length){const el=$("#status");el.style.color="var(--danger)";el.textContent=errs.join("  ·  ")}
+    if(!quiet||added) toast(added?`${added} new structure${added===1?"":"s"} or sequence${added===1?"":"s"}`:base?`First check: ${base} from the last ${S.lookback} days kept as a baseline`:errs.length?"Some searches failed":"Nothing new");
+    if(added&&filter==="all") {filter="new";render()}
+  }
+
+  /* ---------------- hand-offs ---------------- */
+  function openInViewer(src,id,key){
+    if(key) markSeen(key);
+    let host=null; try{host=window.parent!==window?window.parent:null}catch(_){}
+    if(host&&host.suiteHas&&host.suiteHas("viewer")){host.suiteSend("viewer",{type:"fetch",src,id});return}
+    const url=`structure-studio.html?load=${encodeURIComponent(src+":"+id)}#viewer`;
+    try{window.top.location.href=url}catch(_){location.href=url}
+  }
+  function savePaper(h){
+    const c=h.cite; if(!c||!c.doi){toast("This entry has no paper with a DOI yet");return}
+    try{
+      const raw=localStorage.getItem("paperlib.v1"), lib=raw?JSON.parse(raw):{papers:[],collections:[]};
+      if(!Array.isArray(lib.papers)) lib.papers=[]; if(!Array.isArray(lib.collections)) lib.collections=[];
+      if(lib.papers.some(p=>(p.doi||"").toLowerCase()===c.doi.toLowerCase())){toast("Already in your paper library");return}
+      const now=Date.now();
+      lib.papers.push({id:uid(),title:c.title,doi:c.doi,authors:arr(c.authors).join("; "),venue:c.journal||"",year:String(c.year||""),coll:"",star:false,added:now,updated:now});
+      localStorage.setItem("paperlib.v1",JSON.stringify(lib)); markSeen(h.key); toast("Saved to your paper library");
+    }catch(_){toast("Couldn't save to the paper library")}
+  }
+  function markSeen(key){const h=S.hits.find(x=>x.key===key);if(h&&!h.seen){h.seen=true;persist();render()}}
+
+  /* ---------------- rendering ---------------- */
+  let filter="all";
+  const byId=id=>S.searches.find(s=>s.id===id);
+  const visible=()=>S.hits.filter(h=>!h.hidden&&arr(h.searches).some(id=>byId(id)));
+  function setStatus(spin,msg){
+    const el=$("#status"); el.style.color="var(--muted)";
+    if(spin){el.innerHTML=`<span class="spin"></span>${esc(msg||"")}`;return}
+    const H=visible(), since=H.filter(h=>!h.base&&visit.prev&&h.found>visit.prev).length, unseen=H.filter(h=>!h.seen).length;
+    const bits=[S.lastRun?`Last checked ${ago(S.lastRun)}`:"Not checked yet"];
+    bits.push(`${unseen} new`);
+    if(visit.prev) bits.push(`${since} found since your last visit (${ago(visit.prev)})`);
+    const capped=S.searches.filter(s=>["pdb","uniprot"].some(db=>s[db]&&((s.total[db]||0)>(s.got[db]||0)||(s.got[db]||0)>=ROWS)));
+    const errs=S.searches.flatMap(s=>["pdb","uniprot"].filter(db=>s[db]&&s.err[db]).map(db=>`${s.name} (${DB_NAME[db]}): ${s.err[db]}`));
+    el.innerHTML=esc(bits.join(". ")+".")
+      +(capped.length?`<span class="capnote">${esc(capped.map(s=>`${s.name} matched more than the ${ROWS} newest this time`).join("; "))}.</span>`:"")
+      +(errs.length?`<span class="capnote" style="color:var(--danger)">${esc(errs.join("; "))}</span>`:"");
+  }
+  function render(){
+    const H=visible(), unseen=H.filter(h=>!h.seen);
+    $("#total").textContent=unseen.length||"";
+    if(filter!=="all"&&filter!=="new"&&filter!=="pdb"&&filter!=="uniprot"&&!byId(filter)) filter="all";
+    const cnt=f=>H.filter(f).length;
+    $("#chips").innerHTML=[
+      `<button class="chip" data-f="all" aria-pressed="${filter==="all"}">All<span class="c">${H.length}</span></button>`,
+      `<button class="chip" data-f="new" aria-pressed="${filter==="new"}">New<span class="c">${unseen.length}</span></button>`,
+      `<button class="chip" data-f="pdb" aria-pressed="${filter==="pdb"}">Structures<span class="c">${cnt(h=>h.db==="pdb")}</span></button>`,
+      `<button class="chip" data-f="uniprot" aria-pressed="${filter==="uniprot"}">Sequences<span class="c">${cnt(h=>h.db==="uniprot")}</span></button>`]
+      .concat(S.searches.map(s=>{const n=cnt(h=>!h.seen&&h.searches.includes(s.id)), bad=s.err.pdb||s.err.uniprot;
+        return `<button class="chip tchip" data-f="${esc(s.id)}" aria-pressed="${filter===s.id}" style="${bad?"border-color:var(--danger)":""}" title="${esc(bad||"")}">${esc(s.name)}<span class="c">${n}</span><span class="x" data-edit="${esc(s.id)}" role="button" aria-label="Edit ${esc(s.name)}">✎</span></button>`}))
+      .join("")+`<button class="chip add" data-new="1">+ Search</button>`;
+    if(!busy) setStatus(false);
+    const list=H.filter(h=>filter==="all"||(filter==="new"?!h.seen:filter==="pdb"||filter==="uniprot"?h.db===filter:h.searches.includes(filter)))
+      .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.found||0)-(a.found||0));
+    const shown=list.slice(0,300);
+    $("#list").innerHTML=shown.length?shown.map(card).join("")+(list.length>300?`<p class="sync">Showing the newest 300 of ${list.length}.</p>`:"")
+      :`<div class="empty">${!S.searches.length?`Tap + to add a search: EC numbers, names or UniProt accessions, and optionally a sequence. Or start from an example:<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px">${EXAMPLES.map((x,i)=>`<button class="chip" data-example="${i}">${esc(x.name)}</button>`).join("")}</div>`
+        :!S.lastRun?"Tap ⟳ to run your searches. The first check keeps the last "+S.lookback+" days as a baseline, so from then on only new entries are flagged."
+        :filter==="new"?"Nothing new since you last marked things as seen.":"Nothing here yet."}</div>`;
+    $("#refreshBtn").disabled=busy;
+  }
+  function card(h){
+    const names=arr(h.searches).map(byId).filter(Boolean).map(s=>`<span class="sname">${esc(s.name)}</span>`).join("");
+    const acts=[];
+    let meta=[], links="";
+    if(h.db==="pdb"){
+      meta=[h.org?`<i>${esc(h.org)}</i>`:"",h.date?`released ${esc(niceDate(h.date))}`:"",[method(h.method),h.res!=null?h.res.toFixed(2)+" Å":""].filter(Boolean).join(", "),h.ec&&h.ec.length?"EC "+esc(h.ec.join(", ")):""];
+      if(arr(h.uniprot).length) links=`<div class="links"><span>UniProt</span>${h.uniprot.slice(0,6).map(a=>`<button class="lk" data-open="af:${esc(a)}" data-key="${esc(h.key)}" title="AlphaFold model of ${esc(a)}">${esc(a)}</button>`).join("")}</div>`;
+      acts.push(`<button class="ibtn txt" data-open="pdb:${esc(h.id)}" data-key="${esc(h.key)}">Open in viewer</button>`);
+      if(h.cite&&h.cite.doi) acts.push(`<button class="ibtn txt" data-act="paper">Save paper</button>`);
+    }else{
+      meta=[h.org?`<i>${esc(h.org)}</i>`:"",h.date?`added ${esc(niceDate(h.date))}`:"",h.len?`${h.len} aa`:"",h.ec&&h.ec.length?"EC "+esc(h.ec.join(", ")):""];
+      const p=arr(h.pdb);
+      if(p.length) links=`<div class="links"><span>PDB</span>${p.slice(0,8).map(x=>`<button class="lk" data-open="pdb:${esc(x.id)}" data-key="${esc(h.key)}" title="${esc([x.method,x.res].filter(Boolean).join(", "))}">${esc(x.id)}</button>`).join("")}${p.length>8?`<span>+${p.length-8}</span>`:""}</div>`;
+      acts.push(p.length?`<button class="ibtn txt" data-open="pdb:${esc(p[0].id)}" data-key="${esc(h.key)}">Open ${esc(p[0].id)}</button>`:"");
+      acts.push(`<button class="ibtn txt" data-open="af:${esc(h.id)}" data-key="${esc(h.key)}">AlphaFold</button>`);
+    }
+    const cite=h.cite?`<div class="cite">${esc(h.cite.title)}${h.cite.journal||h.cite.year?` <span>${esc([h.cite.journal,h.cite.year].filter(Boolean).join(" "))}</span>`:""}${h.cite.doi?` <a class="doi" href="https://doi.org/${encodeURI(h.cite.doi)}" target="_blank" rel="noopener">DOI</a>`:""}</div>`:"";
+    return `<article class="work ${h.seen?"":"new"}" data-key="${esc(h.key)}">
+      <div class="idrow"><a class="idb ${h.db}" data-act="ext" target="_blank" rel="noopener" title="Open on ${h.db==="pdb"?"RCSB PDB":"UniProt"}" href="${h.db==="pdb"?"https://www.rcsb.org/structure/"+encodeURIComponent(h.id):"https://www.uniprot.org/uniprotkb/"+encodeURIComponent(h.id)+"/entry"}">${h.db==="pdb"?"PDB":"UniProt"} ${esc(h.id)} ↗</a>${h.db==="uniprot"&&h.entry?`<span class="ent">${esc(h.entry)}</span>`:""}${h.reviewed?`<span class="badge sp">Swiss-Prot</span>`:""}${h.seen?"":`<span class="badge">New</span>`}</div>
+      <h3>${esc(h.title)}</h3>
+      ${h.db==="pdb"&&h.mol&&h.mol.toLowerCase()!==String(h.title).toLowerCase()?`<div class="auth">${esc(h.mol)}</div>`:h.gene?`<div class="auth">${esc(h.gene)}</div>`:""}
+      <div class="vn">${meta.filter(Boolean).map(x=>`<span>${x}</span>`).join("")}</div>
+      ${cite}${links}
+      <div class="vn names">${names}</div>
+      <div class="wacts">${acts.join("")}
+        <button class="ibtn" data-act="seen" aria-label="${h.seen?"Mark as new":"Mark seen"}">${h.seen?"↺":"✓"}</button>
+        <button class="ibtn" data-act="hide" aria-label="Remove">✕</button></div>
+    </article>`;
+  }
+
+  /* ---------------- events ---------------- */
+  $("#chips").addEventListener("click",e=>{
+    const ed=e.target.closest("[data-edit]"); if(ed){e.stopPropagation();openSearch(ed.dataset.edit);return}
+    if(e.target.closest("[data-new]")){openSearch(null);return}
+    const b=e.target.closest("[data-f]"); if(!b) return; filter=b.dataset.f; render();
+  });
+  $("#list").addEventListener("click",e=>{
+    const ex=e.target.closest("[data-example]");
+    if(ex){openSearch(null,EXAMPLES[+ex.dataset.example]);return}
+    const card=e.target.closest(".work"); if(!card) return;
+    const h=S.hits.find(x=>x.key===card.dataset.key); if(!h) return;
+    const o=e.target.closest("[data-open]");
+    if(o){const [src,...rest]=o.dataset.open.split(":");openInViewer(src,rest.join(":"),h.key);return}
+    const b=e.target.closest("[data-act]"); if(!b) return;
+    const a=b.dataset.act;
+    if(a==="ext"){markSeen(h.key);return}
+    if(a==="paper"){savePaper(h);return}
+    if(a==="seen"){h.seen=!h.seen;persist();render();return}
+    if(a==="hide"){h.hidden=true;h.seen=true;persist();render();toast("Removed; it won't come back")}
+  });
+  $("#refreshBtn").addEventListener("click",()=>checkAll(false));
+  $("#fab").addEventListener("click",()=>openSearch(null));
+  // menu
+  const menu=$("#menu");
+  const closeMenu=()=>{menu.classList.remove("open");$("#moreBtn").setAttribute("aria-expanded","false")};
+  $("#moreBtn").addEventListener("click",e=>{e.stopPropagation();$("#moreBtn").setAttribute("aria-expanded",menu.classList.toggle("open"))});
+  document.addEventListener("click",e=>{if(!e.target.closest("#menu"))closeMenu()});
+  menu.addEventListener("click",closeMenu);
+  $$("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+  $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+  $("#markBtn").addEventListener("click",()=>{S.hits.forEach(h=>h.seen=true);persist();render();toast("All marked as seen")});
+  $("#clearBtn").addEventListener("click",()=>{
+    if(!confirm("Forget everything found so far? Your searches stay, and the next check starts a new baseline."))return;
+    S.hits=[]; S.searches.forEach(s=>{s.last={};s.total={};s.got={};s.err={}}); persist(); render();
+  });
+
+  /* ---------------- search editor ---------------- */
+  const sdlg=$("#sDlg"); let editing=null;
+  function openSearch(id,preset){
+    editing=id; const s=id?byId(id):{...blank(),name:"",terms:"",...(preset||{})};
+    $("#sTitle").textContent=id?"Edit search":"New search";
+    $("#sName").value=s.name; $("#sTerms").value=s.terms; $("#sPdb").checked=!!s.pdb; $("#sUp").checked=!!s.uniprot;
+    $("#sSeq").value=s.seq||""; $("#sIdent").value=s.ident||30; $("#sComp").checked=!!s.computed; $("#sSp").checked=!!s.swissprot;
+    $("#sDel").style.display=id?"":"none"; $("#sHint").textContent="";
+    paintPreview(); sdlg.showModal(); if(!id) $("#sName").focus();
+  }
+  function formSearch(){
+    return {name:$("#sName").value.trim(),terms:$("#sTerms").value.trim(),pdb:$("#sPdb").checked,uniprot:$("#sUp").checked,
+      seq:$("#sSeq").value.trim(),ident:Math.min(100,Math.max(10,+$("#sIdent").value||30)),computed:$("#sComp").checked,swissprot:$("#sSp").checked};
+  }
+  function paintPreview(){
+    const s=formSearch(), t=terms(s.terms), bits=[];
+    if(t.ec.length) bits.push(`EC ${t.ec.join(", ")}`);
+    if(t.acc.length) bits.push(`UniProt ${t.acc.join(", ")}`);
+    if(t.words.length) bits.push(`words: ${t.words.map(w=>"“"+w+"”").join(", ")}`);
+    if(cleanSeq(s.seq).length>=20) bits.push(`sequence ${cleanSeq(s.seq).length} aa at ≥${s.ident}% identity (PDB)`);
+    const pe=s.pdb?pdbEditorUrl(s):"", ue=s.uniprot?upSiteUrl(s):"";
+    $("#sPreview").innerHTML=(bits.length?`Matches any of: ${esc(bits.join("; "))}.`:"Type at least one word, EC number or accession.")
+      +(pe||ue?`<br>Try it on the sites: ${pe?`<a class="doi" href="${esc(pe)}" target="_blank" rel="noopener">RCSB query</a>`:""}${pe&&ue?" · ":""}${ue?`<a class="doi" href="${esc(ue)}" target="_blank" rel="noopener">UniProt query</a>`:""}`:"");
+    $("#sPdbOpts").classList.toggle("hidden",!s.pdb); $("#sUpOpts").classList.toggle("hidden",!s.uniprot);
+  }
+  $("#sForm").addEventListener("input",paintPreview);
+  $("#sForm").addEventListener("change",paintPreview);
+  $("#sForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const f=formSearch(), t=terms(f.terms);
+    if(!f.name){$("#sHint").textContent="Give the search a name.";return}
+    if(!t.ec.length&&!t.acc.length&&!t.words.length&&cleanSeq(f.seq).length<20){$("#sHint").textContent="Add at least one word, EC number, accession or a sequence.";return}
+    if(!f.pdb&&!f.uniprot){$("#sHint").textContent="Pick RCSB PDB, UniProt or both.";return}
+    let s=editing?byId(editing):null;
+    if(s){
+      const changed=s.terms!==f.terms||s.seq!==f.seq||s.ident!==f.ident||s.computed!==f.computed||s.swissprot!==f.swissprot||s.pdb!==f.pdb||s.uniprot!==f.uniprot;
+      Object.assign(s,f); if(changed){s.last={};s.total={};s.got={};s.err={}}
+    }else{s={...blank(),...f};S.searches.push(s)}
+    persist(); render(); sdlg.close(); toast("Saved. Checking now...");
+    checkAll(true,s.id);
+  });
+  $("#sDel").addEventListener("click",()=>{
+    const s=byId(editing); if(!s||!confirm(`Delete the search "${s.name}"? Entries found only by it are forgotten.`)) return;
+    S.searches=S.searches.filter(x=>x.id!==s.id);
+    S.hits.forEach(h=>{h.searches=arr(h.searches).filter(id=>id!==s.id)});
+    S.hits=S.hits.filter(h=>h.hidden||h.searches.length);
+    persist(); render(); sdlg.close();
+  });
+
+  /* ---------------- settings, connection test, backup ---------------- */
+  const odlg=$("#oDlg");
+  $("#optBtn").addEventListener("click",()=>{$("#oLook").value=S.lookback;$("#oAuto").checked=!!S.auto;odlg.showModal()});
+  $("#oForm").addEventListener("submit",e=>{e.preventDefault();S.lookback=Math.min(3650,Math.max(7,+$("#oLook").value||90));S.auto=$("#oAuto").checked;persist();render();odlg.close();toast("Saved")});
+  $("#testBtn").addEventListener("click",async()=>{
+    const tests=[
+      ["RCSB search","https://search.rcsb.org/rcsbsearch/v2/query?json="+encodeURIComponent(JSON.stringify({query:{type:"terminal",service:"text",parameters:{attribute:"rcsb_polymer_entity.rcsb_ec_lineage.id",operator:"exact_match",value:"3.1.1.101"}},return_type:"entry",request_options:{paginate:{start:0,rows:1}}})),j=>`${(j.total_count||0).toLocaleString("en-GB")} PDB entries with EC 3.1.1.101`],
+      ["RCSB data","https://data.rcsb.org/graphql?query="+encodeURIComponent('{entry(entry_id:"5XJH"){struct{title}}}'),j=>j&&j.data&&j.data.entry?"read entry 5XJH":"answered"],
+      ["UniProt","https://rest.uniprot.org/uniprotkb/search?query="+encodeURIComponent("ec:3.2.1.17 AND reviewed:true")+"&fields=accession&format=json&size=1",j=>`${arr(j.results).length?"found":"no"} reviewed lysozyme entries`]
+    ];
+    const out=[];
+    setStatus(true,"Testing RCSB and UniProt...");
+    for(const [name,url,ok] of tests){
+      const host=new URL(url).host; delete PATH[host];
+      try{const r=await get(url);if(!r.ok&&r.status!==204)throw {code:r.status};const j=r.status===204?{}:await r.json();
+        out.push(`${name}: works ${PATH[host]==="relay"?"through serve_apps.py":"directly from the browser"} (${ok(j)})`)}
+      catch(e){out.push(`${name}: ${errMsg(e)}`)}
+    }
+    const el=$("#status"); el.style.color="var(--ink)"; el.innerHTML=out.map(esc).join("<br>");
+  });
+  $("#exportBtn").addEventListener("click",()=>saveFile(`structure-watcher-${stamp()}.json`,JSON.stringify({version:1,exported:new Date().toISOString(),searches:S.searches,hits:S.hits,lookback:S.lookback,auto:S.auto},null,2)));
+  $("#importBtn").addEventListener("click",()=>$("#importFile").click());
+  $("#importFile").addEventListener("change",async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{
+      const o=JSON.parse(await f.text()); if(!Array.isArray(o.searches)) throw 0;
+      const have=new Set(S.searches.map(s=>s.id)), sameName=new Map(S.searches.map(s=>[s.name.toLowerCase()+"|"+s.terms,s.id]));
+      const remap={}; let n=0;
+      for(const s of o.searches){ if(!s||!s.name) continue;
+        const k=s.name.toLowerCase()+"|"+(s.terms||"");
+        if(have.has(s.id)) remap[s.id]=s.id; else if(sameName.has(k)) remap[s.id]=sameName.get(k);
+        else{const ns={...blank(),...s};S.searches.push(ns);remap[s.id]=ns.id;n++} }
+      const map=index();
+      for(const h of arr(o.hits)){ if(!h||!h.key) continue; const ids=arr(h.searches).map(i=>remap[i]).filter(Boolean);
+        const old=map.get(h.key); if(old){old.searches=uniq([...arr(old.searches),...ids]);continue}
+        const nh={...h,searches:ids}; S.hits.push(nh); map.set(h.key,nh) }
+      tidy(); persist(); render(); toast(`Imported ${n} search${n===1?"":"es"}`);
+    }catch(_){toast("Choose a .json backup exported from the watcher")}
+    e.target.value="";
+  });
+
+  /* ---------------- boot ---------------- */
+  render();
+  $("#sync").textContent=storageWorks()?"Saved in this browser. Searches go straight to RCSB PDB and UniProt.":"Storage is blocked here, so changes will be lost when you close this page.";
+  if(S.auto&&S.searches.length&&Date.now()-S.lastRun>12*3600e3&&navigator.onLine!==false) setTimeout(()=>checkAll(true),900);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){markVisit();if(!busy)render()}});
+})();
+</script>
+<script>
+window.__BACKUP={id:"structure-watcher",key:"structwatch.v1"};
+</script>
+<script>
+(function(){
+  const C=window.__BACKUP, LK=C.id+".lastBackup", SK=C.id+".backupSnooze", WEEK=7*864e5;
+  const get=k=>{try{return +localStorage.getItem(k)||0}catch(_){return 0}};
+  const set=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(_){}};
+  function hasData(){
+    try{const v=JSON.parse(localStorage.getItem(C.key)||"null");if(!v)return false;
+      if(Array.isArray(v))return v.length>0;
+      return Object.values(v).some(x=>Array.isArray(x)&&x.length>0)}catch(_){return false}
+  }
+  const bar=document.createElement("div");
+  bar.className="bk hidden"; bar.setAttribute("role","status");
+  bar.innerHTML='<div class="bkt"><b></b><span>A copy goes to your Downloads folder.</span></div><button class="bkno" type="button">Later</button><button class="bkgo" type="button">Back up now</button>';
+  const wrap=document.querySelector(".wrap"), head=wrap&&wrap.querySelector(":scope > header");
+  if(head) head.insertAdjacentElement("afterend",bar); else if(wrap) wrap.prepend(bar);
+  function check(){
+    const now=Date.now(), last=get(LK), data=hasData();
+    // never backed up: start the 7-day clock from when data first appears
+    if(!last&&data&&!get(C.id+".firstData")) set(C.id+".firstData",now);
+    const ref=last||get(C.id+".firstData")||now;
+    const due=data&&now-ref>WEEK&&now>get(SK);
+    bar.classList.toggle("hidden",!due);
+    if(due){
+      const days=last?Math.floor((now-last)/864e5):0;
+      bar.querySelector("b").textContent=last?`Last backup ${days} days ago`:"Not backed up yet";
+    }
+  }
+  window.__markBackup=()=>{set(LK,Date.now());set(SK,0);check()};
+  bar.querySelector(".bkgo").addEventListener("click",()=>{const b=document.getElementById("exportBtn");if(b)b.click()});
+  bar.querySelector(".bkno").addEventListener("click",()=>{set(SK,Date.now()+864e5);check()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+  window.addEventListener("storage",check);
+  setInterval(check,36e5);
+  // first check after the app has loaded its data; recheck when data changes
+  setTimeout(check,300);
+  let t=null; document.addEventListener("click",()=>{clearTimeout(t);t=setTimeout(check,600)},true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<title>Benchmark log</title>
+<style>
+:root{
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+  --bg:var(--t-bg,#14161B);--surface:var(--t-surface,#1C1F26);--raised:var(--t-raised,#242832);--ink:var(--t-ink,#E7E9EE);--muted:var(--t-muted,#8B919E);--faint:var(--t-faint,#2C303A);
+  --accent:var(--t-accent,#9DB2FF);--danger:var(--t-red,#F28B82);--gold:var(--t-gold,#E6C170);--green:var(--t-green,#7DCB9C);--violet:var(--t-violet,#C3A6F0);--pink:var(--t-pink,#EE93AF);--teal:var(--t-teal,#8CC3CC);
+  --font:"Manrope",system-ui,Roboto,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 16px}
+h1{font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.01em}
+h1 .n{font-weight:400;color:var(--muted);font-size:1rem;margin-left:6px}
+.hbtns{display:flex;gap:4px;position:relative}
+.ibtn{min-width:44px;min-height:44px;border-radius:12px;color:var(--muted);display:grid;place-items:center;font-size:1.1rem}
+.ibtn:active{background:var(--surface)}
+.menu{position:absolute;right:0;top:48px;background:var(--raised);border-radius:12px;padding:6px;min-width:200px;display:none;z-index:5;box-shadow:0 8px 24px var(--t-shadow,rgba(0,0,0,.4))}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:12px;border-radius:8px}
+.menu button:active{background:var(--faint)}
+.search{width:100%;background:var(--surface);border:0;border-radius:12px;padding:12px 14px;min-height:48px}
+.search::placeholder{color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border-radius:999px;padding:8px 14px;min-height:38px;color:var(--muted);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip .c{opacity:.7}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px;color:var(--muted);font-size:.85rem;gap:8px}
+.bar select{background:transparent;border:0;color:var(--muted);padding:6px 0;min-height:40px;max-width:60%}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border-radius:14px;padding:14px 10px 8px 16px}
+.card h3{font-size:1rem;font-weight:500;margin:0;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tags{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:.82rem;color:var(--muted)}
+.pill{flex:0 0 auto;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent)}
+.note{font-size:.88rem;color:var(--muted);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;justify-content:flex-end;margin-top:2px;flex-wrap:wrap}
+.acts .ibtn{min-width:40px;min-height:40px;font-size:.95rem}
+.acts .txt{font-size:.85rem;padding:0 10px;color:var(--accent)}
+.star-on{color:var(--gold)}
+.empty{color:var(--muted);text-align:center;padding:48px 16px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:18px;background:var(--accent);color:var(--t-on-accent,#14161B);font-size:1.8rem;box-shadow:0 6px 18px var(--t-shadow,rgba(0,0,0,.45));z-index:4}
+dialog{border:0;padding:0;background:var(--raised);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:92vh}
+@media (min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
+.sheet{padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:1.15rem;font-weight:700}
+.sheet h4{margin:6px 0 -4px;font-size:.8rem;font-weight:500;color:var(--accent)}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);min-width:0}
+.sheet input,.sheet select,.sheet textarea{background:var(--surface);border:0;border-radius:12px;padding:12px;color:var(--ink);min-height:48px;width:100%;min-width:0}
+.sheet textarea{min-height:90px;resize:vertical}
+.mono{font-family:var(--mono)!important;font-size:.88rem!important}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.check{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--ink)!important;font-size:1rem!important}
+.check input{min-height:auto!important;width:20px!important;height:20px;accent-color:var(--accent)}
+.hint{font-size:.8rem;color:var(--danger);min-height:1em;margin:0}
+.sbar{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.btn{border-radius:12px;padding:12px 16px;min-height:48px}
+.btn.primary{background:var(--accent);color:var(--t-on-accent,#14161B);font-weight:700}
+.btn.ghost{color:var(--muted)}
+.btn.danger{color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raised);padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:6}
+.toast.show{opacity:1}
+.sync{font-size:.8rem;color:var(--muted);text-align:center;margin-top:24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hidden{display:none!important}
+.syshead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
+.syshead h2{font-size:1.05rem;font-weight:700;margin:0;overflow-wrap:anywhere}
+.syshead span{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.metric{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.metric b{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.metric span{color:var(--muted);font-size:.85rem}
+.track{height:6px;background:var(--faint);border-radius:3px;overflow:hidden;margin-top:6px}
+.fill{height:100%;background:var(--cc,var(--accent));border-radius:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stat{background:var(--bg);border-radius:10px;padding:8px}
+.stat b{display:block;font-size:.95rem;font-weight:500;font-variant-numeric:tabular-nums}
+.stat span{font-size:.72rem;color:var(--muted)}
+.badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px}
+.b-fast{color:var(--green);background:color-mix(in srgb,var(--green) 16%,transparent)}
+.b-cheap{color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent)}
+#gby .best{color:var(--accent);font-weight:500}
+@media(max-width:430px){#gby .best .i{display:none}}
+@media(max-width:396px){#gby .gby > button > span{display:none}}
+#list .ghd small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.4}
+.b-row{color:var(--muted);background:var(--faint)}
+/* best settings */
+#pOut:empty{display:none}
+.ans{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.ans .h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ans .h b{font-weight:600;font-size:1.25rem;line-height:1.25}
+.ans .h b + b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ans p{margin:0;font-size:.95rem}
+.ans small{font-size:.8rem;color:var(--muted);line-height:1.45}
+.ans .mono{overflow-wrap:anywhere;color:var(--muted)}
+.ans .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ans .go button{border-radius:12px;padding:8px 14px;min-height:42px;font-size:.9rem;background:var(--faint);color:var(--ink);border:0}
+.segs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.segs button{border-radius:999px;border:0;background:var(--faint);color:var(--ink);padding:7px 13px;min-height:38px;font-size:.86rem}
+.segs button[aria-pressed="true"]{background:var(--accent);color:var(--t-on-accent,#14161B);font-weight:600}
+.opts{display:flex;flex-direction:column;margin-top:14px}
+.opts button{display:grid;grid-template-columns:minmax(0,1fr) auto 3.4em;gap:2px 12px;align-items:baseline;width:100%;padding:9px 4px 8px;border:0;border-top:1px solid var(--faint);background:none;color:var(--ink);text-align:left;font-size:.92rem;font-variant-numeric:tabular-nums}
+.opts button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.opts button.rough{opacity:.62}
+.opts small{color:var(--muted);font-size:.8rem;font-weight:400}
+.opts .e{text-align:right;color:var(--muted)}
+.opts .b{grid-column:1/-1;height:3px;border-radius:9px;background:var(--faint);overflow:hidden}
+.opts .b i{display:block;height:100%;background:var(--accent)}
+.opts .hd{display:grid;grid-template-columns:minmax(0,1fr) auto 3.4em;gap:12px;padding:0 4px 6px;font-size:.78rem;color:var(--muted)}
+.opts .hd span:last-child{text-align:right}
+.opts button.pl{grid-template-columns:minmax(0,1fr) auto}
+/* ---- Theme: dark with pink-to-blue accents ---- */
+:root{
+  --bg:var(--t-bg,#000000);--surface:var(--t-surface,#131316);--raised:var(--t-raised,#1D1D22);--ink:var(--t-ink,#F2F2F4);--muted:var(--t-muted,#9D9DA5);--faint:var(--t-faint,#28282E);
+  --accent:var(--t-accent,#EBA8E4);--accent2:var(--t-accent2,#A7CBF4);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --danger:var(--t-danger,#EF5A50);--star:var(--t-accent,#EBA8E4);--pinbg:var(--t-pinbg,#2A2413);
+  --font:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono","Droid Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+body{background-color:var(--t-bg,#000);background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 90px,var(--t-head3,#15121A) 210px,var(--t-bg,#000) 320px);background-repeat:no-repeat;background-size:100% 340px}
+h1{font-weight:500;font-size:1.85rem;letter-spacing:0}
+h1 .n{font-size:1rem}
+.search{background:var(--t-field,#0E0E11);border:1.5px solid var(--t-line,#2E2E35);border-radius:999px}
+.search:focus{border-color:var(--t-focus,#9C8BC0);outline:none}
+.chip{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C);font-weight:500}
+.chip.add{color:var(--accent)}
+.tab[aria-selected="true"]::after{background:var(--grad)}
+.btn.primary,.add{background:var(--grad)!important;color:var(--t-on-grad,#17161C)!important}
+.fab{background:var(--t-fab,#17171C);border:1px solid var(--t-edge,#3A3A42);color:var(--t-fab-ink,#D9B9EE);box-shadow:0 8px 22px var(--t-shadow,rgba(0,0,0,.7))}
+.star-on{color:var(--star)!important}
+.card:has(.star-on),.paper:has(.star-on),.entry:has(.star-on){background:var(--pinbg)}
+.menu{background:var(--raised);border:1px solid var(--t-line,#2E2E35)}
+dialog{background:var(--raised)}
+.sheet input,.sheet select,.sheet textarea,.dlg input,.dlg textarea,.dlg select{background:var(--t-field,#0F0F12)}
+.toast{background:var(--t-raised2,#26262C);color:var(--ink)}
+.doi{color:var(--accent2)}
+.sync{color:var(--t-dim,#6F6F77)}
+.seg button[aria-pressed="true"]{background:var(--grad);color:var(--t-on-grad,#17161C)}
+.topbar{background:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-headbar,#2A2432) 100%)}
+.toolbar{background:var(--t-bg,#000)}
+.bk.hidden{display:none!important}
+.bk{display:flex;align-items:center;gap:8px;background:var(--pinbg,var(--t-pinbg,#2A2413));border-radius:14px;padding:10px 8px 10px 14px;margin:0 0 14px}
+.bk .bkt{flex:1;min-width:0;font-size:.9rem;line-height:1.3}
+.bk .bkt b{display:block;font-weight:500}
+.bk .bkt span{color:var(--muted);font-size:.8rem}
+.bk .bkgo{background:var(--grad);color:var(--t-on-grad,#17161C);border-radius:999px;padding:10px 14px;min-height:44px;font-weight:500;white-space:nowrap}
+.bk .bkno{color:var(--muted);padding:10px 8px;min-height:44px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Benchmarks<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="planBtn">Best settings</button>
+        <button role="menuitem" id="csvBtn">Export as CSV</button>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <label class="sr" for="search">Search benchmarks</label>
+  <input class="search" id="search" type="search" placeholder="Search system, size, cluster, software, notes">
+  <div class="bar">
+    <span id="count"></span>
+    <label><span class="sr">Rank by</span><select id="rank">
+      <option value="speed">Fastest first</option><option value="cost">Cheapest per ns first</option><option value="recent">Most recent first</option>
+    </select></label>
+  </div>
+  <div id="gby"></div>
+  <main id="list" data-tap="edit"></main>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="Add benchmark"><i class="i l i-plus"></i></button>
+<datalist id="dlSys"></datalist><datalist id="dlCluster"></datalist><datalist id="dlPart"></datalist>
+<datalist id="dlSoft"><option>GROMACS</option><option>AMBER pmemd.cuda</option><option>AMBER pmemd.MPI</option><option>NAMD</option><option>OpenMM</option><option>LAMMPS</option><option>CP2K</option><option>Gaussian</option><option>ORCA</option></datalist>
+
+<dialog id="dlg">
+  <form class="sheet" id="form" autocomplete="off" novalidate>
+    <h2 id="dTitle">New benchmark</h2>
+    <label>System<input id="fSys" list="dlSys" maxlength="80" placeholder="Lysozyme in water, 35k atoms"></label>
+    <div class="row">
+      <label>Atoms<input id="fAtoms" type="number" min="0" step="1" inputmode="numeric" placeholder="All of them, water too"></label>
+      <label>QM atoms<input id="fQm" type="number" min="0" step="1" inputmode="numeric" placeholder="Only for QM/MM"></label>
+    </div>
+    <div class="row">
+      <label>Software<input id="fSoft" list="dlSoft" maxlength="40"></label>
+      <label>Version<input id="fVer" maxlength="20" placeholder="2024.3"></label>
+    </div>
+    <div class="row">
+      <label>Cluster<input id="fCluster" list="dlCluster" maxlength="40"></label>
+      <label>Partition<input id="fPart" list="dlPart" maxlength="40"></label>
+    </div>
+    <h4>Resources</h4>
+    <div class="row3">
+      <label>Nodes<input id="fNodes" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>Total cores<input id="fCores" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>GPUs<input id="fGpus" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="row">
+      <label>MPI ranks<input id="fRanks" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>OpenMP threads<input id="fOmp" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <h4>Result</h4>
+    <div class="row">
+      <label>Speed<input id="fPerf" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Counted in<select id="fUnit"><option value="">ns/day</option><option value="steps">steps/day</option></select></label>
+    </div>
+    <div class="row">
+      <label>Timestep (fs)<input id="fDt" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Date<input id="fDate" type="date"></label>
+    </div>
+    <label>Flags or settings<input id="fFlags" class="mono" maxlength="300" autocapitalize="off" spellcheck="false" placeholder="-nb gpu -pme gpu -bonded gpu -update gpu"></label>
+    <label>Path on cluster<input id="fPath" class="mono" maxlength="300" autocapitalize="off" spellcheck="false" placeholder="/projects/.../4n_64r"></label>
+    <label>Notes<textarea id="fNotes" maxlength="1500"></textarea></label>
+    <p class="hint" id="hint"></p>
+    <div class="sbar">
+      <button type="button" class="btn danger" id="delBtn">Delete</button>
+      <span style="display:flex;gap:6px;margin-left:auto">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="plan">
+  <div class="sheet">
+    <h2>Best settings</h2>
+    <div class="row">
+      <label>Atoms in the system<input id="pAtoms" type="number" min="1" step="1" inputmode="numeric" placeholder="35000"></label>
+      <label>Length (ns)<input id="pNs" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></label>
+    </div>
+    <label>Cluster and partition<select id="pWhere"></select></label>
+    <div class="row">
+      <label>Software<select id="pSoft"></select></label>
+      <label id="pDtL">Timestep<select id="pDt"></select></label>
+    </div>
+    <div id="pOut"></div>
+    <div class="sbar"><span></span><button type="button" class="btn ghost" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const stamp=()=>new Date().toISOString().slice(0,10);
+let _tt=null;
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove("show"),2400)}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg||"Copied")}
+  catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();
+    try{document.execCommand("copy");toast(msg||"Copied")}catch(__){toast("Copy not available")}a.remove()}
+}
+function storageWorks(){try{const k="__probe"+Math.random();localStorage.setItem(k,"1");localStorage.removeItem(k);return true}catch(_){return false}}
+function saveFile(filename,data){
+  try{
+    const ext=(filename.split(".").pop()||"").toLowerCase();
+    const type={json:"application/json",csv:"text/csv",md:"text/markdown",py:"text/x-python",sh:"text/x-shellscript",png:"image/png"}[ext]||"text/plain";
+    const blob=data instanceof Blob?data:new Blob([data],{type:type+";charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    toast("Saved to Downloads");if(/\.json$/i.test(filename)&&window.__markBackup)window.__markBackup();
+  }catch(_){toast("Couldn't save the file")}
+}
+function setupMenu(){
+  const menu=$("#menu"),btn=$("#moreBtn");
+  const close=()=>{menu.classList.remove("open");btn.setAttribute("aria-expanded","false")};
+  btn.addEventListener("click",e=>{e.stopPropagation();btn.setAttribute("aria-expanded",menu.classList.toggle("open"))});
+  document.addEventListener("click",e=>{if(!e.target.closest("#menu"))close()});
+  menu.addEventListener("click",close);
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+  document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+}
+// Store: kept in this browser's local storage only.
+function makeStore(lsKey,docName,listKeys,onChange){
+  const S={data:null};
+  S.data=SuiteData.load(lsKey);
+  if(!S.data||typeof S.data!=="object") S.data={};
+  listKeys.forEach(k=>{if(!Array.isArray(S.data[k]))S.data[k]=[];else S.data[k]=S.data[k].filter(x=>x&&typeof x==="object"&&!Array.isArray(x))});
+  S.saveLocal=()=>{try{SuiteData.save(lsKey,S.data)}catch(_){toast("Couldn't save. Storage is full or blocked; export a backup.")}};
+  S.persist=()=>S.saveLocal();
+  S.connect=()=>{
+    $("#sync").textContent=storageWorks()?"Saved on this device.":"Storage is blocked here, so changes will be lost when you close this page.";
+  };
+  return S;
+}
+
+/*@include bench.js*/
+(function(){
+  let query="",rank="speed",editing=null;
+  const store=makeStore("benchlog.v1","benchmarks",["runs"],render);
+  const D=()=>store.data;
+  if(!D().targets||typeof D().targets!=="object") D().targets={};
+  const f2=n=>n==null||!isFinite(n)?"-":n>=100?Math.round(n).toLocaleString("en-GB"):(+n.toPrecision(3)).toLocaleString("en-GB");
+  const unit=r=>r.unit==="steps"?"steps/day":"ns/day", one=r=>r.unit==="steps"?"step":"ns";
+  const {size,whole}=Bench;
+
+  // cost: resource-hours for 1 ns, or for one step of a calculation without dynamics
+  function derive(r){
+    const p=r.perf||0, o={};
+    if(p>0){
+      if(r.gpus) o.gpuh=r.gpus*24/p;
+      if(r.cores) o.coreh=r.cores*24/p;
+      if(r.nodes) o.nodeh=r.nodes*24/p, o.perNode=p/r.nodes;
+      if(r.gpus) o.perGpu=p/r.gpus;
+    }
+    return o;
+  }
+  const costOf=r=>{const d=derive(r);return d.gpuh??d.coreh??d.nodeh??Infinity};
+  const costLabel=r=>{const d=derive(r), u="/"+one(r);return d.gpuh!=null?[d.gpuh,"GPU-h"+u]:d.coreh!=null?[d.coreh,"core-h"+u]:d.nodeh!=null?[d.nodeh,"node-h"+u]:[null,"per "+one(r)]};
+
+  function refreshLists(){
+    const u=k=>[...new Set(D().runs.map(r=>r[k]).filter(Boolean))].sort();
+    $("#dlSys").innerHTML=u("sys").map(v=>`<option>${esc(v)}</option>`).join("");
+    $("#dlCluster").innerHTML=u("cluster").map(v=>`<option>${esc(v)}</option>`).join("");
+    $("#dlPart").innerHTML=u("part").map(v=>`<option>${esc(v)}</option>`).join("");
+  }
+
+  // ---------- groups ----------
+  /* one system: the same name, or another name for the same number of atoms (and of QM atoms) */
+  function systems(R){
+    const top=new Map(), find=x=>{while(top.get(x)!==x) x=top.get(x);return x}, join=(a,b)=>{for(const x of [a,b]) if(!top.has(x)) top.set(x,x); const p=find(a),q=find(b); if(p!==q) top.set(q,p)};
+    const key=r=>"s|"+String(r.sys||"").trim().toLowerCase()+"|"+(r.unit||"");
+    for(const r of R){join(key(r),key(r)); if(r.atoms>=50) join(key(r),`n|${r.atoms}|${r.qm||""}|${r.unit||""}`)}
+    const m=new Map(); for(const r of R){const k=find(key(r)); if(!m.has(k)) m.set(k,[]); m.get(k).push(r)}
+    return [...m.values()].map(L=>{const n={}; L.forEach(r=>{n[r.sys]=(n[r.sys]||0)+1}); const names=Object.keys(n).sort((a,b)=>n[b]-n[a]||a.length-b.length||a.localeCompare(b)); return {key:names.slice().sort()[0],title:names[0],also:names.slice(1),items:L}}).sort((a,b)=>a.title.localeCompare(b.title));
+  }
+  /* What can be compared is one cluster and partition, one program and one size (Bench). However the list is grouped, it goes
+     down to that: the levels below the first are those that make a difference in the group. Then there is a line for each number
+     of nodes, and the setups that were tried on it */
+  const BANDS=[[1e4,"Under 10,000 atoms"],[5e4,"10,000 to 50,000 atoms"],[1e5,"50,000 to 100,000 atoms"],[25e4,"100,000 to 250,000 atoms"],[1e6,"250,000 to 1 million atoms"],[Infinity,"Over 1 million atoms"]];
+  let S=Bench.study([]);
+  const text=(R,fn)=>Groups.by(R,fn).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true})), cellsOf=L=>[...new Set(L.map(r=>S.ofCell.get(r)))].filter(Boolean);
+  const inSizes=R=>{const from=r=>S.ofCell.get(r)?.from??0; return Groups.by(R,r=>[S.ofSize.get(r)||"?",""]).map(g=>({...g,title:Bench.sizeTitle(g.items)})).sort((a,b)=>!from(a.items[0])-!from(b.items[0])||from(a.items[0])-from(b.items[0]))};
+  const LEVEL={where:R=>text(R,Bench.place), soft:R=>text(R,Bench.soft), atoms:inSizes,
+    took:R=>{const C=cellsOf(R); return C.length===1?C[0].rows.map(w=>({key:w.key,title:w.title,row:w,items:w.items.filter(r=>R.includes(r))})).filter(g=>g.items.length):[]}};
+  const banded=R=>{const Z=inSizes(R); if(Z.length<=24) return Z; const of=g=>{const a=S.ofCell.get(g.items[0])?.from; return a?BANDS.findIndex(b=>a<b[0]):9};
+    return BANDS.map(([,t],i)=>({key:"band|"+i,title:t,items:Z.filter(g=>of(g)===i).flatMap(g=>g.items)})).filter(g=>g.items.length).concat(Z.filter(g=>of(g)===9))};
+  const WAYS={
+    where:["partition","Cluster and partition, then software and number of atoms",LEVEL.where],
+    soft:["software","Then partition and number of atoms",LEVEL.soft],
+    atoms:["atoms","Number of atoms, then partition and software",banded],
+    system:["system","By name, then partition, software and number of atoms",systems],
+    names:["similar names","What the names of the systems share",(R,level)=>Groups.similar(R,r=>[r.sys,""],level),"seen",true],
+    proj:["project","",R=>Groups.by(R,r=>[String(r.proj||"").toLowerCase(),r.proj||"No project"]).sort((a,b)=>!a.key-!b.key||a.title.localeCompare(b.title))]};
+  const BELOW={where:["soft","atoms","took"],soft:["where","atoms","took"],atoms:["atoms","where","soft","took"]}, below=()=>BELOW[FOLD.way]||["where","soft","atoms","took"];
+  const namesOf=L=>[...new Set(L.map(r=>r.sys))], list=(A,n)=>A.length>n?A.slice(0,n).join(", ")+" and more":A.join(", "), pct=x=>`${Math.round(x*100)} %`;
+  const speedAt=(c,v)=>{const t=c.dt||c.items.find(r=>r.dt)?.dt; return `${f2(v)} ${unit(c.items[0])}${t&&(c.dt||t!==S.step)?` at ${t} fs`:""}`}, onIt=w=>[w.title,Bench.setup(w.top)].filter(Boolean).join(", ");
+  const tagsOf=(c,w)=>c.rows.length<2?[]:[w===c.fastest&&["Fastest","ok"],w===c.balance&&w!==c.fastest&&["Best balance",""],w===c.cheapest&&["Cheapest","soon"]].filter(Boolean);
+  /* the line of a group: its best setup if its runs can be compared, else what is in it */
+  function lineOf(g,said){
+    const L=g.items, C=cellsOf(L), c=C[0], N=namesOf(L), many=namesOf(D().runs).length>1; if(!c) return "";
+    if(g.row){const t=tagsOf(c,g.row); return [...t.map(([w,k])=>`<span class="${k}">${w}</span>`),speedAt(c,g.row.speed),esc(Bench.setup(g.row.top)),g.row.eff!=null&&c.rows.length>1?pct(g.row.eff):""].filter(Boolean).join(" · ")}
+    const out=[], A=Bench.atomsOf(L);
+    if(!said.where&&(S.places>1||!said.atoms)){const W=LEVEL.where(L).map(x=>[x.items[0].cluster,x.items[0].part].filter(Boolean).join(" ")||x.title), one=new Set(L.map(r=>r.cluster||"")).size===1&&L.every(r=>r.part); out.push(esc(list(one&&W.length>1?[...new Set(L.map(r=>r.part))].sort():W,3)))}
+    if(!said.soft&&(S.softs>1||!said.atoms)) out.push(esc(list(LEVEL.soft(L).map(x=>{const v=Bench.versions(x.items); return x.title+(v.length===1?" "+v[0]:"")}),3)));
+    if(!said.atoms) out.push(A.length?Bench.sizeText(A)+" atoms":`<span class="soon">Atoms not known</span>`);
+    if(C.length===1&&c.fastest) out.push(`${L.length>1?"best ":""}${speedAt(c,c.fastest.speed)}`,esc(onIt(c.fastest)));
+    if((said.atoms||C.length===1)&&many&&!said.system&&!said.name) out.push(esc(list(N,3)));
+    if((g.also||[]).length) out.push(`also ${esc(list(g.also,2))}`);
+    return out.filter(Boolean).join(" · ");
+  }
+  const barOf=g=>{if(!g.row) return null; const c=cellsOf(g.items)[0], t=c&&c.fastest; if(!t||c.rows.length<2) return null; const f=Math.min(1,g.row.speed/Math.max(...c.rows.map(w=>w.speed))); return [[g.row===t?"var(--green)":"var(--accent)",f.toFixed(3)],...(f<.995?[["transparent",(1-f).toFixed(3)]]:[])]};
+  const shown=(way,g)=>({where:way==="where",soft:way==="soft",atoms:way==="atoms"&&!/^band/.test(g?.key||""),system:way==="system"});
+  function inside(R,g,path,rest,said){
+    /* up to three are simply shown, but never of two partitions or programs together */
+    const i=rest.findIndex(k=>(g.vis.length>3||k==="where"||k==="soft")&&LEVEL[k](g.items).length>1); if(i<0) return `<div class="list">${cards(R,said)}</div>`;
+    const k=rest[i], now={...said,[k]:true,name:said.name||namesOf(g.items).length===1};
+    return Groups.fold("benchlog.in/"+path,{fixed:true,each:true,many:0,cap:k==="took"?1e9:10,noun:"benchmarks",render:()=>render(),ways:{[k]:["","",LEVEL[k]]},sub:x=>lineOf(x,now),parts:barOf,menu:menuOf,
+      body:(R2,card,g2)=>inside(R2,g2,path+"/"+g2.key,rest.slice(i+1),now)}).html(g.vis,null,{all:g.items,query});
+  }
+  function menuOf(g){
+    const L=g.items, n=L.length, N=namesOf(L), sys=N.length===1||FOLD.way==="system"&&g.also, W=new Set(L.map(r=>Bench.context(r)[0])), A=Bench.atomsOf(L), oneSize=new Set(L.map(r=>S.ofSize.get(r))).size===1; return [
+      L.some(Bench.usable)?{icon:"target",label:"Best settings",sub:oneSize&&A.length?"For a system of this size":"For a system of any size",run:()=>openPlan({where:W.size===1?[...W][0]:"",atoms:oneSize?A[0]:null})}:null,
+      sys?{icon:"edit",label:"Rename the system",sub:N.length===1&&D().runs.some(r=>r.sys===N[0]&&!L.includes(r))?"Only these; the others keep the name":"",run:()=>{const old=N.length===1?N[0]:g.title, v=(prompt("Name of the system",old)||"").trim(); if(v&&v!==old) setAll(L,()=>({sys:v}),"Renamed")}}:null,
+      oneSize?{icon:"ruler",label:A.length?"Change the number of atoms":"Add the number of atoms",run:()=>askAtoms(L,N.length===1?N[0]:g.title)}:null,
+      L.some(r=>!r.part)?{icon:"server",label:"Add the partition",sub:L.every(r=>!r.part)?"":`Of the ${L.filter(r=>!r.part).length} without one`,run:()=>{const v=(prompt("Partition they ran on")||"").trim(); if(v) setAll(L.filter(r=>!r.part),()=>({part:v}),"Partition added")}}:null,
+      sys?{icon:"plus",label:"Another setup of it",run:()=>openEdit(null,L[0])}:null,
+      {icon:"folder",label:n>1?`Put all ${n} in a project`:"Put in a project",run:()=>pickProj(L,g.title)},
+      {danger:true,icon:"trash",label:n>1?`Delete all ${n}`:"Delete",run:()=>remove(L,`Delete ${n===1?"this benchmark":`these ${n} benchmarks`}?`)}];
+  }
+  const FOLD=Groups.fold("benchlog.groups",{ways:WAYS,each:true,cap:10,noun:"benchmarks",render:()=>render(),sub:g=>lineOf(g,shown(FOLD.way,g)),body:(L,card,g)=>inside(L,g,FOLD.way+"/"+g.key,below(),shown(FOLD.way,g)),menu:menuOf});
+
+  /* one benchmark. said: what the headings above it say already. It is marked by its place in its own cell, whatever is shown */
+  function cardOf(r,said,alone){
+    const d=derive(r), [cv,cu]=costLabel(r), c=S.ofCell.get(r), w=c&&c.rows.find(x=>x.items.includes(r)), best=c&&c.fastest?Math.max(...c.rows.map(x=>x.speed)):0, share=best&&c.items.length>1?c.sp(r)/best*100:0, plan=D().plan||{};
+    const tag=!c||c.items.length<2||!w||r!==w.top?null:w===c.fastest?["Fastest","b-fast"]:w===c.cheapest?["Cheapest","b-cheap"]:w===c.balance?["Best balance","b-row"]:w.items.length>1?[`Best on ${w.title}`,"b-row"]:null;
+    const res=[r.nodes?`${r.nodes} node${r.nodes>1?"s":""}`:"",r.cores?`${r.cores} core${r.cores>1?"s":""}`:"",r.gpus?`${r.gpus} GPU${r.gpus>1?"s":""}`:"",r.ranks?`${r.ranks} rank${r.ranks>1?"s":""}`:"",r.omp?`${r.omp} thread${r.omp>1?"s":""}`:""].filter(Boolean);
+    const days=plan.ns&&r.perf&&r.unit!=="steps"?plan.ns/r.perf:null, eff=c&&w&&c.rows.length>1&&w.eff!=null?w.eff*c.sp(r)/w.speed:null, vers=c&&Bench.versions(c.items).length>1;
+    const what=alone?"":`<h3 style="margin:0 0 3px">${esc(r.sys)}</h3>`, all=[!said.atoms&&r.atoms?`${size(r.atoms)} atoms`:"",!said.atoms&&r.qm?`${size(r.qm)} QM atoms`:"",said.where?"":r.cluster,said.where?"":r.part,said.soft?vers&&r.ver?[r.soft,r.ver].filter(Boolean).join(" "):"":[r.soft,r.ver].filter(Boolean).join(" "),r.dt&&(c&&c.dt||r.dt!==S.step)?`${r.dt} fs`:""].filter(Boolean);
+    return `<article class="card" data-id="${r.id}">
+      ${what}<div class="top"><div class="tags" style="margin:0">${(all.length?all:[Bench.setup(r,true)||r.sys]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+        <span>${tag?`<span class="badge ${tag[1]}">${esc(tag[0])}</span>`:""}</span></div>
+      <div class="metric"><b>${f2(r.perf)}</b><span>${unit(r)}</span>${days!=null?`<span class="wt"><b>${days<1?f2(days*24)+" h":f2(days)+" d"}</b> for ${f2(+plan.ns)} ns</span>`:""}</div>
+      ${share?`<div class="track" style="--cc:${w===c.fastest&&r===w.top?"var(--green)":"var(--accent)"}"><div class="fill" style="width:${share.toFixed(1)}%"></div></div>`:""}
+      <details class="more-d"><summary>${res.length||r.proj?res.map(t=>`<span>${t}</span>`).join("")+(r.proj?`<span class="proj-tag">${esc(r.proj)}</span>`:""):"Details"}</summary><div class="stats">
+        <div class="stat"><b>${f2(cv)}</b><span>${cu}</span></div>
+        <div class="stat"><b>${d.perGpu!=null?f2(d.perGpu):f2(d.perNode)}</b><span>${unit(r)} per ${d.perGpu!=null?"GPU":"node"}</span></div>
+        <div class="stat"><b>${eff!=null?pct(eff):"-"}</b><span>${r.atoms?"efficiency":"add the atoms"}</span></div>
+      </div>
+      ${days!=null&&isFinite(cv)&&cv!=null?`<div class="tags"><span>Total cost for ${f2(+plan.ns)} ns: ${f2(cv*plan.ns)} ${cu.replace("/ns","")}</span></div>`:""}
+      <div class="tags">${[alone?r.sys:"",r.cluster,r.part,[r.soft,r.ver].filter(Boolean).join(" "),r.atoms?`${whole(r.atoms)} atoms`:""].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+      ${r.flags?`<div class="note" style="font-family:var(--mono);font-size:.8rem">${esc(r.flags)}</div>`:""}
+      ${r.path?`<div class="note" style="font-family:var(--mono);font-size:.8rem;overflow-wrap:anywhere">${esc(r.path)}</div>`:""}
+      ${r.notes?`<div class="note">${esc(r.notes)}</div>`:""}
+      ${r.dt||r.date?`<div class="tags">${r.dt?`<span>${r.dt} fs timestep</span>`:""}${r.date?`<span>${new Date(r.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span>`:""}</div>`:""}</details>
+      <div class="acts">
+        <button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button>
+        <button class="ibtn" data-act="dup" aria-label="Duplicate to try another setup"><i class="i i-dup"></i></button>
+        <button class="ibtn" data-act="edit" aria-label="Edit"><i class="i i-edit"></i></button>
+      </div></article>`;
+  }
+  /* speeds are in one order only within a cell; cells follow each other by partition, program and size */
+  const cellOrder=(a,b)=>{const x=S.ofCell.get(a), y=S.ofCell.get(b); return x===y||!x||!y?0:x.at.title.localeCompare(y.at.title)||x.from-y.from||x.key.localeCompare(y.key)};
+  const sp=r=>{const c=S.ofCell.get(r); return c?c.sp(r):r.perf||0}, inOrder=L=>[...L].sort(rank==="recent"?(a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.added-a.added:rank==="cost"?(a,b)=>cellOrder(a,b)||costOf(a)-costOf(b):(a,b)=>cellOrder(a,b)||sp(b)-sp(a));
+  const cards=(L,said)=>{const alone=said.system||namesOf(L).length===1&&(said.took||namesOf(D().runs).length===1); return inOrder(L).map(r=>cardOf(r,said,alone)).join("")};
+  function render(){
+    refreshLists();
+    const R=D().runs; S=Bench.study(R); S.step=Bench.common(R,"dt"); S.places=new Set(R.map(r=>Bench.place(r)[0])).size; S.softs=new Set(R.map(r=>Bench.soft(r)[0])).size; const hay=r=>[r.sys,r.atoms?r.atoms+" "+size(r.atoms)+" atoms":"",r.soft,r.ver,r.cluster,r.part,r.flags,r.path,r.proj,r.notes].join(" ").toLowerCase(), L=inOrder(R.filter(r=>!query||hay(r).includes(query)));
+    $("#total").textContent=R.length||""; $("#count").textContent=`${L.length} run${L.length===1?"":"s"}`;
+    $("#list").innerHTML=L.length?FOLD.html(L,r=>cardOf(r,{}),{all:R,query}):`<div class="empty">${R.length?"No runs match.":"Tap + to log your first benchmark: the speed is at the end of the log file. The benchmark script of the guide reads the logs on a cluster and sends them here."}</div>`;
+    $("#gby").innerHTML=R.length>1?FOLD.bar(`<button type="button" id="planGo" class="best"><i class="i i-target"></i>Best settings</button>`):"";
+  }
+
+  // ---------- what a group offers ----------
+  function setAll(L,change,msg){const now=Date.now(), was=L.map(r=>({...r})); L.forEach(r=>{Object.assign(r,change(r));r.updated=now}); store.persist(); render();
+    SuiteLink.undo(msg,()=>{was.forEach(w=>{const i=D().runs.findIndex(x=>x.id===w.id); if(i>=0) D().runs[i]=w}); store.persist(); render()})}
+  const askAtoms=(L,name)=>{const v=prompt(`Number of atoms of ${name}`,L.find(r=>r.atoms)?.atoms||""); if(v==null) return; const n=num(String(v).replace(/[ ,.](?=\d{3}\b)/g,"").replace(/k$/i,"000")); if(!n||n<1){toast("That is not a number of atoms");return} setAll(L,()=>({atoms:Math.round(n)}),`${Math.round(n).toLocaleString("en-GB")} atoms`)};
+  const pickProj=(L,title)=>{const ps=SuiteLink.projects(); SuiteLink.menu(title,[...ps.map(p=>({icon:"folder",label:p.name,run:()=>setAll(L,()=>({proj:p.name}),"In "+p.name)})),{icon:"plus",label:"New project",run:()=>{const n=(prompt("Name of the new project")||"").trim(); if(n) setAll(L,()=>({proj:n}),"In "+n)}},...(L.some(r=>r.proj)?[{icon:"x",label:"No project",run:()=>setAll(L,()=>({proj:""}),"Out of the project")}]:[])])};
+  const remove=(L,q)=>{if(!confirm(q)) return; const ids=new Set(L.map(r=>r.id)), was=D().runs.slice(); D().runs=D().runs.filter(r=>!ids.has(r.id)); store.persist(); render();
+    SuiteLink.undo("Deleted",()=>{D().runs=was; store.persist(); render()})};
+  SuiteLink.press("article.card",c=>{const r=D().runs.find(x=>x.id===c.dataset.id); return r?[
+    {icon:"ruler",label:r.atoms?"Change the number of atoms":"Add the number of atoms",sub:r.atoms?Number(r.atoms).toLocaleString("en-GB"):"",run:()=>askAtoms([r],r.sys)},
+    r.flags?{icon:"terminal",label:"Copy the flags",run:()=>copyText(r.flags)}:null,r.path?{icon:"copy",label:"Copy the path",run:()=>copyText(r.path)}:null,
+    {danger:true,icon:"trash",label:"Delete",run:()=>remove([r],"Delete this benchmark?")}]:null});
+  $("#gby").addEventListener("click",e=>{if(e.target.closest("#planGo")) openPlan()});
+
+  // ---------- best settings: how to run a system of so many atoms, on one partition with one program ----------
+  let choice="fastest", got=null;
+  const HOW={measured:p=>`Measured with ${whole(p[0])} atoms`,between:p=>`Between your runs with ${whole(p[0])} and ${whole(p[1])} atoms`,near:p=>`From your runs with ${whole(p[0])} atoms`,rough:p=>`Rough: the closest runs have ${p.map(whole).join(" and ")} atoms`};
+  const plan=()=>D().plan&&typeof D().plan==="object"?D().plan:D().plan={}, opt=(v,t,on)=>`<option value="${esc(v)}"${on?" selected":""}>${esc(t)}</option>`;
+  function openPlan(o){
+    const P=plan(); if(o){if(o.atoms) P.atoms=o.atoms; if("where" in o){const c=S.at.get(o.where); P.where=c?c.place[0]:""; P.soft=c?c.soft[0]:""}}
+    $("#pAtoms").value=P.atoms||""; $("#pNs").value=P.ns||""; choice="fastest"; paintPlan(); if(!$("#plan").open) $("#plan").showModal();
+  }
+  /* only what was benchmarked can be chosen */
+  function planCtx(){
+    const P=plan(), C=[...S.at.values()].filter(c=>c.items.some(Bench.usable)), W=Bench.by(C,c=>c.place).sort((a,b)=>a.title.localeCompare(b.title)), w=W.length===1?W[0]:W.find(x=>x.key===P.where), F=Bench.by(w?w.items:C,c=>c.soft).sort((a,b)=>a.title.localeCompare(b.title));
+    const [sk,ver]=String(P.soft||"").split("\t"), f=F.length===1?F[0]:F.find(x=>x.key===sk), L=C.filter(c=>(!w||c.place[0]===w.key)&&(!f||c.soft[0]===f.key)), R=L.flatMap(c=>c.items).filter(Bench.usable), V=f?Bench.versions(R):[], v=V.includes(ver)?ver:"", T=[...new Set(R.filter(r=>!v||r.ver===v).map(r=>r.dt).filter(Boolean))].sort((a,b)=>a-b), dt=T.includes(P.dt)?P.dt:Bench.common(R,"dt");
+    $("#pWhere").innerHTML=(W.length>1?opt("","All of them",!w):"")+W.map(x=>opt(x.key,x.title,x===w)).join("");
+    $("#pSoft").innerHTML=(F.length>1?opt("","Any",!f):"")+F.map(x=>{const vs=Bench.versions(x.items.flatMap(c=>c.items)); return opt(x.key,x.title+(vs.length===1?" "+vs[0]:""),x===f&&!v)+(vs.length>1?vs.map(y=>opt(x.key+"\t"+y,`${x.title} ${y}`,x===f&&v===y)).join(""):"")}).join("");
+    $("#pDtL").classList.toggle("hidden",T.length<2); $("#pDt").innerHTML=T.map(t=>opt(t,t+" fs",t===dt)).join("");
+    return {L,ver:v,dt,R};
+  }
+  const cost=(w,ns)=>w.cost==null?"":ns?`${f2(w.cost*ns)} ${w.unit}-h`:`${f2(w.cost)} ${w.unit}-h/ns`, days=(p,ns)=>ns/p<1?f2(ns/p*24)+" h":f2(ns/p)+" days", about=w=>(w.how==="measured"?"":"~")+f2(w.speed);
+  function paintPlan(){
+    const {L,ver,dt,R}=planCtx(), N=num($("#pAtoms").value), ns=num($("#pNs").value), out=$("#pOut"), say=t=>{got=null; out.innerHTML=`<p class="hint" style="color:var(--muted)">${t}</p>`}, no=D().runs.filter(r=>!r.atoms&&r.perf).length;
+    if(!R.length) return say(no?`Your benchmarks have no number of atoms yet. Hold a line of the list to add it.`:"There is no benchmark in ns/day yet.");
+    if(!(N>0)) return say(`Say how many atoms the system has. You have benchmarks with ${Bench.sizeText(Bench.atomsOf(R))} atoms${L.length===1?" here":""}.`);
+    const E=L.map(c=>({c,e:Bench.estimate(c,N,{ver,dt})})).filter(x=>x.e.fastest);
+    if(!E.length) return say(`No benchmark${L.length===1?" here":""} of a system between ${size(Math.round(N/3))} and ${size(N*3)} atoms; you have ${Bench.sizeText(Bench.atomsOf(R))}. A short run of this one would tell.`);
+    const T=new Set(R.map(r=>r.dt).filter(Boolean)).size>1?` at ${dt} fs`:"";
+    if(L.length>1){                                          /* a line for each place and program, each with its own best */
+      got=null; out.innerHTML=`<div class="opts"><div class="hd" style="grid-template-columns:1fr auto"><span>The fastest on each${T}. Tap one for the rest</span><span>ns/day</span></div>${E.sort((a,b)=>b.e.fastest.speed-a.e.fastest.speed).map(({c,e})=>`<button type="button" class="pl${e.fastest.rough?" rough":""}" data-ctx="${esc(c.key)}"><span>${esc(c.title)}<br><small>${esc([onIt(e.fastest),cost(e.fastest,ns)].filter(Boolean).join(" · "))}</small></span><span>${about(e.fastest)}</span></button>`).join("")}</div>`; return;
+    }
+    const {c,e}=E[0], names=[["fastest","Fastest"],["balance","Best balance"],["cheapest","Cheapest"]], K=[]; names.forEach(([k,t])=>{const o=K.find(x=>x.w===e[k]); if(o) o.t+=", "+t.toLowerCase(); else K.push({k,t,w:e[k]})});
+    const w=e.rows.find(x=>x.key===choice)||e[choice]||e.fastest, r=w.top, max=Math.max(...e.rows.map(x=>x.speed)), many=e.rows.length>1; got={c,w,r,ns,dt};
+    out.innerHTML=`${many?`<div class="segs">${K.map(x=>`<button type="button" data-pick="${x.k}" aria-pressed="${x.w===w}">${x.t}</button>`).join("")}</div>`:""}
+      <div class="ans"><div class="h"><b>${esc(w.title)}</b><b>${about(w)} ns/day</b></div>
+        <p>${esc([Bench.setup(r,true),r.nodes>1&&r.ranks?`${whole(r.ranks)} ranks in all`:""].filter(Boolean).join(", ")||"Ranks and threads not known")}</p>
+        ${r.flags?`<p class="mono">${esc(r.flags)}</p>`:""}
+        <small>${[ns?`${f2(ns)} ns in ${days(w.speed,ns)}`:"",cost(w,ns),many&&w.eff!=null?`${pct(w.eff)} efficiency`:""].filter(Boolean).join(" · ")}</small>
+        <small>${esc(HOW[w.how](w.from))}${esc(T)}${r.ver&&!ver?`, ${esc([r.soft,r.ver].join(" "))}`:""}. ${w.tried>1?`Best of ${w.tried} setups tried there.`:"The only setup tried there."}${w.other?` With ${whole(w.other.a)} atoms ${esc(Bench.setup(w.other.r))} was faster.`:""}</small>
+        <div class="go"><button type="button" data-do="script">Job script</button><button type="button" data-do="copy">Copy</button></div></div>
+      ${many?`<div class="opts"><div class="hd"><span>All that was tried, with the best setup of each</span><span>ns/day</span><span title="Efficiency">Eff.</span></div>${e.rows.map(x=>`<button type="button" class="${x.rough?"rough":""}" data-pick="${esc(x.key)}" aria-pressed="${x===w}"><span>${esc(x.title)} <small>${esc(Bench.setup(x.top))}</small></span><span>${about(x)}</span><span class="e">${x.eff!=null?pct(x.eff):""}</span><span class="b"><i style="width:${(x.speed/max*100).toFixed(1)}%"></i></span></button>`).join("")}</div>`:""}
+      <p class="hint" style="color:var(--muted);margin-top:12px">${many?`48 × 1 each is ranks × threads on each node. Efficiency is what a ns costs against the cheapest line; best balance is the fastest that keeps ${pct(Bench.KEEP)}. `:""}Speeds with ~ are worked out from systems of other sizes, so test the setup before a long run.</p>`;
+  }
+  /* what a scheduler and the program are told */
+  function setupOf({r,c,ns,w}){
+    const n=Math.max(1,r.nodes||1), ranks=r.ranks||(r.gpus||1), omp=r.omp||Math.max(1,Math.round((r.cores||ranks)/ranks)), soft=String(r.soft||"").toLowerCase();
+    return {sw:["gromacs","amber","cp2k","gaussian","orca"].find(x=>soft.includes(x))||"custom",part:String(r.part||""),cluster:String(r.cluster||""),nodes:n,ntasks:Math.max(1,Math.ceil(ranks/n)),cpus:omp,gpus:r.gpus?Math.max(1,Math.ceil(r.gpus/n)):0,flags:String(r.flags||""),hours:ns&&w.speed?ns/w.speed*24:null};
+  }
+  function copySetup(){const s=setupOf(got); copyText([s.part&&`#SBATCH --partition=${s.part}`,`#SBATCH --nodes=${s.nodes}`,`#SBATCH --ntasks-per-node=${s.ntasks}`,`#SBATCH --cpus-per-task=${s.cpus}`,s.gpus&&`#SBATCH --gres=gpu:${s.gpus}`,`export OMP_NUM_THREADS=${s.cpus}`,s.flags&&`# ${s.flags}`].filter(Boolean).join("\n")+"\n","Settings copied")}
+  function toScript(){let h=null; try{h=window.parent!==window&&window.parent.suiteSend?window.parent:null}catch(_){/* framed elsewhere */} if(!h){copySetup();return} const set=setupOf(got); $("#plan").close(); h.suiteSend("scripts",{type:"setup",set})}
+  $("#plan").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    if("pick" in b.dataset){choice=b.dataset.pick; paintPlan()}
+    else if(b.dataset.ctx){const c=S.at.get(b.dataset.ctx), P=plan(); P.where=c.place[0]; P.soft=c.soft[0]; choice="fastest"; store.persist(); paintPlan()}
+    else if(b.dataset.do==="copy") copySetup(); else if(b.dataset.do==="script") toScript();
+  });
+  for(const id of ["pAtoms","pNs","pWhere","pSoft","pDt"]) $("#"+id).addEventListener("input",()=>{Object.assign(plan(),{atoms:num($("#pAtoms").value),ns:num($("#pNs").value),where:$("#pWhere").value,soft:$("#pSoft").value,dt:num($("#pDt").value)}); if(id!=="pNs") choice="fastest"; store.persist(); paintPlan()});
+  $("#plan").addEventListener("close",render);
+  $("#planBtn").addEventListener("click",()=>openPlan());
+  /* up to 3.12 every system had its own length of a planned run */
+  if(plan().ns==null){const t=Object.values(D().targets).map(num).filter(x=>x>0); if(t.length) plan().ns=t[0]}
+
+  $("#list").addEventListener("click",e=>{
+    const b=e.target.closest("[data-act]"); if(!b) return;
+    const r=D().runs.find(x=>x.id===b.closest(".card").dataset.id); if(!r) return;
+    if(b.dataset.act==="link"){SuiteLink.connect({app:"bench",id:r.id,title:r.sys,sub:f2(r.perf)+" "+unit(r)+(r.cluster?", "+r.cluster:""),text:`${r.sys}${r.atoms?` (${Number(r.atoms).toLocaleString("en-GB")} atoms)`:""}: ${f2(r.perf)} ${unit(r)}${r.cluster?" on "+r.cluster:""}${r.soft?" with "+[r.soft,r.ver].filter(Boolean).join(" "):""}.`,kind:"result",proj:r.proj,setProj:p=>{r.proj=p;r.updated=Date.now();store.persist();render()},
+      extra:[{icon:"server",label:"Job script",color:"--t-sky",run:()=>SuiteLink.go("scripts")}]});return}
+    if(b.dataset.act==="edit") openEdit(r.id); else openEdit(null,r);
+  });
+
+  const dlg=$("#dlg");
+  const F=["sys","atoms","qm","unit","dt","soft","ver","cluster","part","nodes","cores","gpus","ranks","omp","perf","date","flags","path","notes"];
+  const el=k=>$("#f"+k[0].toUpperCase()+k.slice(1));
+  const NUMS=["atoms","qm","dt","nodes","cores","gpus","ranks","omp","perf"];
+  function openEdit(id,tpl){
+    editing=id||null; $("#hint").textContent="";
+    const r=id?D().runs.find(x=>x.id===id):tpl||null;
+    $("#dTitle").textContent=id?"Edit benchmark":tpl?"Try another setup":"New benchmark";
+    F.forEach(k=>el(k).value=r?.[k]??"");
+    if(!id){ el("perf").value=""; el("date").value=stamp(); if(tpl){el("notes").value="";el("path").value=""} }
+    $("#delBtn").style.display=id?"":"none"; dlg.showModal(); if(!r) el("sys").focus();
+  }
+  $("#fab").addEventListener("click",()=>openEdit());
+  $("#form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const d={}; F.forEach(k=>d[k]=NUMS.includes(k)?num(el(k).value):el(k).value.trim());
+    if(!d.sys){$("#hint").textContent="Name the system.";return}
+    if(!d.perf){$("#hint").textContent="Add the speed, in ns/day or steps/day.";return}
+    if(!d.cores&&!d.gpus&&!d.nodes){$("#hint").textContent="Add nodes, cores or GPUs so the cost can be worked out.";return}
+    d.updated=Date.now();
+    const r=editing?D().runs.find(x=>x.id===editing):null;
+    const x=r?Object.assign(r,d):{id:uid(),added:Date.now(),...d}; if(!r) D().runs.push(x);
+    if(d.sys&&d.atoms) D().runs.forEach(x=>{if(!x.atoms&&x.sys===d.sys&&(x.unit||"")===(d.unit||"")) x.atoms=d.atoms});       // the same system: said once is enough
+    store.persist(); render(); Groups.reveal(x.id); dlg.close(); toast(r?"Saved":"Benchmark added");
+  });
+  $("#delBtn").addEventListener("click",()=>{
+    if(!confirm("Delete this benchmark?")) return;
+    D().runs=D().runs.filter(x=>x.id!==editing); store.persist(); render(); dlg.close(); toast("Deleted");
+  });
+
+  $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+  $("#rank").addEventListener("change",e=>{rank=e.target.value;render()});
+
+  $("#csvBtn").addEventListener("click",()=>{
+    const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+    const cols=["system","atoms","qm_atoms","timestep_fs","software","version","cluster","partition","nodes","cores","gpus","mpi_ranks","omp_threads","ns_per_day","steps_per_day","core_h_per_ns","gpu_h_per_ns","date","flags","project","path","notes","run_id"];
+    const rows=[cols.join(",")].concat(D().runs.map(r=>{const d=derive(r);const st=r.unit==="steps"; return [r.sys,r.atoms,r.qm,r.dt,r.soft,r.ver,r.cluster,r.part,r.nodes,r.cores,r.gpus,r.ranks,r.omp,st?"":r.perf,st?r.perf:"",st?"":d.coreh?.toFixed(3),st?"":d.gpuh?.toFixed(3),r.date,r.flags,r.proj,r.path,r.notes,r.id].map(q).join(",")}));
+    saveFile(`benchmarks-${stamp()}.csv`,rows.join("\n"));
+  });
+  $("#exportBtn").addEventListener("click",()=>saveFile(`benchmarks-${stamp()}.json`,JSON.stringify({version:1,exported:new Date().toISOString(),runs:D().runs,targets:D().targets},null,2)));
+  $("#importBtn").addEventListener("click",()=>$("#importFile").click());
+  $("#importFile").addEventListener("change",async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.runs)) throw 0;
+      const ids=new Set(D().runs.map(r=>r.id)); let n=0;
+      for(const r of o.runs) if(r&&r.sys&&!ids.has(r.id)){D().runs.push({...r,id:r.id||uid(),updated:Date.now()});n++}
+      Object.assign(D().targets,o.targets||{});
+      store.persist(); render(); toast(`Imported ${n} run${n===1?"":"s"}`);
+    }catch(_){toast("Choose a .json backup exported from this log")}
+    e.target.value="";
+  });
+
+  /* tables from the HPC folder on GitHub (suite-github.js, in Main) */
+  function told(){
+    store.connect(); try{const g=JSON.parse(localStorage.getItem("suite.github")||"null"), l=JSON.parse(localStorage.getItem("benchlog.sync")||"null"), n=g&&g.full&&l&&l.repo===g.full?Object.keys(l.files||{}).length:0;
+      if(n) $("#sync").textContent+=` Follows ${n} file${n===1?"":"s"} in the HPC folder on GitHub.`}catch(_){}
+  }
+  window.addEventListener("storage",e=>{
+    if(e.key==="benchlog.v1"){try{const v=JSON.parse(e.newValue||"null"); if(v&&Array.isArray(v.runs)){v.runs=v.runs.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)); if(!v.targets||typeof v.targets!=="object")v.targets={}; store.data=v; if(!dlg.open) render()}}catch(_){}}
+    if(e.key==="benchlog.sync"||e.key==="suite.github") told()});
+  setupMenu(); render(); told();
+})();
+</script>
+<script>window.__BACKUP={id:"benchmark-log",key:"benchlog.v1"};</script>
+<script>
+(function(){
+  const C=window.__BACKUP, LK=C.id+".lastBackup", SK=C.id+".backupSnooze", WEEK=7*864e5;
+  const get=k=>{try{return +localStorage.getItem(k)||0}catch(_){return 0}};
+  const set=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(_){}};
+  function hasData(){
+    try{const v=JSON.parse(localStorage.getItem(C.key)||"null");if(!v)return false;
+      if(Array.isArray(v))return v.length>0;
+      return Object.values(v).some(x=>Array.isArray(x)&&x.length>0)}catch(_){return false}
+  }
+  const bar=document.createElement("div");
+  bar.className="bk hidden"; bar.setAttribute("role","status");
+  bar.innerHTML='<div class="bkt"><b></b><span>A copy goes to your Downloads folder.</span></div><button class="bkno" type="button">Later</button><button class="bkgo" type="button">Back up now</button>';
+  const wrap=document.querySelector(".wrap"), head=wrap&&wrap.querySelector(":scope > header");
+  if(head) head.insertAdjacentElement("afterend",bar); else if(wrap) wrap.prepend(bar);
+  function check(){
+    const now=Date.now(), last=get(LK), data=hasData();
+    // never backed up: start the 7-day clock from when data first appears
+    if(!last&&data&&!get(C.id+".firstData")) set(C.id+".firstData",now);
+    const ref=last||get(C.id+".firstData")||now;
+    const due=data&&now-ref>WEEK&&now>get(SK);
+    bar.classList.toggle("hidden",!due);
+    if(due){
+      const days=last?Math.floor((now-last)/864e5):0;
+      bar.querySelector("b").textContent=last?`Last backup ${days} days ago`:"Not backed up yet";
+    }
+  }
+  window.__markBackup=()=>{set(LK,Date.now());set(SK,0);check()};
+  bar.querySelector(".bkgo").addEventListener("click",()=>{const b=document.getElementById("exportBtn");if(b)b.click()});
+  bar.querySelector(".bkno").addEventListener("click",()=>{set(SK,Date.now()+864e5);check()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+  window.addEventListener("storage",check);
+  setInterval(check,36e5);
+  // first check after the app has loaded its data; recheck when data changes
+  setTimeout(check,300);
+  let t=null; document.addEventListener("click",()=>{clearTimeout(t);t=setTimeout(check,600)},true);
+})();
+</script>
+</body>
+</html>

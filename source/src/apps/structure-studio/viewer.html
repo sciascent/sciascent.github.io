@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<script src="suite-structures.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<title>Structure viewer</title>
+<script>/*__SHARED_3DMOL__*/</script>
+<style>
+/*@include molstage.css*/
+.hits{display:flex;flex-direction:column;gap:12px;margin-top:10px}.hg{display:flex;flex-direction:column;gap:6px}
+.hgh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.85rem}.hgh span{color:var(--muted);font-size:.8rem}
+.hit{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:14px;background:var(--g-clear)}
+.hit b{display:block;font-weight:500;overflow-wrap:anywhere}.hit small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.hid{float:right;margin-left:8px;font-family:var(--mono);font-size:.78rem;color:var(--accent)}
+.hmore{width:100%}.sugg{color:var(--accent);text-decoration:underline}
+svg.plot{width:100%;height:auto;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="3D structure"></div>
+
+<header class="mtop gl">
+  <button class="mname" id="nameBtn" type="button" aria-label="About this structure"><b id="fname">Structure viewer</b><span id="fmeta">Nothing open</span></button>
+  <button class="ib" id="handBtn" type="button" aria-label="Moving. Turn it again" aria-pressed="true" hidden><i class="i i-move"></i></button>
+  <button class="ib" id="centreBtn" type="button" aria-label="Put what is picked in the middle, or all of it" disabled><i class="i i-target"></i></button>
+  <button class="ib" id="undoBtn" type="button" aria-label="Undo" disabled><i class="i i-undo"></i></button>
+  <button class="ib" id="keepBtn" type="button" aria-label="Keep this structure and the way it is shown" disabled><i class="i i-bookmark"></i></button>
+  <button class="ib" id="moreBtn" type="button" aria-label="More" aria-haspopup="dialog" disabled><i class="i i-more"></i></button>
+</header>
+
+<div class="mwel" id="welcome"><div class="gl">
+  <h2>Open a structure</h2>
+  <p>PDB, GRO, CIF, XYZ, SDF, MOL2 or PQR. Files with several models play as frames.</p>
+  <div class="mrow"><button class="mb pri" type="button" id="welcomeOpen">Open a file</button><button class="mb" type="button" data-sheet="p-open">Find online or paste</button></div>
+  <div id="welList"></div>
+  <p style="margin:18px 0 0;font-size:.76rem">Drawn with <a href="https://3dmol.org" target="_blank" rel="noopener" style="color:inherit">3Dmol.js</a> (Rego and Koes, <i>Bioinformatics</i> 2015, 31, 1322). Please cite it with figures made here.</p>
+</div></div>
+
+<div class="mhint gl" id="measHint" hidden></div>
+<div class="mseq gl" id="seq" hidden></div>
+<div class="mfr gl" id="frames" hidden>
+  <button class="ib" id="playBtn" type="button" aria-label="Play"><i class="i i-play"></i></button>
+  <label class="sr" for="frameSl">Frame</label><input type="range" id="frameSl" min="0" max="0" value="0"><output id="frameOut">1/1</output>
+</div>
+<div class="mbar gl" id="bar" hidden></div>
+
+<section class="mp" id="p-open" aria-label="Open">
+  <header><h2 id="openT">Open</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="now" id="nowBox" hidden></div>
+  <div class="mrow"><button class="mb pri" id="pickBtn" type="button" style="flex:1">Choose a file</button></div>
+  <label class="msw sw" id="addRow" hidden><span>Put it beside the one that is open, laid over it</span><input type="checkbox" id="addTo" role="switch"></label>
+  <input type="file" id="fileIn" hidden>
+  <h3>Find online</h3>
+  <div class="mrow">
+    <label class="sr" for="idIn">Identifier</label>
+    <input class="mi" id="idIn" type="search" placeholder="1LYZ, P0DOX5, or words: lysozyme" autocapitalize="off" spellcheck="false">
+    <button class="mb pri" id="fetchBtn" type="button">Find</button>
+  </div>
+  <label class="sr" for="srcSel">Source</label>
+  <select class="mi" id="srcSel" style="margin-top:8px">
+    <option value="auto">Everywhere (an exact ID opens at once)</option>
+    <option value="pdb">PDB entries (RCSB)</option>
+    <option value="af">AlphaFold models (UniProt)</option>
+    <option value="pubchem">Small molecules (PubChem)</option>
+  </select>
+  <p id="fetchMsg"></p>
+  <div class="hits" id="hits" aria-live="polite"></div>
+  <div id="openList"></div>
+  <h3>Paste coordinates</h3>
+  <textarea class="mi" id="pasteTxt" spellcheck="false" autocapitalize="off" placeholder="ATOM      1  N   SER A   1 ..."></textarea>
+  <div class="mrow" style="margin-top:8px">
+    <label class="sr" for="pasteFmt">Format</label>
+    <select class="mi" id="pasteFmt" style="flex:0 0 110px"><option>pdb</option><option>gro</option><option>xyz</option><option>sdf</option><option>mol2</option><option>cif</option><option>pqr</option></select>
+    <button class="mb" id="pasteBtn" type="button" style="flex:1">Open it</button>
+  </div>
+</section>
+
+<section class="mp" id="p-look" aria-label="Look">
+  <header><h2>Look</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="mwrap" id="presets"></div>
+  <h3>Layers, drawn from top to bottom</h3>
+  <div class="mlist" id="layers"></div>
+  <div class="mrow" style="margin-top:8px"><input class="mi" id="layIn" placeholder="New layer: within 5 of ligand" autocapitalize="off" spellcheck="false" aria-label="Selection for a new layer"><button class="mb" id="layAdd" type="button">Add</button></div>
+  <p id="layMsg"></p>
+  <h3>Hydrogens</h3>
+  <div class="mwrap" id="hyds"><button class="mc" type="button" data-h="polar">Polar ones</button><button class="mc" type="button" data-h="all">All</button><button class="mc" type="button" data-h="none">None</button></div>
+  <label class="msw sw"><span>Cut away what is in front</span><input type="checkbox" id="cutSw" role="switch"></label>
+  <h3>Background</h3>
+  <div class="mwrap" id="backs"><button class="mc" type="button" data-b="">Of the theme</button><button class="mc" type="button" data-b="#000000">Black</button><button class="mc" type="button" data-b="#FFFFFF">White</button></div>
+</section>
+
+<section class="mp" id="p-select" aria-label="Select">
+  <header><h2>Select</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="mrow"><input class="mi" id="selIn" type="search" placeholder="HIS 237, A:200-210, within 5 of ligand" autocapitalize="off" spellcheck="false" aria-label="Selection"><button class="mb pri" id="selBtn" type="button">Pick</button></div>
+  <p id="selMsg"></p>
+  <div class="mrow" style="margin-top:9px"><button class="mb" id="selSave" type="button" style="flex:1" disabled>Save it as PDB</button></div>
+  <div class="mwrap" id="selSugg" style="margin-top:10px"></div>
+  <h3>A tap picks</h3>
+  <div class="mwrap" id="levels"><button class="mc" type="button" data-l="residue">Residue</button><button class="mc" type="button" data-l="atom">Atom</button><button class="mc" type="button" data-l="chain">Chain</button></div>
+  <h3>What you can write</h3>
+  <p style="margin-top:0">Numbers and ranges (165, 206-208), names (HIS, S160), a chain (chain A, A:237), or words: ligand, water, ion, protein, backbone, sidechain, polar, charged, aromatic, helix, metal, picked. Join them with <b>and</b>, <b>or</b>, <b>not</b> and brackets, the way VMD does: <i>resname PET and name C1 O1</i>, <i>same residue as (within 4 of ligand)</i>, <i>b &gt; 70</i>.</p>
+</section>
+
+<section class="mp" id="p-meas" aria-label="Measurements">
+  <header><h2>Measurements</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="mlist" id="measList"></div>
+  <div class="mwrap" style="margin-top:10px"><button class="mb pri" type="button" id="measGo">Measure</button><button class="mb" type="button" id="contBtn">Polar contacts</button><button class="mb" type="button" id="measCsv">Save as CSV</button></div>
+  <div id="measPlot"></div>
+</section>
+
+<section class="mp" id="p-info" aria-label="About this structure">
+  <header><h2>About it</h2><button class="ib" type="button" data-shut aria-label="Close"><i class="i i-x"></i></button></header>
+  <div class="kvs" id="infoBox"></div>
+  <div id="partsBox"></div>
+</section>
+
+<nav class="mtools gl" aria-label="Tools">
+  <button class="mt" type="button" data-sheet="p-open" aria-pressed="false"><i class="i i-open"></i>Open</button>
+  <button class="mt" type="button" data-sheet="p-look" aria-pressed="false" disabled><i class="i i-layers"></i>Look</button>
+  <button class="mt" type="button" data-sheet="p-select" aria-pressed="false" disabled><i class="i i-search"></i>Select</button>
+  <button class="mt" type="button" id="measBtn" aria-pressed="false" disabled><i class="i i-ruler"></i>Measure</button>
+  <button class="mt" type="button" id="seqBtn" aria-pressed="false" disabled><i class="i i-text"></i>Sequence</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include molkit.js*/
+/*@include ribbon.js*/
+/*@include molstage.js*/
+</script>
+<script>
+(function(){
+  "use strict";
+  if(!window.$3Dmol){$("#welcome").innerHTML='<div class="gl"><h2>The viewer did not start</h2><p>The 3D library could not run on this device.</p></div>';return}
+  const K=MolKit, SS=window.SuiteStructures, LINK=window.SuiteLink, host=(()=>{try{return window.parent!==window&&window.parent.suiteHas?window.parent:null}catch(_){return null}})();
+  let PREF={}; try{PREF=JSON.parse(localStorage.getItem("structviewer.prefs")||"{}")||{}}catch(_){} if(typeof PREF!=="object"||Array.isArray(PREF)) PREF={};
+  const savePref=()=>{try{localStorage.setItem("structviewer.prefs",JSON.stringify(PREF))}catch(_){}};
+  /* what is open, and what the screen shows of it. V is what undo brings back and what a kept structure remembers */
+  let F=null, V=null, M=null, picked=null, measuring=0, taps=[], undo=[], base="", open_=-1;
+  const st=MolStage($("#stage"),{tap,twice,hold,single:()=>!!measuring,say:toast,atoms:()=>measuring||level()==="atom",free(){let b=0; for(const e of $$(".mtools,.mbar:not([hidden]),.mseq:not([hidden]),.mfr:not([hidden]),.mp.open")) if(innerWidth<900||!e.matches(".mp")) b=Math.max(b,innerHeight-e.getBoundingClientRect().top); const o=innerWidth>=900&&$(".mp.open"); return {top:$(".mtop").getBoundingClientRect().bottom,bottom:b,right:o?innerWidth-o.getBoundingClientRect().left:0}}});
+  window.__stage=st;
+
+  /* ---------------------------------------------------------------- layers and presets */
+  const lid=()=>Math.random().toString(36).slice(2,8);
+  const L=(name,sel,style,color,more)=>({id:lid(),name,sel,style,color,on:true,size:1,...more});
+  const PRESETS={
+    overview:["Overview",()=>M.hasProt?[L("Protein","protein or nucleic","cartoon","ss"),L("Ligands","ligand","stick","element:#5FE08A"),L("Ions","ion","sphere","element",{size:.5}),L("Water","water","line","element",{on:false})]:[L("Molecule","not water and not ion","ball","element"),L("Ions","ion","sphere","element",{size:.5}),L("Water","water","line","element",{on:false})]],
+    pocket:["Binding site",()=>{const s=focus(); return [L("Protein","protein or nucleic","cartoon","one:#8A93A6",{size:.6,op:.55}),L("Around it",`(protein or nucleic) and same residue as (within 4.5 of (${s}))`,"stick","element:#B9C0CC",{size:.85}),L("Water near it",`water and within 4 of (${s})`,"ball","element",{size:.7}),L("Ions","ion","sphere","element",{size:.5}),L("Ligand",s,"ball","element:#F2D64B",{size:.95})]}],
+    chains:["By chain",()=>[L("Protein","protein or nucleic","cartoon","chain"),L("Ligands","ligand","stick","element:#F4F6FA"),L("Ions","ion","sphere","element",{size:.5})]],
+    surface:["Surface",()=>[L("Surface","protein or nucleic","surface","type",{op:.85}),L("Ligands","ligand","ball","element:#5FE08A"),L("Ions","ion","sphere","element",{size:.5})]],
+    conf:["B-factor or pLDDT",()=>[L("Protein","protein or nucleic","cartoon",/^AF-/.test(F.name)?"plddt":"b"),L("Ligands","ligand","stick","element:#F4F6FA")]],
+    all:["All atoms",()=>[L("Everything","not water","stick","element",{size:.8}),L("Water","water","line","element",{on:false})]]};
+  /* the binding site is around what is picked, or else around the largest ligand */
+  const focus=()=>{if(picked&&picked.some(Boolean)) return K.say(M,picked); const r=M.ligands[0]||M.residues.find(r=>r.kind==="ion"); return r?r.id.replace(/^(.*:)?.*$/,(_,c)=>(c||""))+r.resi:""};
+  /* a look, without the layers that have nothing to show here */
+  const lookOf=k=>PRESETS[k][1]().filter(l=>{const m=mask(l.sel); return !m||m.some(Boolean)});
+  const mask=t=>{try{return K.select(M,t,picked)}catch(e){if(e instanceof K.Bad) return null; throw e}};
+  const canPocket=()=>M.hasProt&&(M.ligands.length||picked&&picked.some(Boolean));
+
+  /* ---------------------------------------------------------------- drawing */
+  const atomName=i=>{const r=M.residues[M.resOf[i]]; return `${r.label}${r.chain?" "+r.chain:""} ${M.atoms[i].atom}`}, resName=r=>`${r.label}${r.chain?" "+r.chain:""}`;
+  const UNIT={2:" Å",3:"°",4:"°"}, WORD={2:"Distance",3:"Angle",4:"Dihedral"}, val=I=>{const v=K.measure(I.map(i=>M.atoms[i])); return I.length===2?v.toFixed(2)+" Å":v.toFixed(1)+"°"};
+  /* over: only what is picked, measured or labelled is different, so the layers need not be made again */
+  function draw(over){
+    if(!M) return; if(over&&V.layers.some(l=>/\bpicked\b/i.test(l.sel))) over=false; const layers=[], out=V.hidden&&V.hidden.length===M.n?V.hidden:null; st.hyd=V.hyd||"polar"; st.back=V.back||""; st.cut=V.cut!==false;
+    if(!over) for(const l of V.layers){if(!l.on) continue; const m=mask(l.sel); if(!m) continue; if(out) for(let i=0;i<M.n;i++) if(out[i]) m[i]=0; layers.push({mask:m,style:l.style,color:l.color,size:l.size,op:l.op})}
+    const labels=[], dashes=[], balls=[], mid=I=>{const c={x:0,y:0,z:0}; I.forEach(i=>{const a=M.atoms[i]; c.x+=a.x/I.length;c.y+=a.y/I.length;c.z+=a.z/I.length}); return c};
+    const seg=(a,b,c)=>dashes.push({a:M.atoms[a],b:M.atoms[b],color:c||"#F2D64B"});
+    const show=(I,c)=>{for(let k=0;k+1<I.length;k++) seg(I[k],I[k+1],c); labels.push({text:val(I),at:I.length===3?M.atoms[I[1]]:mid(I.length===4?I.slice(1,3):I),back:c||"#F2D64B",size:13})};
+    V.meas.forEach(I=>{if(I.every(i=>i<M.n)) show(I,I.length===2?"#F2D64B":I.length===3?"#9DB2FF":"#FF9ED0")});
+    taps.forEach(i=>balls.push({at:M.atoms[i],r:.42,color:"#F2D64B",op:.75})); if(taps.length>1) show(taps);
+    if(V.contacts){const a=mask(V.contacts); if(a){const b=new Uint8Array(M.n); for(let i=0;i<M.n;i++) b[i]=a[i]||(out&&out[i])?0:1; const C=K.contacts(M,a,b).slice(0,80); C.forEach(c=>{dashes.push({a:M.atoms[c.i],b:M.atoms[c.j],color:"#4FE8C0",r:.04}); labels.push({text:c.d.toFixed(1),at:mid([c.i,c.j]),plain:true,size:12,color:"#7CF2D3"})}); V._n=C.length}}
+    V.labels.forEach(id=>{const r=M.residues.find(r=>r.id===id); if(!r) return; const k=r.names.indexOf("CB")>=0?r.names.indexOf("CB"):r.names.indexOf("CA")>=0?r.names.indexOf("CA"):0; labels.push({text:r.one&&r.one!=="X"?r.resn.charAt(0)+r.resn.slice(1).toLowerCase()+r.resi:r.resn+(r.resi??""),at:M.atoms[r.atoms[k]],back:"#E6EAF2"})});
+    const X={labels,dashes,balls,halo:picked}; if(over) st.over(X); else st.draw(layers,X);
+  }
+  const snap=()=>JSON.stringify({...V,hidden:V.hidden?[...V.hidden].reduce((s,x,i)=>{if(x) s.push(i); return s},[]):null,_n:undefined});
+  const unsnap=s=>{const v=typeof s==="string"?JSON.parse(s):s, h=Array.isArray(v.hidden)?v.hidden:null; if(h){v.hidden=new Uint8Array(M.n); h.forEach(i=>{if(i<M.n) v.hidden[i]=1})} else v.hidden=null; return v};
+  /* every change goes through here, so that all of them can be taken back */
+  function change(fn,quiet){if(!M) return; undo.push(snap()); if(undo.length>60) undo.shift(); fn(); $("#undoBtn").disabled=false; if(!quiet) paint()}
+  function paint(){draw(); layerList(); bar(); measList(); partsList()}
+  const stepBack=()=>{const s=undo.pop(); if(!s) return; V=unsnap(s); $("#undoBtn").disabled=!undo.length; paint()};
+  $("#undoBtn").addEventListener("click",stepBack);
+
+  /* ---------------------------------------------------------------- opening */
+  function fresh(){return {layers:lookOf(M.hasProt&&PREF.preset==="chains"?"chains":"overview"),labels:[],meas:[],hidden:null,contacts:"",hyd:PREF.hyd||"polar",back:PREF.back||"",cut:PREF.cut!==false}}
+  function load(text,name,fmt,o){
+    o=o||{}; fmt=fmt||K.format(name,text); if(!fmt){toast("That format is not known. Give it a name that ends in .pdb or .gro, or paste it and choose the format");return false}
+    if(o.beside&&M) return beside(text,name,fmt);
+    try{stopPlay(); picked=null; M=st.load(text,name,fmt)}catch(e){M=null; $("#welcome").hidden=false; toast("That could not be read as "+fmt.toUpperCase()+". Check the format"); return false}
+    F={name,fmt,text,id:o.id||"",proj:o.proj||""}; undo=[]; taps=[]; measuring=0; open_=-1; V=fresh();
+    if(o.view&&Array.isArray(o.view.layers)) try{V=unsnap({...V,...o.view,labels:arr(o.view.labels),meas:arr(o.view.meas).filter(Array.isArray)})}catch(_){/* a view from another version */}
+    window.__structure={text,name,fmt,viewer:st.viewer}; $("#welcome").hidden=true; $$(".mt,#moreBtn,#keepBtn,#centreBtn").forEach(b=>b.disabled=false); $("#undoBtn").disabled=true; $("#addRow").hidden=false;
+    title(); setFrames(); seqBar(); Sheets.close(); paint(); hint(); if(o.view&&o.view.cam) st.view(o.view.cam); else st.look(null); base=snap(); keptMark(); if(!PREF.tip){PREF.tip=1;savePref();st.tip()}
+    if(!o.id) Recent.add(name,fmt,text); window.dispatchEvent(new Event("structure-loaded")); return true;
+  }
+  const arr=v=>Array.isArray(v)?v:[];
+  function leaveLast(){M=st.leave(st.models.length-1)||M; F.fit=""; (F.more||[]).pop(); V=fresh(); picked=null; undo=[]; $("#undoBtn").disabled=true; title(); seqBar(); paint(); st.look(null,300)}
+  /* closes what is open: back to the first page. Undo opens it again as it was, with what was laid over it */
+  function shut(){
+    if(!M) return; const was=F, v={...JSON.parse(snap()),cam:st.view()}, more=(F.more||[]).slice(), old=PREF.seq; stopPlay(); if(spinning) spin(); measuring=0; taps=[]; hint();
+    st.clear(); M=F=V=null; picked=null; undo=[]; base=""; open_=-1; window.__structure=null; Sheets.close(true); $$("[data-sheet]").forEach(b=>b.setAttribute("aria-pressed","false")); $("#bar").hidden=$("#frames").hidden=$("#seq").hidden=true; $("#seqBtn").setAttribute("aria-pressed","false"); $("#addRow").hidden=true; $("#addTo").checked=false;
+    $$("#moreBtn,#keepBtn,#centreBtn,#undoBtn,.mt:not([data-sheet=p-open])").forEach(b=>b.disabled=true); $("#keepBtn").setAttribute("aria-pressed","false"); $("#fname").textContent="Structure viewer"; $("#fmeta").textContent="Nothing open"; $("#selIn").value=""; $("#welcome").hidden=false; lists();
+    LINK.undo("Closed",()=>{load(was.text,was.name,was.fmt,{id:was.id,proj:was.proj,view:more.length?null:v}); more.forEach(x=>beside(x.text,x.name,x.fmt)); if(more.length){try{V=unsnap(v);paint();st.view(v.cam)}catch(_){/* it opens with its first look */}}});
+  }
+  function beside(text,name,fmt){
+    let k; try{M=st.join(text,name,fmt)}catch(e){toast("That could not be read as "+fmt.toUpperCase()); return false}
+    (F.more=F.more||[]).push({text,name,fmt}); k=st.models.length-1; const f=M.hasProt?K.superpose(M,k,0):null; if(f) st.move(k,f.apply); picked=null; V.hidden=null; undo=[]; $("#undoBtn").disabled=true;
+    V.layers=[L(short(st.models[0].name),"model 1 and (protein or nucleic)","cartoon","one:#4FD8EB"),...st.models.slice(1).map((m,i)=>L(short(m.name),`model ${i+2} and (protein or nucleic)`,"cartoon","one:"+["#FFA45B","#B79BFF","#5FE08A","#FF8AC2"][i%4])),L("Ligands","ligand","stick","element:#F4F6FA"),...(M.hasProt?[]:[L("Molecules","not water and not ligand","stick","model")])];
+    title(); setFrames(); seqBar(); Sheets.close(); paint(); st.look(null,300);
+    toast(f?`Laid over ${short(st.models[0].name)}: ${f.n} of ${f.all} Cα pairs, RMSD ${f.rmsd.toFixed(2)} Å`:"Beside it. It has no chain to lay it over with"); F.fit=f?`${f.n} Cα, RMSD ${f.rmsd.toFixed(2)} Å`:""; return true;
+  }
+  const short=n=>String(n).replace(/\.[^.]+$/,"").slice(0,30);
+  function title(){
+    const ch=M.chains.filter(c=>c.id&&(c.kinds.protein||c.kinds.nucleic)).length; $("#fname").textContent=st.models.map(m=>st.models.length>1?short(m.name):m.name).join(" + ");
+    $("#fmeta").textContent=[plural(M.n,"atom"),plural(M.residues.length,"residue"),ch>1?plural(ch,"chain"):"",st.frames>1?plural(st.frames,"frame"):""].filter(Boolean).join(", ");
+  }
+
+  /* ---------------------------------------------------------------- picking */
+  const level=()=>PREF.level||"residue", count=m=>m?m.reduce((a,b)=>a+b,0):0, resIn=m=>M.residues.filter(r=>r.atoms.some(i=>m[i]));
+  function pick(m,zoom){picked=m&&m.some(Boolean)?m:null; draw(true); bar(); seqMark(); if(zoom&&picked) st.look(K.whole(M,K.near(M,picked,5)),350)}
+  /* a second tap undoes what the first one picked, and puts that atom in the middle; beside the structure, all of it */
+  let before=null; function twice(i){if(!M) return; pick(before); if(i>=0) st.centre(i,280); else st.look(null,300)}
+  const centreIt=()=>{if(M){if(picked) act("centre"); else st.look(null,300)}};
+  function tap(i){
+    if(!M) return; before=picked; if(Sheets.any()&&innerWidth<900){Sheets.close(); return}
+    if(measuring){if(i>=0) measureTap(i); return}
+    if(i<0){if(picked) pick(null); return}
+    const m=picked?picked.slice():new Uint8Array(M.n), r=M.residues[M.resOf[i]], I=level()==="atom"?[i]:level()==="chain"?M.chains.find(c=>c.id===r.chain&&c.model===r.model).res.flatMap(k=>M.residues[k].atoms):r.atoms;
+    const on=I.every(k=>m[k]); I.forEach(k=>{m[k]=on?0:1}); pick(m);
+  }
+  const pickNameOf=m=>{const was=picked; picked=m; const s=pickName()[0]; picked=was; return s};
+  function pickName(){const R=resIn(picked), n=count(picked); if(!R.length) return ["",""]; const whole=R.every(r=>r.atoms.every(i=>picked[i])); if(R.length===1) return [resName(R[0])+(whole?"":", "+plural(n,"atom")),whole?`${plural(n,"atom")}${R[0].kind!=="protein"?", "+R[0].kind:""}`:R[0].atoms.filter(i=>picked[i]).map(i=>M.atoms[i].atom).join(" ")];
+    return [plural(R.length,"residue"),R.slice(0,12).map(r=>r.one&&r.one!=="X"?r.one+r.resi:r.label).join(", ")+(R.length>12?" ...":"")]}
+  /* the words for what is picked, so that a layer made of it can be kept: whole residues by number, single atoms by their index */
+  const pickText=()=>resIn(picked).every(r=>r.atoms.every(i=>picked[i]))?K.say(M,picked):"index "+[...picked].reduce((s,x,i)=>{if(x) s.push(i); return s},[]).join(" ");
+  const layerOf=()=>{const t=pickText(); return V.layers.slice().reverse().find(l=>l.sel===t)};
+  function bar(){
+    if(Sheets.is("p-select")) selSave(); const b=$("#bar"); b.hidden=!picked||!!measuring; if(b.hidden) return; const [n,s]=pickName(), R=resIn(picked), named=R.length<=40&&R.every(r=>V.labels.includes(r.id));
+    b.innerHTML=`<div class="h"><div><b>${esc(n)}</b><span>${esc(s)}</span></div><button class="ib" type="button" data-a="clear" aria-label="Pick nothing">${ico("x")}</button></div>
+      <div class="mchips">${[["show","layers","Show as"],["save","download","Save as PDB"],["around","target","Around it"],["contacts","link","Contacts",V.contacts===pickText()],["label","text","Label",named],["colour","sparkle","Colour"],["centre","eye","Go to"],["hide","minus","Hide"],["only","apps","Only this"],...(host&&host.suiteHas("qmmm")?[["qmmm","atom","QM/MM"]]:[])].map(([a,i,t,on])=>`<button type="button" data-a="${a}"${on!=null?` aria-pressed="${!!on}"`:""}>${ico(i)}${t}</button>`).join("")}</div>`;
+  }
+  $("#bar").addEventListener("click",e=>{const b=e.target.closest("[data-a]"); if(b) act(b.dataset.a)});
+  function showAs(style){change(()=>{const t=pickText(), l=layerOf(); if(l&&l.style===style){V.layers=V.layers.filter(x=>x!==l)} else if(l&&style!=="cartoon"){l.style=style;l.on=true} else V.layers.push(L(pickName()[0],t,style,style==="surface"?"type":"element:#F2D64B",style==="surface"?{op:.75}:{}))})}
+  function colourIt(c){change(()=>{let l=layerOf(); if(!l){const thin=V.layers.some(x=>{if(!x.on||["cartoon","trace","surface"].includes(x.style)) return false; const m=mask(x.sel); return m&&picked.some((p,i)=>p&&m[i])}); l=L(pickName()[0],pickText(),thin?"stick":"cartoon","element"); V.layers.push(l)} l.color=(["cartoon","trace","surface"].includes(l.style)?"one:":"element:")+c; l.on=true})}
+  const menu=(t,I)=>LINK.menu(t,I);
+  function act(a){
+    if(!picked&&a!=="clear") return; const R=resIn(picked);
+    if(a==="clear") pick(null);
+    else if(a==="show") menu("Show "+pickName()[0]+" as",[...STYLES.map(([k,n])=>({icon:(layerOf()||{}).style===k?"check":"",label:n,run:()=>showAs(k)})),...(layerOf()?[{icon:"trash",label:"Take its layer away",danger:true,run:()=>change(()=>{const l=layerOf(); V.layers=V.layers.filter(x=>x!==l)})}]:[])]);
+    else if(a==="around") aroundIt();
+    else if(a==="contacts") change(()=>{const t=pickText(); V.contacts=V.contacts===t?"":t}), V.contacts&&toast(V._n?plural(V._n,"polar contact")+" within 3.5 Å":"No polar contacts within 3.5 Å");
+    else if(a==="label") change(()=>{const ids=R.slice(0,40).map(r=>r.id), all=ids.every(i=>V.labels.includes(i)); V.labels=all?V.labels.filter(i=>!ids.includes(i)):[...new Set([...V.labels,...ids])]});
+    else if(a==="colour") swatches(colourIt);
+    else if(a==="centre") st.look(R.length>3?picked:K.whole(M,K.near(M,picked,4)),350);
+    else if(a==="hide") {const m=picked; change(()=>{const h=V.hidden||new Uint8Array(M.n); V.hidden=h.map((x,i)=>x||m[i]?1:0); picked=null}); hiddenHint()}
+    else if(a==="only") {const m=picked; change(()=>{V.hidden=new Uint8Array(M.n).map((x,i)=>m[i]?0:1); if(!V.layers.some(l=>{if(!l.on) return false; const q=mask(l.sel); return q&&m.some((p,i)=>p&&q[i]&&(l.style!=="cartoon"||R.length>3))})) V.layers.push(L(pickName()[0],pickText(),"stick","element"))}); st.look(m,350); hiddenHint()}
+    else if(a==="qmmm") toQMMM();
+    else if(a==="save") saveMenu();
+  }
+
+  /* ---------------------------------------------------------------- some of it, or all of it, as a PDB file */
+  const slug=s=>String(s).replace(/[^\w.+-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,40);
+  /* what a file of these atoms is called: 1HVR_HIS237A, 1HVR_chain_A, or by the words that chose them */
+  function nameFor(m,words){const R=resIn(m), whole=R.every(r=>r.atoms.every(i=>m[i])), c=M.chains.find(c=>c.id&&c.res.length===R.length&&c.res.every(k=>m[M.residues[k].atoms[0]])); return words?slug(words):R.length===1&&whole?slug(R[0].resn+(R[0].resi??"")+(R[0].chain||"")):c&&whole?"chain_"+slug(c.id):"selection"}
+  /* the file: these atoms where they are now, or in every frame as one model each */
+  function savePDB(m,name,all){
+    let text=""; if(all&&st.frames>1){const I=[]; for(let i=0;i<M.n;i++) if(!m||m[i]) I.push(i); let k=0; st.along(I).forEach(L=>{if(L&&L.every(Boolean)) text+=`MODEL     ${String(++k).padStart(4)}\n`+K.toPDB(L).replace(/END\n$/,"ENDMDL\n")}); text+="END\n"} else text=K.toPDB(M.atoms,m);
+    saveFile(slug(short(F.name))+(name?"_"+name:"")+(all?"_frames":"")+".pdb",text);
+  }
+  const atomsOf=m=>plural(count(m),"atom");
+  function saveMenu(m,words){
+    m=m||picked; const film=st.frames>1&&st.models.length<2, wet=M.residues.some(r=>r.kind==="water"), dry=wet?Uint8Array.from({length:M.n},(_,i)=>M.residues[M.resOf[i]].kind==="water"?0:1):null, near=m&&count(m)<M.n?K.whole(M,K.near(M,m,5)):null, n=m?nameFor(m,words):"", what=m?(words||pickNameOf(m)):"", L=[];
+    if(m){L.push({icon:"download",label:"Only "+(words?"that":"what is picked"),sub:`${clip(what)}, ${atomsOf(m)}`,run:()=>savePDB(m,n)}); if(near&&count(near)>count(m)) L.push({icon:"download",label:"With the residues within 5 Å",sub:atomsOf(near),run:()=>savePDB(near,n+"_5A")}); if(film) L.push({icon:"download",label:(words?"That":"What is picked")+", in every frame",sub:plural(st.frames,"model"),run:()=>savePDB(m,n,true)})}
+    if(!words){
+      if(V.hidden){const q=V.hidden.map(x=>x?0:1); L.push({icon:"eye",label:"Only what is not hidden",sub:atomsOf(q),run:()=>savePDB(q,"shown")})}
+      if(!m) L.push({icon:"search",label:"Only some of it",sub:"Pick it in the structure, or say it in words",run:()=>Sheets.open("p-select")});
+      if(dry&&dry.some(Boolean)) L.push({icon:"download",label:"All but the water",sub:atomsOf(dry),run:()=>savePDB(dry,"dry")});
+      L.push({icon:"download",label:"All of it",sub:plural(M.n,"atom"),run:()=>savePDB(null,"")}); if(film) L.push({icon:"download",label:"All of it, in every frame",sub:plural(st.frames,"model"),run:()=>savePDB(null,"",true)});
+    }
+    menu("Save as PDB",L);
+  }
+  const clip=s=>s.length>40?s.slice(0,38)+"...":s;
+  const hiddenHint=()=>{if(window.SuiteLink) LINK.undo("Hidden",stepBack)};
+  /* under the layers of single atoms, so that a ligand keeps its own colour */
+  const under=l=>{let k=V.layers.length; while(k&&!["cartoon","trace","surface"].includes(V.layers[k-1].style)) k--; V.layers.splice(k,0,l)};
+  function aroundIt(){menu("What is near "+pickName()[0],[...[4,5,6,8].map(d=>({icon:"target",label:`Within ${d} Å`,run:()=>{const t=pickText(); change(()=>{const n="Around "+pickName()[0]; V.layers=V.layers.filter(l=>l.name!==n); under(L(n,`same residue as (within ${d} of (${t})) and not (${t}) and not water`,"stick","element:#B9C0CC",{size:.8})); if(!V.layers.some(l=>l.sel===t)) V.layers.push(L(pickName()[0],t,"stick","element:#F2D64B"))}); st.look(K.near(M,picked,d),350)}})),
+    {icon:"plus",label:"Pick them too, within 5 Å",run:()=>{const m=K.whole(M,K.near(M,picked,5)); for(let i=0;i<M.n;i++) if(M.kind[i]===5&&!picked[i]) m[i]=0; pick(m)}}])}
+  function swatches(run){const d=LINK.menu("Colour",PAL.map(c=>({label:c,icon:"",run:()=>run(c)}))); $$("[data-i]",d).forEach((b,i)=>{b.innerHTML=`<span class="cdot" style="--c:${PAL[i]}"></span>`; b.setAttribute("aria-label","Colour "+(i+1)); b.style.cssText="width:auto!important;min-height:44px;padding:6px!important;border:0!important"}); d.querySelector(".lk-l").style.cssText="flex-direction:row;flex-wrap:wrap;gap:8px"}
+
+  /* ---------------------------------------------------------------- a finger held */
+  function hold(i,x,y,held){
+    if(!M) return; const cam=()=>st.look(null,300);
+    if(i<0) return LINK.pop(x,y,"",[picked?{icon:"x",label:"Pick nothing",run:()=>pick(null)}:null,{icon:"target",label:"See all of it",run:cam},V.hidden?{icon:"eye",label:"Bring back what is hidden",run:()=>change(()=>{V.hidden=null})}:null,undo.length?{icon:"undo",label:"Undo",run:stepBack}:null,{icon:"spin",label:spinning?"Stop turning":"Turn slowly",run:spin},{icon:"camera",label:"Save a picture",run:picture},{icon:"layers",label:"Look",run:()=>Sheets.open("p-look")}],null,held);
+    const r=M.residues[M.resOf[i]], ch=M.chains.find(c=>c.id===r.chain&&c.model===r.model), only=()=>{const m=new Uint8Array(M.n); r.atoms.forEach(k=>{m[k]=1}); return m}, on=r.atoms.every(k=>picked&&picked[k]), first=fn=>()=>{pick(only()); fn()};
+    LINK.pop(x,y,atomName(i),[
+      {icon:on?"minus":"plus",label:on?"Take out of the pick":picked?"Add to the pick":"Pick it",run:()=>{const m=picked?picked.slice():new Uint8Array(M.n); r.atoms.forEach(k=>{m[k]=on?0:1}); pick(m)}},
+      {icon:"target",label:"Centre here",sub:"It turns around this atom",run:()=>st.centre(i,280)},{icon:"layers",label:"Show as",run:first(()=>act("show"))},{icon:"search",label:"What is near it",run:first(aroundIt)},{icon:"link",label:"Its polar contacts",run:first(()=>{V.contacts=""; act("contacts")})},
+      {icon:"ruler",label:"Measure from here",sub:M.atoms[i].atom,run:()=>{startMeasure(2); measureTap(i)}},{icon:"text",label:V.labels.includes(r.id)?"Take the label away":"Label",run:first(()=>act("label"))},{icon:"sparkle",label:"Colour",run:first(()=>act("colour"))},
+      {icon:"download",label:on&&picked?"Save what is picked as PDB":"Save it as PDB",run:()=>saveMenu(on&&picked?null:only())},{icon:"minus",label:"Hide it",run:first(()=>act("hide"))},M.chains.length>1&&ch.id?{icon:"apps",label:`Only chain ${ch.id}`,run:()=>{const m=new Uint8Array(M.n); ch.res.forEach(k=>M.residues[k].atoms.forEach(q=>{m[q]=1})); change(()=>{V.hidden=m.map(z=>z?0:1)}); st.look(m,350); hiddenHint()}}:null,
+      host&&host.suiteHas("qmmm")?{icon:"atom",label:"QM/MM from here",run:first(toQMMM)}:null,{icon:"copy",label:"Copy what it is",run:()=>{const a=M.atoms[i]; LINK.copy(`${atomName(i)}, serial ${a.serial}, ${a.x.toFixed(3)} ${a.y.toFixed(3)} ${a.z.toFixed(3)}, B ${(+a.b||0).toFixed(2)}`)}}],null,held);
+  }
+
+  /* ---------------------------------------------------------------- layers, on their sheet */
+  const styleName=s=>(STYLES.find(x=>x[0]===s)||["",""])[1], colName=c=>{const [h]=String(c).split(":"); return (COLORS.find(x=>x[0]===h)||["",""])[1]}, dot=l=>{const [h,a]=l.color.split(":"); return a||({ss:"linear-gradient(135deg,var(--t-grad1),var(--t-grad3))",chain:"linear-gradient(135deg,#4FD8EB,#F2D64B)",spectrum:"linear-gradient(135deg,#4B6BFF,#4FE08A,#FF5D6E)",b:"linear-gradient(135deg,#4B6BFF,#FF5D6E)",plddt:"linear-gradient(135deg,#2F6BFF,#F7D94C)",type:"linear-gradient(135deg,#FF6F61,#6FA8FF)",model:"linear-gradient(135deg,#4FD8EB,#FFA45B)"})[h]||PAL[0]};
+  function layerList(){
+    if(!Sheets.is("p-look")) return; $("#presets").innerHTML=Object.entries(PRESETS).filter(([k])=>k==="pocket"?canPocket():M.hasProt||["overview","all"].includes(k)).map(([k,p])=>`<button class="mc" type="button" data-p="${k}">${p[0]}</button>`).join("");
+    $("#layers").innerHTML=V.layers.map((l,i)=>{const m=mask(l.sel), n=m?count(m):0; return `<div class="ml ${l.on?"":"off"}" data-i="${i}"><span class="cdot" style="background:${dot(l)}"></span><button type="button" class="tx" data-l="edit"><b>${esc(l.name)}</b><small>${m?`${styleName(l.style)}, ${plural(n,"atom")}`:"This selection is not understood"}</small></button><button class="ib" type="button" data-l="eye" aria-pressed="${l.on}" aria-label="${l.on?"Hide":"Show"} ${esc(l.name)}">${ico(l.on?"eye":"minus")}</button><button class="ib" type="button" data-l="more" aria-label="More for ${esc(l.name)}">${ico("more")}</button></div>${open_===i?editor(l):""}`}).join("")||'<div class="ml"><div><small>No layers. Add one below, or take one of the looks above.</small></div></div>';
+    $$("#hyds [data-h]").forEach(b=>b.setAttribute("aria-pressed",(V.hyd||"polar")===b.dataset.h)); $$("#backs [data-b]").forEach(b=>b.setAttribute("aria-pressed",(V.back||"")===b.dataset.b)); $("#cutSw").checked=V.cut!==false;
+  }
+  function editor(l){const [h,a]=l.color.split(":"), sw=h==="one"||h==="element";
+    return `<div class="med"><h3>As</h3><div class="mwrap">${STYLES.map(([k,n])=>`<button class="mc" type="button" data-s="${k}" aria-pressed="${l.style===k}">${n}</button>`).join("")}</div><h3>Coloured by</h3><div class="mwrap">${COLORS.filter(([k])=>k!=="model"||st.models.length>1).map(([k,n])=>`<button class="mc" type="button" data-c="${k}" aria-pressed="${h===k}">${n}</button>`).join("")}</div>
+      ${sw?`<h3>${h==="one"?"The colour":"Its carbons"}</h3><div class="sws">${PAL.map(c=>`<button class="cdot" type="button" style="--c:${c}" data-w="${c}" aria-pressed="${(a||"")===c}" aria-label="${c}"></button>`).join("")}</div>`:""}
+      ${["cartoon","trace","surface"].includes(l.style)?`<h3>See-through</h3><div class="mrange"><input type="range" min=".15" max="1" step=".05" value="${l.op??(l.style==="surface"?.8:1)}" data-r="op" aria-label="Opacity"><output>${Math.round((l.op??(l.style==="surface"?.8:1))*100)}%</output></div>`:""}
+      ${l.style==="surface"?"":`<h3>Size</h3><div class="mrange"><input type="range" min=".3" max="2.5" step=".1" value="${l.size||1}" data-r="size" aria-label="Size"><output>${(+l.size||1).toFixed(1)}</output></div>`}
+      <h3>What it shows</h3><div class="mrow"><input class="mi" data-q value="${esc(l.sel)}" autocapitalize="off" spellcheck="false" aria-label="Selection of this layer"></div></div>`}
+  const layerAt=e=>{let r=e.target.closest(".ml,.med"); while(r&&!r.dataset.i) r=r.previousElementSibling; return r?+r.dataset.i:-1};
+  $("#layers").addEventListener("click",e=>{
+    const i=layerAt(e), l=V&&V.layers[i]; if(!l) return; const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.l==="edit"){open_=open_===i?-1:i; layerList(); return}
+    if(b.dataset.l==="eye"){change(()=>{l.on=!l.on}); return}
+    if(b.dataset.l==="more"){layerMenu(l,i); return}
+    if(b.dataset.s) change(()=>{const was=["cartoon","trace","surface"].includes(l.style), is=["cartoon","trace","surface"].includes(b.dataset.s); l.style=b.dataset.s; if(was!==is) l.color=l.color.replace(/^(one|element)/,is?"one":"element")});
+    else if(b.dataset.c) change(()=>{const a=l.color.split(":")[1]; l.color=b.dataset.c+(["one","element"].includes(b.dataset.c)?":"+(a||(b.dataset.c==="one"?PAL[1]:PAL[0])):"")});
+    else if(b.dataset.w) change(()=>{l.color=l.color.split(":")[0]+":"+b.dataset.w});
+  });
+  $("#layers").addEventListener("input",e=>{const r=e.target.dataset.r; if(r) e.target.nextElementSibling.textContent=r==="op"?Math.round(e.target.value*100)+"%":(+e.target.value).toFixed(1)});
+  $("#layers").addEventListener("change",e=>{const i=layerAt(e), l=V&&V.layers[i]; if(!l) return; if(e.target.dataset.r) change(()=>{l[e.target.dataset.r]=+e.target.value}); else if("q" in e.target.dataset){const t=e.target.value.trim(); try{K.select(M,t,picked); change(()=>{l.sel=t})}catch(x){toast(x.message)}}});
+  function layerMenu(l,i){menu(l.name,[{icon:"edit",label:"Change how it looks",run:()=>{open_=i;layerList()}},{icon:"target",label:"Go to it",run:()=>{const m=mask(l.sel); if(m) st.look(m,350)}},{icon:"plus",label:"Pick its atoms",run:()=>{pick(mask(l.sel));Sheets.close()}},{icon:"download",label:"Save its atoms as PDB",run:()=>{const m=mask(l.sel); if(m&&m.some(Boolean)) saveMenu(m,l.name)}},{icon:"edit",label:"Rename",run:()=>{const n=(prompt("Name of the layer",l.name)||"").trim(); if(n) change(()=>{l.name=n})}},{icon:"dup",label:"Duplicate",run:()=>change(()=>{V.layers.splice(i+1,0,{...l,id:lid(),name:l.name+" (2)"})})},
+    i?{icon:"up",label:"Earlier",run:()=>change(()=>{V.layers.splice(i,1);V.layers.splice(i-1,0,l);open_=-1})}:null,i<V.layers.length-1?{icon:"down",label:"Later, over the others",run:()=>change(()=>{V.layers.splice(i,1);V.layers.splice(i+1,0,l);open_=-1})}:null,{icon:"trash",label:"Delete",danger:true,run:()=>change(()=>{V.layers.splice(i,1);open_=-1})}].filter(Boolean))}
+  LINK.press("#layers .ml[data-i]",el=>{const i=+el.dataset.i, l=V.layers[i]; return l?{title:l.name,items:[{icon:l.on?"minus":"eye",label:l.on?"Hide it":"Show it",run:()=>change(()=>{l.on=!l.on})},{icon:"edit",label:"Change how it looks",run:()=>{open_=i;layerList()}},{icon:"target",label:"Go to it",run:()=>{const m=mask(l.sel); if(m) st.look(m,350)}},{icon:"plus",label:"Pick its atoms",run:()=>{pick(mask(l.sel));Sheets.close()}},{icon:"dup",label:"Duplicate",run:()=>change(()=>{V.layers.splice(i+1,0,{...l,id:lid(),name:l.name+" (2)"})})},{danger:true,icon:"trash",label:"Delete",run:()=>change(()=>{V.layers.splice(i,1);open_=-1})}]}:null});
+  $("#presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]"); if(!b) return; const k=b.dataset.p, s=k==="pocket"?focus():""; change(()=>{V.layers=lookOf(k); open_=-1; V.contacts=k==="pocket"?s:""}); if(k==="pocket"){const m=mask(s); if(m) st.look(K.near(M,m,5),400)} if(["overview","chains"].includes(k)){PREF.preset=k;savePref()}});
+  const addLayer=t=>{try{const m=K.select(M,t,picked); if(!m.some(Boolean)){$("#layMsg").textContent="Nothing in this structure is that.";return} change(()=>{V.layers.push(L(t.length>34?t.slice(0,32)+"...":t,t,"stick","element:#F2D64B")); open_=V.layers.length-1}); $("#layIn").value=""; $("#layMsg").textContent=""}catch(e){$("#layMsg").textContent=e.message}};
+  $("#layAdd").addEventListener("click",()=>{const t=$("#layIn").value.trim(); if(t) addLayer(t); else if(picked) addLayer(pickText()); else $("#layMsg").textContent="Say what the layer shows, for example resid 160 206 237."});
+  $("#layIn").addEventListener("keydown",e=>{if(e.key==="Enter") $("#layAdd").click()});
+  $("#hyds").addEventListener("click",e=>{const b=e.target.closest("[data-h]"); if(b){change(()=>{V.hyd=b.dataset.h}); PREF.hyd=b.dataset.h; savePref()}});
+  $("#cutSw").addEventListener("change",e=>{const on=e.target.checked; change(()=>{V.cut=on}); PREF.cut=on; savePref()});
+  $("#backs").addEventListener("click",e=>{const b=e.target.closest("[data-b]"); if(b){change(()=>{V.back=b.dataset.b}); PREF.back=b.dataset.b; savePref(); st.viewer.setBackgroundColor(b.dataset.b||getComputedStyle(document.documentElement).getPropertyValue("--t-viewer").trim()||"#000000"); draw()}});
+  Sheets.on["p-look"]=layerList;
+
+  /* ---------------------------------------------------------------- select, in words */
+  function trySel(){const t=$("#selIn").value.trim(), m=$("#selMsg"); m.className=""; if(!t){m.textContent="";return null} try{const x=K.select(M,t,picked), n=count(x); m.textContent=n?`${plural(resIn(x).length,"residue")}, ${plural(n,"atom")}`:"Nothing in this structure is that."; return n?x:null}catch(e){m.className="bad"; m.textContent=e.message; return null}}
+  const selSave=()=>{const t=$("#selIn").value.trim(), x=trySel(), b=$("#selSave"); b.disabled=t?!x:!picked; b.textContent=!t&&picked?"Save what is picked as PDB":"Save it as PDB"; return x};
+  $("#selSave").addEventListener("click",()=>{const t=$("#selIn").value.trim(), x=trySel(); if(t?x:picked) saveMenu(t?x:null,t?t:"")});
+  $("#selIn").addEventListener("input",selSave); $("#selIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#selBtn").click()}});
+  $("#selBtn").addEventListener("click",()=>{const x=trySel(); if(!x) return; if(innerWidth<900) Sheets.close(); showPick(x)});
+  /* what was asked for has to be visible: thin sticks if no layer draws its atoms */
+  function showPick(x){picked=x; const n=resIn(x).length, seen=V.layers.some(l=>{if(!l.on||["cartoon","trace","surface"].includes(l.style)) return false; const q=mask(l.sel); return q&&x.some((p,i)=>p&&q[i])}); if(!seen&&n<=60) change(()=>V.layers.push(L(pickName()[0],pickText(),"stick","element:#F2D64B")),true); paint(); seqMark(); st.look(n<4?K.whole(M,K.near(M,x,5)):x,350)}
+  Sheets.on["p-select"]=()=>{
+    const lg=M.ligands.slice(0,8), s=[...lg.map(r=>[resName(r),(r.chain?r.chain+":":"")+r.resi]),...(M.ligands.length?[["Within 5 Å of the ligand","same residue as (within 5 of ligand)"]]:[]),...M.chains.filter(c=>c.id&&(c.kinds.protein||c.kinds.nucleic)).slice(0,8).map(c=>["Chain "+c.id,"chain "+c.id]),...(M.residues.some(r=>r.kind==="ion")?[["Ions","ion"]]:[]),...(M.residues.some(r=>r.kind==="water")?[["Water","water"]]:[])];
+    $("#selSugg").innerHTML=s.map(([n,t])=>`<button class="mc" type="button" data-q="${esc(t)}">${esc(n)}</button>`).join(""); $$("#levels [data-l]").forEach(b=>b.setAttribute("aria-pressed",level()===b.dataset.l)); selSave();
+  };
+  $("#selSugg").addEventListener("click",e=>{const b=e.target.closest("[data-q]"); if(!b) return; const w=/^water|^ion/.test(b.dataset.q); $("#selIn").value=b.dataset.q; const x=selSave(); if(!x) return; if(innerWidth<900) Sheets.close(); if(w){const l=V.layers.find(l=>l.sel===b.dataset.q); if(l&&!l.on) change(()=>{l.on=true},true); picked=x; paint()} else showPick(x)});
+  $("#levels").addEventListener("click",e=>{const b=e.target.closest("[data-l]"); if(!b) return; PREF.level=b.dataset.l; savePref(); Sheets.on["p-select"]()});
+
+  /* ---------------------------------------------------------------- measuring */
+  function hint(){const h=$("#measHint"); h.hidden=!measuring; $("#measBtn").setAttribute("aria-pressed",!!measuring); if(measuring) h.innerHTML=`<span class="seg3">${[2,3,4].map(n=>`<button type="button" data-n="${n}" aria-pressed="${measuring===n}">${WORD[n]}</button>`).join("")}</span><button type="button" class="go" data-done>Done</button>`}
+  function startMeasure(n){measuring=n; taps=[]; Sheets.close(); hint(); bar(); draw(true); if(!PREF.measTip){toast("Tap the atoms, one after the other"); PREF.measTip=1; savePref()}}
+  function measureTap(i){if(taps[taps.length-1]===i){taps.pop(); draw(true); return} taps.push(i); if(taps.length===measuring){const I=taps; taps=[]; change(()=>V.meas.push(I)); toast(`${WORD[I.length]}: ${val(I)}`)} else{draw(true); toast(atomName(i))}}
+  $("#measHint").addEventListener("click",e=>{const b=e.target.closest("[data-n]"); if(b){measuring=+b.dataset.n; if(taps.length>=measuring) taps=[]; hint(); draw(true)} else if(e.target.closest("[data-done]")){measuring=0; taps=[]; hint(); bar(); draw(true); if(V.meas.length) Sheets.open("p-meas")}});
+  $("#measBtn").addEventListener("click",()=>{if(measuring){measuring=0;taps=[];hint();bar();draw(true)} else if(V.meas.length&&!Sheets.is("p-meas")) Sheets.open("p-meas"); else startMeasure(2)});
+  $("#measGo").addEventListener("click",()=>startMeasure(2));
+  $("#contBtn").addEventListener("click",()=>{if(V.contacts){change(()=>{V.contacts=""}); return} const s=focus(); if(!s){toast("Pick something first");return} change(()=>{V.contacts=picked?pickText():s}); toast(V._n?plural(V._n,"polar contact")+" within 3.5 Å":"No polar contacts within 3.5 Å"); if(innerWidth<900) Sheets.close()});
+  function measList(){
+    if(!Sheets.is("p-meas")) return; $("#measList").innerHTML=V.meas.map((I,k)=>`<div class="ml" data-m="${k}"><button type="button" class="tx" data-go><b>${esc(val(I))}</b><small>${esc(I.map(atomName).join(" · "))}</small></button><button class="ib" type="button" data-del aria-label="Delete">${ico("x")}</button></div>`).join("")||'<div class="ml"><div><small>Nothing measured yet. Tap Measure, then the atoms.</small></div></div>';
+    $("#contBtn").setAttribute("aria-pressed",!!V.contacts); $("#contBtn").textContent=V.contacts?"Hide polar contacts":"Polar contacts"; $("#measCsv").hidden=!V.meas.length; plot();
+  }
+  Sheets.on["p-meas"]=measList;
+  $("#measList").addEventListener("click",e=>{const r=e.target.closest("[data-m]"); if(!r) return; const k=+r.dataset.m; if(e.target.closest("[data-del]")) change(()=>V.meas.splice(k,1)); else{const m=new Uint8Array(M.n); V.meas[k].forEach(i=>{m[i]=1}); st.look(K.near(M,m,4),350)}});
+  LINK.press("#measList [data-m]",r=>{const k=+r.dataset.m, I=V.meas[k]; return {title:val(I),items:[{icon:"target",label:"Go to it",run:()=>{const m=new Uint8Array(M.n); I.forEach(i=>{m[i]=1}); st.look(K.near(M,m,4),350)}},{icon:"copy",label:"Copy",run:()=>LINK.copy(`${I.map(atomName).join(" - ")}: ${val(I)}`)},{danger:true,icon:"trash",label:"Delete",run:()=>change(()=>V.meas.splice(k,1))}]}});
+  /* over the frames of a trajectory */
+  const series=I=>st.along(I).map(L=>L&&L.every(Boolean)?K.measure(L):null);
+  function plot(){
+    const box=$("#measPlot"); if(st.frames<2||!V.meas.length||st.models.length>1){box.innerHTML="";return} const S=V.meas.slice(0,4).filter((I,_,a)=>I.length===a[0].length).map(series), all=S.flat().filter(x=>x!=null); if(!all.length){box.innerHTML="";return}
+    let lo=Math.min(...all),hi=Math.max(...all); if(hi-lo<1e-6){lo-=.5;hi+=.5} const W=320,H=130,l=34,b=18,X=i=>l+(W-l-6)*i/(st.frames-1),Y=v=>8+(H-b-8)*(1-(v-lo)/(hi-lo)), col=["#F2D64B","#4FD8EB","#FF8AC2","#5FE08A"];
+    box.innerHTML=`<h3>Over the frames</h3><svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Measurements over the frames">${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${l}" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--g-hair)"/><text x="${l-5}" y="${Y(v)+3}" font-size="9" text-anchor="end" fill="var(--muted)">${v.toFixed(V.meas[0].length===2?1:0)}</text>`).join("")}${S.map((s,k)=>`<polyline fill="none" stroke="${col[k]}" stroke-width="1.6" points="${s.map((v,i)=>v==null?"":`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}"/>`).join("")}<line x1="${X(st.frame)}" x2="${X(st.frame)}" y1="8" y2="${H-b}" stroke="var(--accent)" stroke-dasharray="3 3"/><text x="${l}" y="${H-5}" font-size="9" fill="var(--muted)">1</text><text x="${W-6}" y="${H-5}" font-size="9" text-anchor="end" fill="var(--muted)">frame ${st.frames}</text></svg>`;
+  }
+  $("#measCsv").addEventListener("click",()=>{const q=s=>`"${String(s).replace(/"/g,'""')}"`; if(st.frames>1&&st.models.length<2){const S=V.meas.map(series); saveFile(short(F.name)+"_measurements.csv",[["frame",...V.meas.map(I=>q(I.map(atomName).join(" - ")))].join(","),...Array.from({length:st.frames},(_,f)=>[f+1,...S.map(s=>s[f]==null?"":s[f].toFixed(3))].join(","))].join("\n")+"\n")} else saveFile(short(F.name)+"_measurements.csv","kind,atoms,value,unit\n"+V.meas.map(I=>[WORD[I.length],q(I.map(atomName).join(" - ")),K.measure(I.map(i=>M.atoms[i])).toFixed(3),I.length===2?"A":"deg"].join(",")).join("\n")+"\n")});
+
+  /* ---------------------------------------------------------------- frames */
+  let playing=0;
+  function setFrames(){$("#frames").hidden=st.frames<2; $("#frameSl").max=st.frames-1; $("#frameSl").value=0; $("#frameOut").textContent="1/"+st.frames; place()}
+  async function goFrame(i){await st.goFrame(i); M=st.M; draw(); $("#frameSl").value=i; $("#frameOut").textContent=`${i+1}/${st.frames}`; if(Sheets.is("p-meas")) measList()}
+  function stopPlay(){clearTimeout(playing); playing=0; $("#playBtn").innerHTML=ico("play"); $("#playBtn").setAttribute("aria-label","Play")}
+  $("#frameSl").addEventListener("input",e=>{stopPlay(); goFrame(+e.target.value)});
+  $("#playBtn").addEventListener("click",()=>{if(playing){stopPlay();return} $("#playBtn").innerHTML=ico("pause"); $("#playBtn").setAttribute("aria-label","Pause"); const step=async()=>{await goFrame((+$("#frameSl").value+1)%st.frames); if(playing) playing=setTimeout(step,90)}; playing=setTimeout(step,10)});
+  /* the strips that float above the tools, one over the other */
+  function place(){let y=0; for(const id of ["bar","frames","seq"]){const e=$("#"+id); if(e.hidden) continue; e.style.bottom=`calc(var(--low) + ${y}px)`; y+=e.offsetHeight+8}}
+  new MutationObserver(place).observe($("#bar"),{attributes:true,attributeFilter:["hidden"],childList:true});
+
+  /* ---------------------------------------------------------------- sequence */
+  let chain=0;
+  function seqBar(){
+    const b=$("#seq"), C=M?M.chains.map((c,i)=>[c,i]).filter(([c])=>c.kinds.protein||c.kinds.nucleic):[]; $("#seqBtn").disabled=!C.length; const on=!!PREF.seq&&C.length>0; $("#seqBtn").setAttribute("aria-pressed",on); b.hidden=!on; if(!on){place();return}
+    if(!C.some(([,i])=>i===chain)) chain=C[0][1]; const R=M.chains[chain].res.map(i=>M.residues[i]).filter(r=>r.kind!=="water");
+    b.innerHTML=`${C.length>1?`<div class="cs">${C.map(([c,i])=>`<button type="button" data-c="${i}" aria-pressed="${i===chain}">${esc((st.models.length>1?c.model+1+":":"")+(c.id||"-"))}</button>`).join("")}</div>`:""}<div class="sq">${R.map((r,k)=>{const h=r.atoms.find(i=>M.atoms[i].atom==="CA"), s=h!=null?M.atoms[h].ss:""; return `<button type="button" data-r="${r.i}" class="${s==="h"?"h":s==="s"?"s":""}${r.one?"":" lg"}"${r.one&&(r.resi%10===0||k===0)?` data-n="${r.resi}"`:""} aria-label="${esc(r.label)}">${esc(r.one||r.resn)}</button>`}).join("")}</div>`; seqMark(true); place();
+  }
+  function seqMark(){if($("#seq").hidden) return; let first=null; $$("#seq [data-r]").forEach(b=>{const on=!!picked&&M.residues[+b.dataset.r].atoms.some(i=>picked[i]); b.setAttribute("aria-pressed",on); if(on&&!first) first=b}); if(first){const q=$("#seq .sq"), x=first.offsetLeft-q.offsetLeft; if(x<q.scrollLeft+10||x>q.scrollLeft+q.clientWidth-30) q.scrollLeft=x-q.clientWidth/2}}
+  $("#seqBtn").addEventListener("click",()=>{PREF.seq=!PREF.seq; savePref(); Sheets.close(); seqBar()});
+  $("#seq").addEventListener("click",e=>{const c=e.target.closest("[data-c]"), b=e.target.closest("[data-r]"); if(c){chain=+c.dataset.c; seqBar(); return} if(!b) return; const r=M.residues[+b.dataset.r], m=picked?picked.slice():new Uint8Array(M.n), on=r.atoms.every(i=>m[i]); r.atoms.forEach(i=>{m[i]=on?0:1}); if(on) pick(m); else{const one=new Uint8Array(M.n); r.atoms.forEach(i=>{one[i]=1}); picked=m; paint(); seqMark(); st.look(K.near(M,one,9),300)}});
+  LINK.press("#seq [data-r]",b=>{const r=M.residues[+b.dataset.r]; const m=new Uint8Array(M.n); r.atoms.forEach(i=>{m[i]=1}); return {title:resName(r),items:[{icon:"plus",label:"Pick from here to the pick",run:()=>{if(!picked){pick(m,true);return} const R=M.chains[chain].res, at=R.indexOf(r.i), on=R.map((i,k)=>M.residues[i].atoms.some(q=>picked[q])?k:-1).filter(k=>k>=0), to=on.length?on.reduce((a,x)=>Math.abs(x-at)<Math.abs(a-at)?x:a):at, x=picked.slice(); for(let k=Math.min(at,to);k<=Math.max(at,to);k++) M.residues[R[k]].atoms.forEach(q=>{x[q]=1}); pick(x)}},{icon:"layers",label:"Show as",run:()=>{pick(m);act("show")}},{icon:"target",label:"What is near it",run:()=>{pick(m);aroundIt()}},{icon:"text",label:"Label",run:()=>{pick(m);act("label")}},{icon:"eye",label:"Go to it",run:()=>st.look(K.near(M,m,5),350)}]}});
+
+  /* ---------------------------------------------------------------- about it: chains, ligands, numbers */
+  Sheets.on["p-info"]=()=>partsList();
+  function partsList(){
+    if(!Sheets.is("p-info")) return; const by=k=>M.residues.filter(r=>r.kind===k).length, ions={}; M.residues.filter(r=>r.kind==="ion").forEach(r=>{ions[r.resn]=(ions[r.resn]||0)+1}); let lo=Infinity,hi=-Infinity; M.atoms.forEach(a=>{const b=+a.b||0; if(b<lo) lo=b; if(b>hi) hi=b});
+    $("#infoBox").innerHTML=[["Files",st.models.map(m=>m.name).join(", ")],...(F.fit?[["Laid over",F.fit]]:[]),["Atoms",M.n.toLocaleString("en-GB")],["Protein residues",by("protein")],["Nucleotides",by("nucleic")],["Ligands",M.ligands.length],["Waters",by("water").toLocaleString("en-GB")],["Ions",Object.entries(ions).map(([k,v])=>`${k} ${v}`).join(", ")],["B-factor",hi>0?`${lo.toFixed(1)} to ${hi.toFixed(1)}`:0],["Frames",st.frames>1?st.frames:0]].filter(x=>x[1]).map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join("");
+    const hid=I=>!!V.hidden&&I.every(i=>V.hidden[i]);
+    $("#partsBox").innerHTML=(M.chains.length>1||M.chains[0]&&M.chains[0].id?`<h3>Chains</h3><div class="mlist">${M.chains.map((c,i)=>{const I=c.res.flatMap(k=>M.residues[k].atoms), off=hid(I); return `<div class="ml ${off?"off":""}" data-ch="${i}"><button class="tx" type="button" data-go><b>${esc(st.models.length>1?short(st.models[c.model].name)+", ":"")}${c.id?"Chain "+esc(c.id):"No chain name"}</b><small>${Object.entries(c.kinds).map(([k,n])=>k==="protein"||k==="nucleic"?plural(n,"residue"):plural(n,k)).join(", ")}</small></button><button class="ib" type="button" data-eye aria-label="${off?"Show":"Hide"}" aria-pressed="${!off}">${ico(off?"minus":"eye")}</button></div>`}).join("")}</div>`:"")
+      +(M.ligands.length?`<h3>Ligands and cofactors</h3><div class="mlist">${M.ligands.slice(0,30).map(r=>`<div class="ml" data-res="${r.i}"><button class="tx" type="button" data-go><b>${esc(resName(r))}</b><small>${plural(r.atoms.length,"atom")}</small></button><button class="mc" type="button" data-site>Binding site</button></div>`).join("")}</div>`:"")+(st.models.length>1?`<div class="mrow" style="margin-top:10px"><button class="mb" type="button" id="leaveBtn">Close the last one added</button></div>`:"");
+  }
+  $("#partsBox").addEventListener("click",e=>{
+    const c=e.target.closest("[data-ch]"), r=e.target.closest("[data-res]"), M1=I=>{const m=new Uint8Array(M.n); I.forEach(i=>{m[i]=1}); return m};
+    if(e.target.closest("#leaveBtn")){leaveLast(); return}
+    if(c){const I=M.chains[+c.dataset.ch].res.flatMap(k=>M.residues[k].atoms); if(e.target.closest("[data-eye]")) change(()=>{const h=V.hidden||new Uint8Array(M.n), off=I.every(i=>h[i]); V.hidden=h.slice(); I.forEach(i=>{V.hidden[i]=off?0:1})}); else{Sheets.close(); st.look(M1(I),350)}}
+    if(r){const m=M1(M.residues[+r.dataset.res].atoms); Sheets.close(); if(e.target.closest("[data-site]")){picked=m; const s=focus(); change(()=>{V.layers=lookOf("pocket"); V.contacts=s}); st.look(K.near(M,m,5),400)} else pick(m,true)}
+  });
+  $("#nameBtn").addEventListener("click",()=>{if(!M) Sheets.open("p-open"); else if(Sheets.is("p-info")) Sheets.close(); else Sheets.open("p-info")});
+
+  /* ---------------------------------------------------------------- keeping */
+  const view=()=>({...JSON.parse(snap()),cam:st.view(),hidden:V.hidden&&M.n<60000?JSON.parse(snap()).hidden:null});
+  function keptMark(){const on=!!F.id&&SS.lib().items.some(x=>x.id===F.id); $("#keepBtn").setAttribute("aria-pressed",on); $("#keepBtn").setAttribute("aria-label",on?"Kept. Tap to update how it is shown":"Keep this structure and the way it is shown")}
+  $("#keepBtn").addEventListener("click",async()=>{
+    if(!F) return; const old=F.id&&SS.lib().items.find(x=>x.id===F.id); let name=old?old.name:F.name;
+    if(!old){name=(prompt("Keep it as",F.name)||"").trim(); if(!name) return}
+    try{const many=st.models.length>1, text=many?K.toPDB(M.atoms):F.text, fmt=many?"pdb":F.fmt;
+      F.id=await SS.keep({name,fmt,text,atoms:M.n,residues:M.residues.length,chains:M.chains.filter(c=>c.id).length,ligs:[...new Set(M.ligands.map(r=>r.resn))].slice(0,8),proj:old?old.proj:LINK.focus(),view:many?null:view()}); if(many) toast("Kept, as one PDB file with all of them");
+      else toast(old?"The way it is shown is kept":"Kept"); keptMark(); lists()}
+    catch(e){toast(e&&e.message||"That could not be kept")}
+  });
+  const itemMenu=x=>{const put=(o,m)=>{SS.change(d=>{const i=d.items.find(z=>z.id===x.id); if(i) Object.assign(i,o,{updated:Date.now()})}); lists(); if(m) toast(m)}; return [
+    {icon:"right",label:"Open",run:()=>openKept(x.id)},M?{icon:"layers",label:"Lay it over the one that is open",run:async()=>{const t=await SS.text(x.id); if(t) load(t,x.name,x.fmt,{beside:true})}}:null,host&&host.suiteHas("qmmm")?{icon:"atom",label:"Open in QM/MM",run:async()=>{const t=await SS.text(x.id); if(t) host.suiteSend("qmmm",{type:"structure",name:x.name,fmt:x.fmt,text:t,sid:x.id,proj:x.proj})}}:null,
+    {icon:"link",label:"Connect",sub:x.proj||"Project, log, idea, deadline",run:()=>LINK.connect({app:"viewer",id:x.id,title:x.name,sub:`${plural(x.atoms||0,"atom")}`,text:x.name+": ",proj:x.proj,setProj:p=>put({proj:p})})},
+    {icon:"edit",label:"Rename",run:()=>{const n=(prompt("Name",x.name)||"").trim(); if(n) put({name:n})}},{icon:"text",label:"Notes",sub:(x.notes||"").slice(0,60),run:()=>{const n=prompt("Notes about "+x.name,x.notes||""); if(n!=null) put({notes:n.trim()},"Saved")}},
+    {icon:"download",label:"Save the file",run:async()=>{const t=await SS.text(x.id); if(t) saveFile(/\.\w+$/.test(x.name)?x.name:x.name+"."+x.fmt,t)}},
+    {danger:true,icon:"trash",label:"Delete",run:()=>{const u=SS.lib().preps.filter(p=>p.sid===x.id).length; if(!confirm(`Delete “${x.name}”?${u?` ${plural(u,"QM/MM preparation")} made on it stay, with their coordinates.`:""}`)) return; let old; SS.change(d=>{old=d.items.find(z=>z.id===x.id); d.items=d.items.filter(z=>z.id!==x.id)}); if(F&&F.id===x.id) keptMark(); lists(); LINK.undo("Deleted",()=>{SS.change(d=>{if(old&&!d.items.some(z=>z.id===old.id)) d.items.push(old)}); lists(); if(F) keptMark()})}}]};
+  async function openKept(id){const x=SS.lib().items.find(z=>z.id===id); if(!x) return; toast("Opening..."); const t=await SS.text(id); if(!t){toast("Its coordinates are not on this device, and no backup here has them");return} setTimeout(()=>load(t,x.name,x.fmt,{id,view:x.view,proj:x.proj}),20)}
+  let RECENT=[];
+  const FKEPT=Groups.fold("structlib.view",{noun:"structures",render:()=>lists(),name:x=>x.name,body:(L,row)=>`<div class="mlist">${L.map(row).join("")}</div>`,ways:{proj:["project","",Groups.on(x=>x.proj,"No project")],names:["similar names","",(L,level)=>Groups.similar(L,x=>[x.name,""],level),"seen",true]}});
+  async function lists(){
+    const K1=SS.lib().items.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)); RECENT=await Recent.all();
+    const kept=FKEPT.html(K1,x=>`<div class="ml" data-kept="${esc(x.id)}"><button class="tx" type="button" data-go><b>${esc(x.name)}</b><small>${esc([x.proj,plural(x.atoms||0,"atom"),(x.ligs||[]).join(" ")].filter(Boolean).join(" · "))}</small></button><button class="ib" type="button" data-more aria-label="More for ${esc(x.name)}">${ico("more")}</button></div>`),
+      rec=RECENT.map((x,i)=>`<div class="ml" data-rec="${i}"><button class="tx" type="button" data-go><b>${esc(x.name)}</b><small>${sizeOf(x.size)} · ${agoOf(x.at)}</small></button></div>`).join("");
+    const html=(kept?`<h3>Kept</h3>${kept}`:"")+(rec?`<h3>Recent</h3><div class="mlist">${rec}</div>`:""); $("#openList").innerHTML=html; if(!M) $("#welList").innerHTML=html; const now=$("#nowBox"); now.hidden=!M; if(M) now.innerHTML=`<div><b>${esc($("#fname").textContent)}</b><small>Open now</small></div><button class="mb" type="button" id="shutBtn">Close it</button>`;
+  }
+  $("#nowBox").addEventListener("click",e=>{if(e.target.closest("#shutBtn")) shut()});
+  for(const id of ["openList","welList"]) $("#"+id).addEventListener("click",e=>{const k=e.target.closest("[data-kept]"), r=e.target.closest("[data-rec]"), over=M&&$("#addTo").checked;
+    if(k){const x=SS.lib().items.find(z=>z.id===k.dataset.kept); if(!x) return; if(e.target.closest("[data-more]")) LINK.menu(x.name,itemMenu(x).filter(Boolean)); else if(over) SS.text(x.id).then(t=>t&&load(t,x.name,x.fmt,{beside:true})); else openKept(x.id)}
+    else if(r){const x=RECENT[+r.dataset.rec]; toast("Opening..."); setTimeout(()=>load(x.text,x.name,x.fmt,{beside:over}),20)}});
+  LINK.press("[data-kept]",el=>{const x=SS.lib().items.find(z=>z.id===el.dataset.kept); return x?{title:x.name,items:itemMenu(x)}:null});
+  LINK.press("[data-rec]",el=>{const x=RECENT[+el.dataset.rec]; return x?{title:x.name,items:[{icon:"right",label:"Open",run:()=>load(x.text,x.name,x.fmt)},M?{icon:"layers",label:"Lay it over the one that is open",run:()=>load(x.text,x.name,x.fmt,{beside:true})}:null,{icon:"download",label:"Save the file",run:()=>saveFile(x.name,x.text)},{danger:true,icon:"trash",label:"Forget it",run:async()=>{await Recent.drop(x.name);lists()}}]}:null});
+  Sheets.on["p-open"]=()=>{$("#openT").textContent="Open"; lists()};
+
+  /* ---------------------------------------------------------------- the rest of what can be done with it */
+  let spinning=false; const spin=()=>{spinning=!spinning; st.viewer.spin(spinning?"y":false,.6)};
+  async function picture(){menu("Save a picture",[["Ready to print","17 cm wide at 600 dpi",4016,false],["Without a background","The same, for a slide or a poster",4016,true],["As on the screen","",Math.round(innerWidth*(devicePixelRatio||1)),false]].map(([l,s,w,c])=>({icon:"camera",label:l,sub:s,run:async()=>{toast("Drawing it..."); await new Promise(r=>setTimeout(r,40)); try{saveFile(short(F.name).replace(/[^\w.-]+/g,"_")+".png",await st.picture(w,c))}catch(e){toast("That picture is too large for this device")}}})))}
+  function toQMMM(){
+    if(!host||!host.suiteHas("qmmm")) return; const plain=st.models.length<2&&/^(pdb|pqr)$/.test(F.fmt)&&st.frames<2, text=plain?F.text:K.toPDB(M.atoms); if(!/^(ATOM|HETATM)/m.test(text)){toast("This cannot be written as PDB for the QM/MM builder");return}
+    /* the region starts with what is picked: residues by their place in the file */
+    const pre=picked?resIn(picked).map(r=>({chain:r.chain,resi:r.resi,icode:r.icode,resn:r.resn,names:r.atoms.every(i=>picked[i])?null:r.atoms.filter(i=>picked[i]).map(i=>M.atoms[i].atom)})):null;
+    host.suiteSend("qmmm",{type:"structure",name:short(F.name),fmt:"pdb",text,pick:pre,cam:st.view(),proj:F.proj,sid:plain?F.id:""});
+  }
+  $("#moreBtn").addEventListener("click",()=>menu(F.name,[
+    {icon:"target",label:"See all of it",run:()=>st.look(null,300)},...st.handItems(),V.hidden?{icon:"eye",label:"Bring back what is hidden",run:()=>change(()=>{V.hidden=null})}:null,{icon:"spin",label:spinning?"Stop turning":"Turn slowly",run:spin},{icon:"camera",label:"Save a picture",sub:"600 dpi, for a paper",run:picture},
+    host&&host.suiteHas("qmmm")?{icon:"atom",label:"Prepare QM/MM",sub:picked?"Starts with what is picked":"",run:toQMMM}:null,{icon:"layers",label:"Lay another structure over it",run:()=>{Sheets.open("p-open");$("#addTo").checked=true}},{icon:"download",label:"Save as PDB",sub:picked?"What is picked, or all of it":"All of it, or only some",run:()=>saveMenu()},
+    {icon:"info",label:"About it",sub:"Chains, ligands, numbers",run:()=>Sheets.open("p-info")},st.models.length>1?{icon:"minus",label:"Close only "+st.models[st.models.length-1].name,run:leaveLast}:null,{icon:"refresh",label:"Start over",sub:"The first look again",run:()=>{change(()=>{V=fresh();picked=null}); st.look(null,300)}},{icon:"x",label:st.models.length>1?`Close all ${st.models.length}`:"Close it",sub:"Back to the first page",run:shut}].filter(Boolean)));
+  $("#centreBtn").addEventListener("click",centreIt);
+  $("#welcomeOpen").addEventListener("click",()=>$("#fileIn").click()); $("#pickBtn").addEventListener("click",()=>$("#fileIn").click());
+  $("#fileIn").addEventListener("change",async e=>{const f=e.target.files[0]; e.target.value=""; if(!f) return; if(f.size>80*1024*1024){toast("That file is over 80 MB. Take out the water or keep fewer frames first");return} toast("Reading..."); const t=await f.text(); setTimeout(()=>load(t,f.name,null,{beside:M&&$("#addTo").checked}),20)});
+  $("#pasteBtn").addEventListener("click",()=>{const t=$("#pasteTxt").value; if(!t.trim()){toast("Paste the coordinates first");return} const f=$("#pasteFmt").value; load(t,"Pasted."+f,f,{beside:M&&$("#addTo").checked})});
+  document.addEventListener("dragover",e=>e.preventDefault()); document.addEventListener("drop",async e=>{e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) load(await f.text(),f.name,null,{beside:M&&e.shiftKey})});
+  document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select")||!M) return; if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();stepBack()} else if(document.querySelector("dialog[open]")) return; else if(st.key(e)) return; else if(/^c$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey) centreIt(); else if(e.key==="Escape"&&!Sheets.any()&&!document.querySelector("dialog[open]")) pick(null)});
+
+  // ---------- fetch by ID (RCSB, AlphaFold, PubChem) ----------
+  const over=()=>!!M&&$("#addTo").checked;
+  const UNIPROT=/^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
+  const PDBID=/^[0-9][A-Za-z0-9]{3}$/;
+  async function grab(url){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),30000);
+    try{
+      const r=await fetch(url,{signal:c.signal});
+      if(!r.ok) throw {code:r.status};
+      return await r.text();
+    }catch(e){
+      if(e&&e.name==="AbortError") throw {code:"timeout"};
+      throw e&&e.code?e:{code:"offline"};
+    }finally{clearTimeout(t)}
+  }
+  function fetchErr(e,what){
+    if(!e||e.code==="offline") return "No connection, or the service refused the request.";
+    if(e.code==="timeout") return "The service did not answer in time.";
+    if(e.code===404) return what+" not found. Check the ID.";
+    return "Request failed ("+e.code+").";
+  }
+  /* open one entry by its exact identifier */
+  async function openEntry(src,raw){
+    const btn=$("#fetchBtn"); btn.disabled=true;
+    const msg=$("#fetchMsg"); msg.style.color="var(--muted)"; msg.textContent="Fetching "+raw+"...";
+    try{
+      if(src==="pdb"){
+        const id=raw.toUpperCase();
+        let text,fmt="pdb";
+        try{text=await grab(`https://files.rcsb.org/download/${id}.pdb`)}
+        catch(e){ if(e.code!==404) throw e; text=await grab(`https://files.rcsb.org/download/${id}.cif`); fmt="cif" }
+        msg.textContent=`Loaded ${id} from RCSB.`;
+        load(text,`${id}.${fmt}`,fmt,{beside:over()});
+      }else if(src==="af"){
+        const acc=raw.toUpperCase();
+        const meta=await (async()=>{const t=await grab(`https://alphafold.ebi.ac.uk/api/prediction/${encodeURIComponent(acc)}`);return JSON.parse(t)})();
+        const entry=Array.isArray(meta)?meta[0]:meta;
+        if(!entry||!entry.pdbUrl) throw {code:404};
+        const text=await grab(entry.pdbUrl);
+        msg.textContent=`AlphaFold model of ${acc} loaded, coloured by its confidence.`;
+        const two=over(); if(load(text,`AF-${acc}.pdb`,"pdb",{beside:two})&&!two){V.layers=lookOf("conf"); paint(); base=snap()}
+      }else{
+        const q=raw;
+        const base="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/"+(/^\d+$/.test(q)?"cid/"+q:"name/"+encodeURIComponent(q));
+        let text, flat=false;
+        try{text=await grab(base+"/SDF?record_type=3d")}
+        catch(e){ if(e.code!==404) throw e; text=await grab(base+"/SDF?record_type=2d"); flat=true }
+        msg.textContent=flat?"Only a flat 2D structure exists for this one.":"Loaded from PubChem.";
+        load(text,`${(/^\d+$/.test(q)?"CID"+q:q).replace(/[^\w.-]/g,"_")}.sdf`,"sdf",{beside:over()});
+      }
+      return true;
+    }catch(e){
+      msg.style.color="var(--red)";
+      msg.textContent=fetchErr(e,src==="pdb"?"PDB entry":src==="af"?"AlphaFold model":"Compound");
+      return e;
+    }finally{btn.disabled=false}
+  }
+
+  /* ---------- search: several matches from each source to pick from ---------- */
+  const STATIC_HOST=(()=>{try{const u=new URL(document.baseURI);return u.protocol==="file:"||/(^|\.)(github\.io|gitlab\.io|netlify\.app|pages\.dev|vercel\.app|codeberg\.page)$/i.test(u.hostname)}catch(_){return false}})();
+  const RELAYED=/^(search|data|files)\.rcsb\.org$|^rest\.uniprot\.org$|^alphafold\.ebi\.ac\.uk$/;
+  let relayOK=null; const VIA={};
+  async function relayAvailable(){
+    if(relayOK!==null) return relayOK;
+    if(STATIC_HOST) return relayOK=false;
+    try{const r=await fetch("/api/backup/ping",{cache:"no-store"});const j=await r.json();relayOK=!!(j&&j.relay)}catch(_){relayOK=false}
+    return relayOK;
+  }
+  async function timed(url,opts){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),30000);
+    try{return await fetch(url,{...opts,signal:c.signal})}
+    catch(e){throw e&&e.name==="AbortError"?{code:"timeout"}:{code:"blocked"}}
+    finally{clearTimeout(t)}
+  }
+  /* straight from the browser, or through the local server's relay when the browser is not allowed to */
+  async function api(url){
+    const host=new URL(url).host, hdr={headers:{Accept:"application/json"}};
+    if(VIA[host]!=="relay"){
+      try{const r=await timed(url,hdr);VIA[host]="direct";return r}
+      catch(e){if(e.code==="timeout"||!RELAYED.test(host)||!(await relayAvailable()))throw e}
+    }
+    try{const r=await timed("/api/relay?url="+encodeURIComponent(url),{...hdr,cache:"no-store"});VIA[host]="relay";return r}
+    catch(e){throw e.code==="timeout"?e:{code:"offline"}}
+  }
+  async function apiJSON(url,notFoundIsEmpty){
+    const r=await api(url);
+    if(r.status===204||(notFoundIsEmpty&&r.status===404)) return null;   // RCSB answers 204, PubChem 404, when nothing matches
+    if(!r.ok) throw {code:r.status};
+    return await r.json();
+  }
+  const searchErr=e=>!e?"Search failed.":e.code==="timeout"?"The service did not answer in time.":e.code==="blocked"||e.code==="offline"?"Could not reach the service. Check the connection.":e.code===400?"The service did not accept these words. Try simpler ones.":e.code===429||e.code===503?"The service is busy. Try again in a minute.":"Search failed ("+e.code+").";
+  const uniq=a=>[...new Set(a)];
+  const METHOD={"X-RAY DIFFRACTION":"X-ray","ELECTRON MICROSCOPY":"Cryo-EM","SOLUTION NMR":"NMR","SOLID-STATE NMR":"Solid-state NMR","NEUTRON DIFFRACTION":"Neutron","ELECTRON CRYSTALLOGRAPHY":"MicroED"};
+  const PER=6;
+  const SOURCES={
+    pdb:{name:"PDB entries",what:"experimental structures in RCSB PDB",
+      async page(q,g){
+        const body={query:{type:"terminal",service:"full_text",parameters:{value:q}},return_type:"entry",
+          request_options:{paginate:{start:g.items.length,rows:PER},results_content_type:["experimental"],sort:[{sort_by:"score",direction:"desc"}]}};
+        const j=await apiJSON("https://search.rcsb.org/rcsbsearch/v2/query?json="+encodeURIComponent(JSON.stringify(body)));
+        if(!j) return {items:[],total:g.items.length};
+        const ids=(j.result_set||[]).map(x=>typeof x==="string"?x:x&&x.identifier).filter(Boolean).map(x=>String(x).toUpperCase());
+        const det={};
+        if(ids.length){
+          try{
+            const g2=await apiJSON("https://data.rcsb.org/graphql?query="+encodeURIComponent(`{entries(entry_ids:${JSON.stringify(ids)}){rcsb_id struct{title} rcsb_accession_info{initial_release_date} exptl{method} rcsb_entry_info{resolution_combined} polymer_entities{rcsb_entity_source_organism{ncbi_scientific_name}}}}`));
+            ((g2&&g2.data&&g2.data.entries)||[]).forEach(e=>{if(e&&e.rcsb_id)det[e.rcsb_id.toUpperCase()]=e});
+          }catch(_){/* the IDs alone still help */}
+        }
+        return {total:+j.total_count||ids.length,items:ids.map(id=>{
+          const e=det[id]||{}, res=((e.rcsb_entry_info||{}).resolution_combined||[])[0];
+          const method=uniq((e.exptl||[]).map(x=>x&&x.method).filter(Boolean)).map(m=>METHOD[m]||m.charAt(0)+m.slice(1).toLowerCase()).join(", ");
+          const orgs=uniq((e.polymer_entities||[]).flatMap(p=>((p&&p.rcsb_entity_source_organism)||[]).map(o=>o&&o.ncbi_scientific_name)).filter(Boolean));
+          const d=new Date(String((e.rcsb_accession_info||{}).initial_release_date||"").slice(0,10)+"T00:00:00Z");
+          const date=isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+          return {id,title:(e.struct&&e.struct.title)||"",sub:[method+(typeof res==="number"?`, ${res.toFixed(2)} Å`:""),orgs.slice(0,2).join(", "),date?"released "+date:""].filter(Boolean).join(" · ")};
+        })};
+      }},
+    af:{name:"AlphaFold models",what:"UniProt proteins; the model comes from AlphaFold DB",
+      async page(q,g){
+        const first=`https://rest.uniprot.org/uniprotkb/search?query=${encodeURIComponent(q)}&format=json&size=${PER}`;
+        let url=g.next||first+"&fields=accession,id,protein_name,organism_name,length,reviewed";
+        let r=await api(url);
+        if(r.status===400&&!g.next) r=await api(first);          // a field name UniProt no longer knows: whole entries
+        if(!r.ok) throw {code:r.status};
+        const j=await r.json();
+        let total=0, next="";
+        try{total=+(r.headers.get("x-total-results")||0)}catch(_){}
+        try{const m=/<([^>]+)>\s*;\s*rel="next"/.exec(r.headers.get("link")||"");next=m?m[1]:""}catch(_){}
+        g.next=next;
+        const items=(j.results||[]).map(x=>{
+          if(!x||!x.primaryAccession) return null;
+          const v=y=>typeof y==="string"?y:y&&y.value||"";
+          const pd=x.proteinDescription||{}, rec=pd.recommendedName||{}, subs=pd.submissionNames||[];
+          const name=v(rec.fullName)||(subs[0]&&v(subs[0].fullName))||x.uniProtkbId||x.primaryAccession;
+          const reviewed=/reviewed/i.test(String(x.entryType||""))&&!/unreviewed/i.test(String(x.entryType||""));
+          const len=x.sequence&&x.sequence.length;
+          return {id:x.primaryAccession,title:name,sub:[(x.organism&&x.organism.scientificName)||"",len?len+" aa":"",reviewed?"reviewed (Swiss-Prot)":"unreviewed (TrEMBL)"].filter(Boolean).join(" · ")};
+        }).filter(Boolean);
+        const shown=g.items.length+items.length;
+        return {items,total:total||(next?shown+1:shown)};
+      }},
+    pubchem:{name:"Compounds",what:"small molecules in PubChem",
+      async page(q,g){
+        if(!g.cids){
+          const base="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"+encodeURIComponent(q)+"/cids/JSON";
+          const exact=await apiJSON(base,true).catch(()=>null);
+          let word=null;
+          try{word=await apiJSON(base+"?name_type=word",true)}catch(e){if(!exact)throw e}
+          const ids=o=>(o&&o.IdentifierList&&o.IdentifierList.CID)||[];
+          g.cids=uniq([...ids(exact),...ids(word)]).slice(0,60);
+          if(!g.cids.length){
+            try{const a=await apiJSON("https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/compound/"+encodeURIComponent(q)+"/json?limit=6",true);
+              g.suggest=((a&&a.dictionary_terms&&a.dictionary_terms.compound)||[]).filter(x=>String(x).toLowerCase()!==q.toLowerCase())}
+            catch(_){g.suggest=[]}
+            return {items:[],total:0};
+          }
+        }
+        const batch=g.cids.slice(g.items.length,g.items.length+PER);
+        if(!batch.length) return {items:[],total:g.cids.length};
+        const by={};
+        try{
+          const p=await apiJSON(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${batch.join(",")}/property/Title,MolecularFormula,MolecularWeight/JSON`);
+          ((p&&p.PropertyTable&&p.PropertyTable.Properties)||[]).forEach(x=>{if(x&&x.CID)by[x.CID]=x});
+        }catch(_){/* CIDs alone still open */}
+        return {total:g.cids.length,items:batch.map(cid=>{
+          const x=by[cid]||{}, mw=parseFloat(x.MolecularWeight);
+          return {id:String(cid),title:x.Title||"CID "+cid,sub:["CID "+cid,x.MolecularFormula||"",isFinite(mw)?mw.toFixed(2)+" g/mol":""].filter(Boolean).join(" · ")};
+        })};
+      }}
+  };
+  const SR={q:"",groups:{},run:0};
+  function paintHits(){
+    const box=$("#hits"), keys=Object.keys(SR.groups);
+    if(!keys.length){box.innerHTML="";return}
+    box.innerHTML=`<p >Matches for "${esc(SR.q)}". Tap one to open it.</p>`+keys.map(k=>{
+      const g=SR.groups[k], S=SOURCES[k], n=g.items.length;
+      const count=g.err?"":g.busy&&!n?"searching...":g.total>n?`${n} of ${g.total.toLocaleString("en-GB")}`:String(n);
+      let body;
+      if(g.err) body=`<p  style="color:var(--red)">${esc(g.err)}</p>`;
+      else if(!n&&!g.busy) body=`<p >No ${esc(S.what)} match.${g.suggest&&g.suggest.length?" Did you mean "+g.suggest.map(x=>`<button type="button" class="sugg" data-sugg="${esc(x)}">${esc(x)}</button>`).join(", ")+"?":""}</p>`;
+      else body=g.items.map((it,i)=>`<button type="button" class="hit" data-src="${k}" data-i="${i}"><span class="hid">${esc(it.id)}</span><b>${esc(it.title||it.id)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:""}</button>`).join("");
+      const tail=g.busy&&n?`<p >Loading more...</p>`:!g.busy&&!g.err&&g.total>n?`<button type="button" class="mb hmore" data-more="${k}">Show more ${esc(S.name.toLowerCase())}</button>`:"";
+      return `<section class="hg" aria-label="${esc(S.name)}"><div class="hgh"><b>${esc(S.name)}</b><span>${count}</span></div>${body}${tail}</section>`;
+    }).join("");
+  }
+  async function loadGroup(k,run){
+    const g=SR.groups[k]; if(!g||g.busy&&g.items.length) return;
+    g.busy=true; g.err=""; paintHits();
+    try{
+      const r=await SOURCES[k].page(SR.q,g);
+      if(run!==SR.run) return;
+      const have=new Set(g.items.map(x=>x.id));
+      g.items=g.items.concat(r.items.filter(x=>!have.has(x.id)));
+      g.total=Math.max(r.total||0,g.items.length);
+      if(!r.items.length) g.total=g.items.length;      // nothing more to page through
+    }catch(e){ if(run===SR.run) g.err=searchErr(e); }
+    finally{ if(run===SR.run){g.busy=false;paintHits()} }
+  }
+  function search(q,keys){
+    SR.q=q; SR.run++; SR.groups={};
+    keys.forEach(k=>SR.groups[k]={items:[],total:0,busy:false,err:""});
+    const msg=$("#fetchMsg"); msg.style.color="var(--muted)"; msg.textContent="Searching...";
+    const run=SR.run;
+    Promise.all(keys.map(k=>loadGroup(k,run))).then(()=>{
+      if(run!==SR.run) return;
+      const n=keys.reduce((a,k)=>a+SR.groups[k].items.length,0);
+      msg.textContent=n?"":"Nothing found. Try other words, or an exact ID.";
+    });
+  }
+  $("#hits").addEventListener("click",e=>{
+    const more=e.target.closest("[data-more]"); if(more){loadGroup(more.dataset.more,SR.run);return}
+    const sug=e.target.closest("[data-sugg]"); if(sug){$("#idIn").value=sug.dataset.sugg;search(sug.dataset.sugg,Object.keys(SR.groups));return}
+    const b=e.target.closest(".hit"); if(!b) return;
+    const g=SR.groups[b.dataset.src], it=g&&g.items[+b.dataset.i]; if(!it) return;
+    openEntry(b.dataset.src,it.id);
+  });
+
+  /* an exact ID opens at once; anything else is searched, with several matches to pick from */
+  async function fetchById(){
+    const raw=$("#idIn").value.trim(); if(!raw){toast("Type an ID or a few words first");return}
+    const src=$("#srcSel").value;
+    const exact=src==="pdb"?PDBID.test(raw):src==="af"?UNIPROT.test(raw):src==="pubchem"?/^\d+$/.test(raw)
+      :PDBID.test(raw)||UNIPROT.test(raw)||/^CID\s*\d+$/i.test(raw);
+    if(exact){
+      const s=src!=="auto"?src:PDBID.test(raw)?"pdb":UNIPROT.test(raw)?"af":"pubchem";
+      const r=await openEntry(s,s==="pubchem"?raw.replace(/^CID\s*/i,""):raw);
+      if(r===true||src!=="auto"||!r||r.code!==404) return;
+      /* looked like an ID but is not one: search for it instead */
+    }
+    search(raw,src==="auto"?["pdb","af","pubchem"]:[src]);
+  }
+  $("#fetchBtn").addEventListener("click",fetchById);
+  $("#idIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();fetchById()}});
+
+
+  /* ---------------------------------------------------------------- from the other apps */
+  window.suiteReceive=msg=>{
+    if(!msg) return; if(msg.type==="fetch"&&msg.id){$("#addTo").checked=false; Sheets.open("p-open"); $("#idIn").value=String(msg.id); const s=$("#srcSel"); s.value=[...s.options].some(o=>o.value===msg.src)?msg.src:"auto"; $("#fetchBtn").click()}
+    else if(msg.type==="kept") openKept(msg.id); else if(msg.type==="structure"&&msg.text) load(msg.text,msg.name||"Structure",msg.fmt);
+  };
+  window.addEventListener("storage",e=>{if(e.key===SS.KEY||e.key==null){lists(); if(F) keptMark()}});
+  window.__viewer={shut,saveMenu,load:(t,n,f,o)=>load(t,n,f,o),pick:t=>{const m=K.select(M,t,picked); showPick(m)},get M(){return M},get V(){return V},get picked(){return picked},act,change,paint,hold,tap,measureTap,startMeasure};
+  Sheets.moved=()=>{if(M) st.again(260)}; Sheets.wire(); lists();
+})();
+</script>
+</body>
+</html>

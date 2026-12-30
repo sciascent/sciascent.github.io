@@ -1,0 +1,6 @@
+# Fingerprints (SHA-256) of the SciAscent downloads. If your file gives the number below, it is the original, complete and unchanged.
+# How to compare them, in two lines: https://sciascent.github.io/guide/#checksum
+d74f31efec9b0b7dd9c9169b0cf6db803b745c7dc74ad483c60e841087b46533  SciAscent.apk
+d20bec14855933d97eab8fd48bee6af61ea98a213df7d0422f1c403c1105af13  SciAscent-Setup.exe
+b1bd275f5c621b321dd6254d084d1a148e5310ab07e29afc56c5260f59eefc67  SciAscent.dmg
+1017d979a2469bc3e97969a48949e05dd3acd783cab3a7c39126d85ea47cf778  SciAscent-Intel.dmg

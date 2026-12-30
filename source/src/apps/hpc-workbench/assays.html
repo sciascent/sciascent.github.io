@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Assays</title>
+<style>
+/*@include app-kit.css*/
+.acard{cursor:pointer}
+.acard .key{font-family:var(--display);font-size:1.05rem;color:var(--accent);margin-top:6px;font-variant-numeric:tabular-nums}
+#asDlg{max-width:820px;height:100%;max-height:100dvh;border-radius:0;margin:0 auto}
+@media (min-width:640px){#asDlg{height:94dvh;border-radius:22px;margin:auto}}
+.ahead{position:sticky;top:0;z-index:3;margin:-20px -20px 0;padding:12px 12px 10px 20px;background:var(--raised);border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.ahead input{font-weight:600;font-size:1.05rem;background:transparent;border:1px solid transparent;padding:8px 10px;min-height:44px;flex:1;min-width:0}
+.ahead input:focus{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dtab{width:100%;border-collapse:separate;border-spacing:4px 4px;margin:0 -4px}
+.dtab th{font-size:.75rem;color:var(--muted);font-weight:500;text-align:left;padding:0 4px}
+.dtab td{padding:0}
+.dtab input{min-height:40px;padding:8px;font-variant-numeric:tabular-nums;font-size:.92rem;width:100%}
+.dtab td.x input{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.dtab td.rm{width:34px}
+.dtab tr.off input{opacity:.45;text-decoration:line-through}
+.params{display:grid;grid-template-columns:1fr;gap:6px}
+.par{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.par .nm{color:var(--muted);font-size:.85rem}
+.par .vv{text-align:right;font-variant-numeric:tabular-nums}
+.par .vv b{font-family:var(--display);font-size:1.25rem;font-weight:600;color:var(--accent)}
+.par .vv small{display:block;color:var(--muted);font-size:.76rem}
+.par.main{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.chartbox{background:var(--field);border:1px solid var(--line);border-radius:16px;padding:6px 4px 2px}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.qual{font-size:.82rem;color:var(--muted);line-height:1.45}
+.qual b{color:var(--ink);font-weight:500}
+.unk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 70px 34px;gap:6px;align-items:center}
+.unk input{min-height:40px;padding:8px}
+.unkres{font-variant-numeric:tabular-nums;font-size:.88rem}
+.models{display:grid;grid-template-columns:1fr;gap:8px}
+.model{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.model b{display:block;font-weight:500}.model span{font-size:.82rem;color:var(--muted)}
+.model code{font-family:var(--mono);font-size:.78rem;color:var(--accent2)}
+details.more summary{cursor:pointer;color:var(--accent);font-size:.9rem;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Assays<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="exampleBtn">Open an example</button>
+        <hr>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <label class="sr" for="search">Search assays</label>
+  <input class="search" id="search" type="search" placeholder="Search assays, projects, models">
+  <div class="chips" id="chips"></div>
+  <div class="bar"><span id="count"></span></div>
+  <div id="gby"></div>
+  <main id="list"></main>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="New assay"><i class="i l i-plus"></i></button>
+
+<dialog id="newDlg" aria-labelledby="newTitle">
+  <div class="sheet">
+    <h2 id="newTitle">What are you fitting?</h2>
+    <div class="models" id="modelList"></div>
+    <div class="sbar"><span></span><button type="button" class="btn ghost" data-close>Cancel</button></div>
+  </div>
+</dialog>
+<dialog id="asDlg" aria-labelledby="aTitle"><div class="sheet" id="asBody"></div></dialog>
+<dialog id="pasteDlg" aria-labelledby="pTitle">
+  <div class="sheet">
+    <h2 id="pTitle">Paste data</h2>
+    <p class="note" style="margin:0">Copy columns from a spreadsheet or a plate-reader export: the first column is x, the next ones are replicates of y. A header row is skipped.</p>
+    <textarea id="pText" class="mono" style="min-height:200px" placeholder="0.05	0.81	0.77	0.85&#10;0.1	1.42	1.50	1.39"></textarea>
+    <label class="check"><input type="checkbox" id="pReplace" checked> Replace the current data</label>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="pGo">Use these data</button></span></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+(function(){
+"use strict";
+const store=makeStore("assays.v1",{assays:[]});
+const D=()=>store.data;
+
+/* ======================================================= statistics */
+function lnGamma(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lnGamma(1-z);z-=1;let x=c[0];for(let i=1;i<g+2;i++)x+=c[i]/(z+i);const t=z+g+0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-300)d=1e-300;d=1/d;let h=d;
+  for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-14)break}
+  return h}
+function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lnGamma(a+b)-lnGamma(a)-lnGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+const tcdf=(t,df)=>{const ib=betai(df/2,0.5,df/(df+t*t));return t>0?1-0.5*ib:0.5*ib};
+function tinv(p,df){let lo=0,hi=1e3;for(let i=0;i<200;i++){const mid=(lo+hi)/2;if(tcdf(mid,df)<p)lo=mid;else hi=mid}return (lo+hi)/2}
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-300)return null;[M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+  return M.map((r,i)=>r[n]/r[i])}
+function inverse(A){const n=A.length,out=[];for(let j=0;j<n;j++){const e=Array(n).fill(0);e[j]=1;const c=solve(A,e);if(!c)return null;out.push(c)}return A.map((_,i)=>out.map(c=>c[i]))}
+/* Levenberg-Marquardt least squares with central-difference Jacobian.
+   free: which parameters vary; weights: per point (1 = unweighted) */
+function fitLM(f,xs,ys,ws,p0,free){
+  const n=xs.length, idx=p0.map((_,i)=>i).filter(i=>free[i]), k=idx.length;
+  if(n<=k) return {err:`Need more than ${k} points for ${k} free parameters (have ${n}).`};
+  const sw=ws.map(Math.sqrt);
+  const res=p=>{const r=new Array(n);for(let i=0;i<n;i++){const v=f(xs[i],p);r[i]=sw[i]*(ys[i]-v)}return r};
+  const ssr=r=>{let s=0;for(const v of r){if(!isFinite(v))return Infinity;s+=v*v}return s};
+  const jac=p=>{const J=Array.from({length:n},()=>new Array(k));
+    idx.forEach((j,c)=>{const h=1e-6*Math.max(Math.abs(p[j]),1e-6),pp=p.slice(),pm=p.slice();pp[j]+=h;pm[j]-=h;
+      for(let i=0;i<n;i++)J[i][c]=sw[i]*(f(xs[i],pp)-f(xs[i],pm))/(2*h)});return J};
+  let p=p0.slice(), r=res(p), S=ssr(r), lam=1e-3, it=0, conv=false;
+  if(!isFinite(S)) return {err:"The starting values give an undefined curve; check the data."};
+  for(it=0;it<500;it++){
+    const J=jac(p),A=Array.from({length:k},()=>new Array(k).fill(0)),g=new Array(k).fill(0);
+    for(let i=0;i<n;i++)for(let a=0;a<k;a++){g[a]+=J[i][a]*r[i];for(let b=a;b<k;b++)A[a][b]+=J[i][a]*J[i][b]}
+    for(let a=0;a<k;a++)for(let b=0;b<a;b++)A[a][b]=A[b][a];
+    let improved=false;
+    while(lam<1e12){
+      const M=A.map((row,a)=>row.map((v,b)=>a===b?v*(1+lam)+1e-300:v)),d=solve(M,g);
+      if(!d){lam*=10;continue}
+      const pn=p.slice();idx.forEach((j,c)=>{pn[j]+=d[c]});const rn=res(pn),Sn=ssr(rn);
+      if(Sn<S){const rel=(S-Sn)/Math.max(S,1e-300),step=Math.max(...idx.map((j,c)=>Math.abs(d[c])/Math.max(Math.abs(pn[j]),1e-12)));
+        p=pn;r=rn;S=Sn;lam=Math.max(lam/10,1e-12);improved=true;if(rel<1e-12||step<1e-10)conv=true;break}
+      lam*=10;
+    }
+    if(!improved){conv=true;break}
+    if(conv)break;
+  }
+  const J=jac(p),A=Array.from({length:k},()=>new Array(k).fill(0));
+  for(let i=0;i<n;i++)for(let a=0;a<k;a++)for(let b=0;b<k;b++)A[a][b]+=J[i][a]*J[i][b];
+  const df=n-k,s2=S/df,inv=inverse(A),se=p.map(()=>0),cov=inv?inv.map(row=>row.map(v=>v*s2)):null;
+  if(inv) idx.forEach((j,c)=>{se[j]=Math.sqrt(Math.max(0,inv[c][c]*s2))});
+  const t=tinv(0.975,df);
+  let ym=0;for(const y of ys)ym+=y;ym/=n;let sst=0,sse=0;for(let i=0;i<n;i++){sst+=(ys[i]-ym)**2;sse+=(ys[i]-f(xs[i],p))**2}
+  const aicc=n*Math.log(Math.max(S,1e-300)/n)+2*k+(n-k-1>0?2*k*(k+1)/(n-k-1):0);
+  return {p,se,t,df,n,k,ssr:S,r2:sst>0?1-sse/sst:NaN,sy:Math.sqrt(s2),cov,conv,it,aicc,singular:!inv};
+}
+
+/* ======================================================= models */
+const lg=Math.log10;
+const MODELS={
+  mm:{name:"Michaelis-Menten",blurb:"Initial rate against substrate concentration.",eq:"v = Vmax·[S] / (Km + [S])",params:["Vmax","Km"],xu:"mM",yu:"µM/min",xl:"[S]",yl:"v",
+    f:(x,p)=>p[0]*x/(p[1]+x),guess:(X,Y)=>{const ym=Math.max(...Y);return [ym*1.1,halfX(X,Y,ym/2)]},pos:[1,1]},
+  hill:{name:"Hill (cooperative)",blurb:"Sigmoidal kinetics or binding, with a Hill coefficient.",eq:"v = Vmax·[S]ⁿ / (K½ⁿ + [S]ⁿ)",params:["Vmax","K½","n"],xu:"mM",yu:"µM/min",xl:"[S]",yl:"v",
+    f:(x,p)=>p[0]*Math.pow(x,p[2])/(Math.pow(p[1],p[2])+Math.pow(x,p[2])),guess:(X,Y)=>{const ym=Math.max(...Y);return [ym*1.05,halfX(X,Y,ym/2),1]},pos:[1,1,1]},
+  subinh:{name:"Substrate inhibition",blurb:"Rates that fall again at high substrate.",eq:"v = Vmax·[S] / (Km + [S](1 + [S]/Ki))",params:["Vmax","Km","Ki"],xu:"mM",yu:"µM/min",xl:"[S]",yl:"v",
+    f:(x,p)=>p[0]*x/(p[1]+x*(1+x/p[2])),guess:(X,Y)=>{const ym=Math.max(...Y);return [ym*2,halfX(X,Y,ym/2),Math.max(...X)]},pos:[1,1,1]},
+  binding:{name:"One-site binding",blurb:"Saturation binding: signal against ligand concentration.",eq:"y = Bmax·[L] / (Kd + [L])",params:["Bmax","Kd"],xu:"µM",yu:"signal",xl:"[L]",yl:"bound",
+    f:(x,p)=>p[0]*x/(p[1]+x),guess:(X,Y)=>{const ym=Math.max(...Y);return [ym*1.1,halfX(X,Y,ym/2)]},pos:[1,1]},
+  dose:{name:"Dose-response (IC50 / EC50)",blurb:"Four-parameter logistic on a log axis.",eq:"y = Bottom + (Top − Bottom) / (1 + 10^((logEC50 − log x)·h))",params:["Bottom","Top","logEC50","Hill slope"],xu:"µM",yu:"% activity",xl:"[inhibitor]",yl:"response",log:true,
+    f:(x,p)=>p[0]+(p[1]-p[0])/(1+Math.pow(10,(p[2]-lg(x))*p[3])),
+    guess:(X,Y)=>{const lo=Math.min(...Y),hi=Math.max(...Y),xl=X.map(lg),c=corr(xl,Y);return [lo,hi,lg(halfX(X,Y,(lo+hi)/2)),c<0?-1:1]}},
+  linear:{name:"Linear standard curve",blurb:"Bradford, BCA, nucleic acids; read unknowns off the line.",eq:"y = a + b·x",params:["Intercept a","Slope b"],xu:"mg/mL",yu:"A595",xl:"concentration",yl:"signal",std:true,
+    f:(x,p)=>p[0]+p[1]*x,guess:(X,Y)=>{const b=(Y[Y.length-1]-Y[0])/((X[X.length-1]-X[0])||1);return [Y[0]-b*X[0],b]},inv:(y,p)=>(y-p[0])/p[1]},
+  origin:{name:"Linear through the origin",blurb:"A calibration with a blank of zero.",eq:"y = b·x",params:["Slope b"],xu:"µM",yu:"signal",xl:"concentration",yl:"signal",std:true,
+    f:(x,p)=>p[0]*x,guess:(X,Y)=>[Y.reduce((a,y,i)=>a+y*X[i],0)/Math.max(1e-300,X.reduce((a,x)=>a+x*x,0))],inv:(y,p)=>y/p[0]},
+  quad:{name:"Quadratic standard curve",blurb:"Curved calibrations (BCA at high protein).",eq:"y = a + b·x + c·x²",params:["a","b","c"],xu:"mg/mL",yu:"A562",xl:"concentration",yl:"signal",std:true,
+    f:(x,p)=>p[0]+p[1]*x+p[2]*x*x,guess:(X,Y)=>{const b=(Y[Y.length-1]-Y[0])/((X[X.length-1]-X[0])||1);return [Y[0],b,0]},
+    inv:(y,p,X)=>{const [a,b,c]=p;if(Math.abs(c)<1e-14)return (y-a)/b;const d=b*b-4*c*(a-y);if(d<0)return NaN;const r1=(-b+Math.sqrt(d))/(2*c),r2=(-b-Math.sqrt(d))/(2*c);const lo=Math.min(...X),hi=Math.max(...X),mid=(lo+hi)/2;return Math.abs(r1-mid)<Math.abs(r2-mid)?r1:r2}},
+  logistic:{name:"Four-parameter standard curve (ELISA)",blurb:"Sigmoidal calibration on a log axis.",eq:"y = Bottom + (Top − Bottom) / (1 + 10^((logEC50 − log x)·h))",params:["Bottom","Top","logEC50","Hill slope"],xu:"ng/mL",yu:"A450",xl:"concentration",yl:"signal",log:true,std:true,
+    f:(x,p)=>p[0]+(p[1]-p[0])/(1+Math.pow(10,(p[2]-lg(x))*p[3])),guess:(X,Y)=>{const lo=Math.min(...Y),hi=Math.max(...Y);return [lo,hi,lg(halfX(X,Y,(lo+hi)/2)),corr(X.map(lg),Y)<0?-1:1]},
+    inv:(y,p)=>{const [b,t,l,h]=p;const q=(t-b)/(y-b)-1;return q>0?Math.pow(10,l-lg(q)/h):NaN}},
+  decay:{name:"Exponential decay",blurb:"First-order loss: stability, inactivation, signal decay.",eq:"y = Span·e^(−k·t) + Plateau",params:["Span","k","Plateau"],xu:"min",yu:"% activity",xl:"time",yl:"signal",
+    f:(x,p)=>p[0]*Math.exp(-p[1]*x)+p[2],guess:(X,Y)=>{const lo=Math.min(...Y),hi=Math.max(...Y);return [hi-lo,Math.LN2/Math.max(1e-9,halfX(X,Y,(lo+hi)/2)-Math.min(...X)),lo]}},
+  assoc:{name:"One-phase association",blurb:"Product formation or binding that levels off.",eq:"y = Y0 + (Plateau − Y0)(1 − e^(−k·t))",params:["Y0","Plateau","k"],xu:"min",yu:"µM",xl:"time",yl:"signal",
+    f:(x,p)=>p[0]+(p[1]-p[0])*(1-Math.exp(-p[2]*x)),guess:(X,Y)=>{const lo=Math.min(...Y),hi=Math.max(...Y);return [lo,hi,Math.LN2/Math.max(1e-9,halfX(X,Y,(lo+hi)/2)-Math.min(...X))]}}
+};
+function halfX(X,Y,half){const pts=X.map((x,i)=>[x,Y[i]]).sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];if((y0-half)*(y1-half)<=0&&y1!==y0)return x0+(half-y0)*(x1-x0)/(y1-y0)}
+  return pts[Math.floor(pts.length/2)][0]||1}
+function corr(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let s=0;for(let i=0;i<n;i++)s+=(a[i]-ma)*(b[i]-mb);return s}
+
+/* ======================================================= examples (synthetic, with known answers) */
+const EXAMPLES={
+  mm:{title:"Example: esterase on a 4-nitrophenyl ester",xu:"mM",yu:"µM/min",enz:0.05,enzu:"µM",rows:[[0.025,9.8,10.6,9.1],[0.05,17.2,18.4,16.7],[0.1,29.1,27.6,30.3],[0.2,43.5,45.2,41.8],[0.4,58.6,60.1,57.0],[0.8,70.3,71.9,68.5],[1.6,77.4,79.6,76.1],[3.2,82.6,84.0,81.1]]},
+  dose:{title:"Example: inhibitor titration",xu:"µM",yu:"% activity",rows:[[0.01,99.2,101.5,98.1],[0.03,97.3,95.2,98.8],[0.1,90.1,88.4,92.0],[0.3,73.6,75.9,71.2],[1,47.5,50.3,45.8],[3,23.4,21.7,25.0],[10,9.6,8.1,10.9],[30,4.2,3.5,5.1],[100,2.1,1.6,2.9]]},
+  linear:{title:"Example: Bradford standards",xu:"mg/mL",yu:"A595",rows:[[0,0.002,0.000,0.004],[0.125,0.079,0.083,0.076],[0.25,0.161,0.155,0.166],[0.5,0.318,0.326,0.311],[0.75,0.470,0.482,0.465],[1.0,0.618,0.611,0.629]],unknowns:[["Lysate 1:10",0.284,10],["Eluate F3",0.402,1],["Eluate F4",0.92,1]]},
+  decay:{title:"Example: thermal inactivation at 60 °C",xu:"min",yu:"% activity",rows:[[0,100,100,100],[5,79.2,81.0,77.4],[10,63.5,61.8,65.0],[20,40.6,39.1,41.9],[40,17.8,16.2,18.9],[60,8.4,7.6,9.1],[90,3.9,3.1,4.4]]}
+};
+
+/* ======================================================= list */
+let filterM="",query="",cur=null,view={logx:null,lb:false,resid:false};
+const A=()=>arr(D().assays);
+function keyLine(a){const r=a.fit;if(!r||r.err)return "";const M=MODELS[a.model];if(!M)return "";
+  const par=(i,u)=>`${M.params[i]} ${fmtNum(r.p[i],3)}${r.se[i]?" ± "+fmtNum(r.se[i],2):""}${u?" "+u:""}`;
+  if(a.model==="mm"||a.model==="subinh")return par(1,a.xu)+" · "+par(0,a.yu);
+  if(a.model==="hill")return par(1,a.xu)+" · n "+fmtNum(r.p[2],3);
+  if(a.model==="binding")return "Kd "+fmtNum(r.p[1],3)+" "+(a.xu||"");
+  if(a.model==="dose"||a.model==="logistic")return `${r.p[3]<0?"IC50":"EC50"} ${fmtNum(Math.pow(10,r.p[2]),3)} ${a.xu||""}`;
+  if(a.model==="decay")return `t½ ${fmtNum(Math.LN2/r.p[1],3)} ${a.xu||""} · k ${fmtNum(r.p[1],3)}`;
+  if(a.model==="assoc")return `t½ ${fmtNum(Math.LN2/r.p[2],3)} ${a.xu||""}`;
+  return `R² ${fmtNum(r.r2,4)}`;}
+const FOLD=Groups.fold("assays.view",{noun:"assays",render:()=>render(),save:()=>{store.save();render()},name:a=>a.title||"Untitled",
+  ways:{proj:["project","",Groups.on(a=>a.proj,"No project")],model:["type of fit","",Groups.on(a=>(MODELS[a.model]||{name:"Other"}).name.replace(/ \(.*/,""),"Other")],names:["similar names","The same enzyme or plate, by what the titles share",(L,level)=>Groups.similar(L,a=>[a.title||"",""],level),"seen",true],date:["date","The last days, then month by month",Groups.when(a=>a.updated||a.created)]}});
+function render(){
+  const L=A();
+  $("#total").textContent=L.length||"";
+  const used=Object.keys(MODELS).filter(k=>L.some(a=>a.model===k));
+  $("#chips").innerHTML=[`<button class="chip" data-m="" aria-pressed="${!filterM}">All<span class="c">${L.length}</span></button>`].concat(used.map(k=>`<button class="chip" data-m="${k}" aria-pressed="${filterM===k}">${esc(MODELS[k].name.replace(/ \(.*/,""))}<span class="c">${L.filter(a=>a.model===k).length}</span></button>`)).join("");
+  const vis=L.filter(a=>(!filterM||a.model===filterM)&&(!query||[a.title,a.proj,a.notes,MODELS[a.model]&&MODELS[a.model].name].join(" ").toLowerCase().includes(query))).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $("#count").textContent=`${vis.length} assay${vis.length===1?"":"s"}`;
+  $("#list").innerHTML=FOLD.html(vis,a=>`<article class="card acard" data-id="${a.id}"><div class="top"><h3>${esc(a.title||"Untitled")}</h3></div>
+    <div class="meta"><span class="cat" style="--cc:var(--accent2)">${esc((MODELS[a.model]||{name:"?"}).name.replace(/ \(.*/,""))}</span><span>${esc(fmtDate(a.updated||a.created))}</span><span>${arr(a.rows).length} points${a.reps>1?` × ${a.reps}`:""}</span>${a.proj?`<span class="proj-tag">${esc(a.proj)}</span>`:""}</div>
+    ${keyLine(a)?`<div class="key">${esc(keyLine(a))}</div>`:""}<div class="acts"><button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button></div></article>`,{query})
+    ||`<div class="empty">${L.length?"Nothing matches.":"<b>No assays yet</b>Tap + to fit Michaelis-Menten kinetics, an IC50, a standard curve or a decay. Paste the numbers from your plate reader or spreadsheet; the fit runs on this device. Open an example from the ⋮ menu to see how it works."}</div>`;
+  $("#gby").innerHTML=FOLD.bar();
+}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;filterM=b.dataset.m;render()});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#list").addEventListener("click",e=>{const c=e.target.closest("[data-id]");if(!c)return;
+  if(e.target.closest('[data-act="link"]')){connectAssay(A().find(a=>a.id===c.dataset.id));return}
+  openAssay(c.dataset.id)});
+function connectAssay(a){
+  const M=(MODELS[a.model]||{name:"Assay"}).name, k=keyLine(a);
+  const plot={mm:"michaelis",hill:"michaelis",subinh:"michaelis",dose:"dose",linear:"standard",origin:"standard",logistic:"standard",decay:"melt"}[a.model];
+  SuiteLink.connect({app:"assays",id:a.id,title:a.title||"Untitled assay",sub:k||M,text:`${a.title||"Assay"} (${M})${k?": "+k:""}`,kind:"result",proj:a.proj,setProj:p=>{a.proj=p;a.updated=Date.now();store.save();render()},
+    extra:[plot&&{icon:"chart",label:"Plot script",color:"--t-sky",run:()=>SuiteLink.go("plots",{find:plot})}]});
+}
+$("#fab").addEventListener("click",()=>{
+  $("#modelList").innerHTML=Object.entries(MODELS).map(([k,m])=>`<button type="button" class="model" data-new="${k}"><b>${esc(m.name)}</b><span>${esc(m.blurb)}</span><br><code>${esc(m.eq)}</code></button>`).join("");
+  $("#newDlg").showModal();
+});
+$("#modelList").addEventListener("click",e=>{const b=e.target.closest("[data-new]");if(!b)return;$("#newDlg").close();newAssay(b.dataset.new)});
+function newAssay(model,ex){
+  const M=MODELS[model];
+  const a={id:uid(),title:ex?ex.title:"",model,proj:ex?"":SuiteLink.focus(),created:Date.now(),updated:Date.now(),xu:ex?ex.xu:M.xu,yu:ex?ex.yu:M.yu,reps:ex?ex.rows[0].length-1:3,
+    rows:ex?ex.rows.map(r=>r.map(String)):Array.from({length:6},()=>["","","",""]),off:[],weight:"none",fix:{},enz:ex&&ex.enz!=null?String(ex.enz):"",enzu:ex&&ex.enzu||"µM",
+    unknowns:ex&&ex.unknowns?ex.unknowns.map(u=>u.map(String)):[],notes:""};
+  D().assays.push(a); refit(a); store.save(); render(); openAssay(a.id);
+}
+$("#exampleBtn").addEventListener("click",()=>{
+  const d=SuiteKit.sheet(`<h2>Open an example</h2><p>Made-up data with known answers, to see how a fit works.</p>${[["mm","Michaelis-Menten"],["dose","Inhibitor titration (IC50)"],["linear","Bradford standard curve"],["decay","Thermal inactivation"]].map(x=>`<button type="button" class="sx-opt" data-ex="${x[0]}"><b>${x[1]}</b><span>${esc(EXAMPLES[x[0]].title.replace("Example: ",""))}</span></button>`).join("")}<div class="sx-row"><button type="button" class="sx-btn" data-x>Cancel</button></div>`);
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-ex]");if(b){d.close();newAssay(b.dataset.ex,EXAMPLES[b.dataset.ex])}else if(e.target.closest("[data-x]")||e.target===d)d.close()});
+});
+
+/* ======================================================= data and fit */
+function points(a){
+  const M=MODELS[a.model],X=[],Y=[],skipped=[];
+  arr(a.rows).forEach((r,i)=>{const x=num(r[0]);if(x==null)return;if(arr(a.off).includes(i))return;
+    for(let j=1;j<=a.reps;j++){const y=num(r[j]);if(y==null)continue;if(M.log&&x<=0){skipped.push(i);continue}X.push(x);Y.push(y)}});
+  return {X,Y,skipped:[...new Set(skipped)]};
+}
+function refit(a){
+  const M=MODELS[a.model]; if(!M){a.fit={err:"Unknown model"};return}
+  const {X,Y,skipped}=points(a);
+  if(X.length<M.params.length+1){a.fit={err:`Enter at least ${M.params.length+1} points.`};return}
+  const W=a.weight==="rel"?Y.map(y=>1/Math.max(y*y,1e-30)):Y.map(()=>1);
+  let p0=M.guess(X,Y); const free=M.params.map((_,i)=>!(a.fix&&a.fix[i]!=null&&a.fix[i]!==""));
+  M.params.forEach((_,i)=>{if(!free[i])p0[i]=num(a.fix[i])});
+  if(p0.some(v=>v==null||!isFinite(v))) p0=p0.map(v=>v==null||!isFinite(v)?1:v);
+  let r=fitLM(M.f,X,Y,W,p0,free);
+  /* a second start from a perturbed guess, kept if it fits better (guards against local minima) */
+  if(!r.err&&M.params.length>2){const alt=fitLM(M.f,X,Y,W,p0.map((v,i)=>free[i]?v*(i%2?0.5:2):v),free);if(!alt.err&&alt.ssr<r.ssr*0.999)r=alt}
+  if(r.err){a.fit={err:r.err};return}
+  const warn=[];
+  if(M.pos) M.pos.forEach((need,i)=>{if(need&&r.p[i]<=0)warn.push(`${M.params[i]} came out negative: the data do not define it.`)});
+  if(skipped.length) warn.push(`${skipped.length} row${skipped.length>1?"s":""} at x = 0 left out (a log axis has no zero).`);
+  if(!r.conv) warn.push("The fit did not fully converge.");
+  if(r.singular) warn.push("Parameters are not independent with these data; standard errors are unavailable.");
+  if((a.model==="mm"||a.model==="binding")&&r.p[1]>Math.max(...X)) warn.push(`${M.params[1]} is above the highest concentration tested, so it is poorly defined; extend the range.`);
+  if(a.model==="mm"&&Math.max(...X)<2*r.p[1]) warn.push("The data stop below 2 × Km: Vmax is extrapolated.");
+  /* only the parameters people report: relative error of a near-zero baseline means nothing */
+  const KEY={mm:[0,1],hill:[0,1,2],subinh:[0,1,2],binding:[0,1],linear:[1],origin:[0],decay:[1],assoc:[2]}[a.model]||[];
+  KEY.forEach(i=>{if(free[i]&&r.se[i]&&Math.abs(r.se[i]/r.p[i])>0.5)warn.push(`${M.params[i]} is uncertain (standard error over 50 %).`)});
+  if(M.log&&free[2]&&r.se[2]>0.5) warn.push("The EC50 is uncertain (more than half a log unit): add concentrations around the midpoint.");
+  a.fit={p:r.p,se:r.se,t:r.t,df:r.df,n:r.n,r2:r.r2,sy:r.sy,aicc:r.aicc,free,warn,at:Date.now()};
+}
+/* means and SD per x for the chart */
+function summary(a){
+  const out=[];arr(a.rows).forEach((r,i)=>{const x=num(r[0]);if(x==null)return;const ys=[];for(let j=1;j<=a.reps;j++){const y=num(r[j]);if(y!=null)ys.push(y)}
+    if(!ys.length)return;const m=ys.reduce((s,v)=>s+v,0)/ys.length,sd=ys.length>1?Math.sqrt(ys.reduce((s,v)=>s+(v-m)**2,0)/(ys.length-1)):0;out.push({x,m,sd,n:ys.length,off:arr(a.off).includes(i),ys})});
+  return out;
+}
+/* kcat when the rate is a concentration per time and [E] is given */
+const CU={pM:1e-12,nM:1e-9,"µM":1e-6,uM:1e-6,mM:1e-3,M:1};
+const TU={s:1,sec:1,min:60,h:3600};
+function kcatOf(a){
+  if(!(a.model==="mm"||a.model==="hill"||a.model==="subinh")||!a.fit||a.fit.err) return null;
+  const e=num(a.enz), eu=CU[a.enzu]; const m=/^\s*(pM|nM|µM|uM|mM|M)\s*\/\s*(s|sec|min|h)\s*$/.exec(a.yu||"");
+  if(!e||!eu||!m) return null;
+  const toMs=CU[m[1]]/TU[m[2]], vmax=a.fit.p[0]*toMs, kcat=vmax/(e*eu), kse=a.fit.se[0]*toMs/(e*eu);
+  const xm=/^\s*(pM|nM|µM|uM|mM|M)\s*$/.exec(a.xu||""); let eff=null,effse=null;
+  if(xm){const km=a.fit.p[1]*CU[xm[1]],kmse=a.fit.se[1]*CU[xm[1]];eff=kcat/km;effse=eff*Math.sqrt((kse/kcat)**2+(kmse/km)**2)}
+  return {kcat,kse,eff,effse};
+}
+
+/* ======================================================= assay view */
+function A1(){return A().find(a=>a.id===cur)}
+let saveT=null;
+function touch(a,now){a.updated=Date.now();clearTimeout(saveT);if(now){refit(a);store.save();paintResults()}else saveT=setTimeout(()=>{refit(a);store.save();paintResults()},350)}
+function openAssay(id){
+  cur=id; const a=A1(); if(!a) return;
+  view={logx:MODELS[a.model].log?true:false,lb:false,resid:false};
+  const M=MODELS[a.model];
+  $("#asBody").innerHTML=`<div class="ahead"><input id="aTitle" value="${esc(a.title)}" placeholder="Name this assay" aria-label="Assay name" maxlength="140"><button type="button" class="ibtn" data-x="close" aria-label="Close" autofocus><i class="i i-x"></i></button></div>
+    <div class="grid2"><label class="fld">Model<select id="aModel">${Object.entries(MODELS).map(([k,m])=>`<option value="${k}"${k===a.model?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label>
+      <label class="fld">Project<input id="aProj" value="${esc(a.proj)}" maxlength="80" placeholder="optional"></label></div>
+    <p class="formula" id="aEq" style="font-size:.82rem;color:var(--muted);margin:0"><code style="font-family:var(--mono);color:var(--accent2)">${esc(M.eq)}</code></p>
+    <div class="grid2"><label class="fld">x unit<input id="aXu" value="${esc(a.xu)}" list="xuL" maxlength="20"></label><label class="fld">y unit<input id="aYu" value="${esc(a.yu)}" list="yuL" maxlength="20"></label></div>
+    <datalist id="xuL">${["mM","µM","nM","M","mg/mL","µg/mL","ng/mL","min","s","h"].map(u=>`<option value="${u}">`).join("")}</datalist>
+    <datalist id="yuL">${["µM/min","µM/s","nM/s","mM/min","U/mg","ΔA/min","% activity","A595","A562","A450","signal","RFU"].map(u=>`<option value="${u}">`).join("")}</datalist>
+    <div id="resBox"></div>
+    <div class="chartbox" id="chartBox"></div>
+    <div class="toggles" id="tgl"></div>
+    <h4>Data</h4>
+    <div class="scrollx"><table class="dtab" id="dtab"></table></div>
+    <div class="btnrow"><button type="button" class="btn sm" data-x="addrow">+ Row</button><button type="button" class="btn sm" data-x="addrep">+ Replicate</button><button type="button" class="btn sm" data-x="paste">Paste</button>${a.reps>1?`<button type="button" class="btn sm ghost" data-x="delrep">− Replicate</button>`:""}</div>
+    <p class="note" style="font-size:.78rem;color:var(--dim);margin:0">Tap a row number to leave that row out of the fit.</p>
+    <div id="unkBox"></div>
+    <details class="more"><summary>Fit options and enzyme concentration</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+      <label class="fld">Weighting<select id="aW"><option value="none"${a.weight!=="rel"?" selected":""}>None (constant error)</option><option value="rel"${a.weight==="rel"?" selected":""}>Relative, 1/y² (error grows with the signal)</option></select></label>
+      <div class="note" style="margin:0;font-size:.82rem;color:var(--muted)">Fix a parameter by typing its value; leave empty to fit it.</div>
+      <div class="grid2">${M.params.map((n,i)=>`<label class="fld">${esc(n)}<input data-fix="${i}" inputmode="decimal" value="${esc(a.fix&&a.fix[i]!=null?a.fix[i]:"")}" placeholder="fit"></label>`).join("")}</div>
+      ${["mm","hill","subinh"].includes(a.model)?`<div class="grid2"><label class="fld">Enzyme in the assay, for kcat<input id="aEnz" inputmode="decimal" value="${esc(a.enz||"")}" placeholder="e.g. 0.05"></label><label class="fld">Unit<select id="aEnzU">${["nM","µM","mM"].map(u=>`<option${a.enzu===u?" selected":""}>${u}</option>`).join("")}</select></label></div>
+      <p class="note" style="margin:0;font-size:.78rem;color:var(--dim)">kcat needs the rate as a concentration per time (µM/min, nM/s...). With specific activity (U/mg), kcat = Vmax × M / 60 000 with M in g/mol.</p>`:""}
+      </div></details>
+    <label class="fld">Notes<textarea id="aNotes" maxlength="4000" placeholder="Conditions: buffer, pH, temperature, enzyme batch">${esc(a.notes||"")}</textarea></label>
+    <div class="btnrow"><button type="button" class="btn sm" data-x="png">Figure (PNG, 600 dpi)</button><button type="button" class="btn sm" data-x="svg">SVG</button><button type="button" class="btn sm" data-x="py">Python script</button><button type="button" class="btn sm" data-x="csv">CSV</button><button type="button" class="btn sm" data-x="log">Add to log</button></div>
+    <div class="sbar"><button type="button" class="btn danger" data-x="delete">Delete</button><button type="button" class="btn" data-x="dup">Duplicate</button></div>`;
+  paintTable(); paintResults();
+  if(!$("#asDlg").open) $("#asDlg").showModal();
+}
+function paintTable(){
+  const a=A1(); if(!a) return;
+  const M=MODELS[a.model];
+  let h=`<thead><tr><th>#</th><th>${esc(M.xl)} (${esc(a.xu||"x")})</th>${Array.from({length:a.reps},(_,j)=>`<th>${esc(M.yl)} ${a.reps>1?j+1:""}</th>`).join("")}<th></th></tr></thead><tbody>`;
+  arr(a.rows).forEach((r,i)=>{h+=`<tr data-r="${i}"${arr(a.off).includes(i)?' class="off"':""}><td><button type="button" class="mini" data-off="${i}" aria-label="Leave row ${i+1} in or out">${i+1}</button></td><td class="x"><input data-c="0" inputmode="decimal" value="${esc(r[0]??"")}" aria-label="x, row ${i+1}"></td>${Array.from({length:a.reps},(_,j)=>`<td><input data-c="${j+1}" inputmode="decimal" value="${esc(r[j+1]??"")}" aria-label="y${j+1}, row ${i+1}"></td>`).join("")}<td class="rm"><button type="button" class="mini" data-delrow="${i}" aria-label="Delete row ${i+1}"><i class="i i-x"></i></button></td></tr>`});
+  $("#dtab").innerHTML=h+"</tbody>";
+}
+function paintResults(){
+  const a=A1(); if(!a) return;
+  const M=MODELS[a.model], r=a.fit||{};
+  let h="";
+  if(r.err) h=`<div class="warnbox">${esc(r.err)}</div>`;
+  else{
+    const ci=i=>r.se[i]?`${fmtNum(r.p[i]-r.t*r.se[i],3)} to ${fmtNum(r.p[i]+r.t*r.se[i],3)}`:"";
+    const rows=[];
+    M.params.forEach((n,i)=>{
+      if(M.log&&i===2){const ic=Math.pow(10,r.p[2]);const lab=a.model==="dose"?(r.p[3]<0?"IC50":"EC50"):"EC50";
+        rows.push(`<div class="par main"><span class="nm">${lab}</span><span class="vv"><b>${fmtNum(ic,4)}</b> ${esc(a.xu)}<small>95 % CI ${r.se[2]?`${fmtNum(Math.pow(10,r.p[2]-r.t*r.se[2]),3)} to ${fmtNum(Math.pow(10,r.p[2]+r.t*r.se[2]),3)}`:"–"} · log ${fmtNum(r.p[2],4)} ± ${fmtNum(r.se[2],2)}</small></span></div>`);return}
+      const unit=/Km|K½|Ki|Kd/.test(n)?a.xu:/Vmax|Bmax|Bottom|Top|Span|Plateau|Y0|Intercept/.test(n)?a.yu:n==="k"?(a.xu?a.xu+"⁻¹":""):"";
+      rows.push(`<div class="par${i<2&&!M.std?" main":""}"><span class="nm">${esc(n)}${r.free[i]?"":" (fixed)"}</span><span class="vv"><b>${fmtNum(r.p[i],4)}</b> ${esc(unit)}${r.free[i]?`<small>± ${fmtNum(r.se[i],3)} (SE)${ci(i)?" · 95 % CI "+ci(i):""}</small>`:""}</span></div>`);
+    });
+    if(a.model==="decay"||a.model==="assoc"){const ki=a.model==="decay"?1:2,k=r.p[ki],th=Math.LN2/k,se=r.se[ki]?th*r.se[ki]/k:0;
+      rows.push(`<div class="par main"><span class="nm">Half-life</span><span class="vv"><b>${fmtNum(th,4)}</b> ${esc(a.xu)}<small>± ${fmtNum(se,3)}</small></span></div>`)}
+    const kc=kcatOf(a);
+    if(kc){rows.push(`<div class="par main"><span class="nm">kcat</span><span class="vv"><b>${fmtNum(kc.kcat,4)}</b> s⁻¹<small>± ${fmtNum(kc.kse,3)}</small></span></div>`);
+      if(kc.eff!=null)rows.push(`<div class="par"><span class="nm">kcat / Km</span><span class="vv"><b>${fmtNum(kc.eff,4)}</b> M⁻¹ s⁻¹<small>± ${fmtNum(kc.effse,3)}</small></span></div>`)}
+    h=`<div class="params">${rows.join("")}</div><p class="qual"><b>R²</b> ${fmtNum(r.r2,4)} · <b>n</b> ${r.n} points, ${r.df} degrees of freedom · <b>Sy.x</b> ${fmtNum(r.sy,3)}${a.weight==="rel"?" (relative weighting)":""}</p>`
+      +(r.warn&&r.warn.length?`<div class="warnbox">${r.warn.map(esc).join("<br>")}</div>`:"");
+    if(a.model==="mm"){
+      const alt=altFit(a,"subinh");
+      if(alt&&alt.aicc<r.aicc-2&&alt.p[2]>0) h+=`<div class="info">Substrate inhibition fits these data better (AICc lower by ${fmtNum(r.aicc-alt.aicc,2)}, Ki ≈ ${fmtNum(alt.p[2],3)} ${esc(a.xu)}). <button type="button" class="txt" data-x="usesub">Switch model</button></div>`;
+    }
+  }
+  $("#resBox").innerHTML=h;
+  paintChart(); paintUnknowns();
+  const M2=MODELS[a.model];
+  $("#tgl").innerHTML=(!r.err?[`<button type="button" class="chip" data-t="logx" aria-pressed="${!!view.logx}">Log x</button>`,
+    a.model==="mm"?`<button type="button" class="chip" data-t="lb" aria-pressed="${view.lb}">Lineweaver-Burk view</button>`:"",
+    `<button type="button" class="chip" data-t="resid" aria-pressed="${view.resid}">Residuals</button>`]:[]).join("");
+  void M2;
+}
+function altFit(a,model){const M=MODELS[model],{X,Y}=points(a);if(X.length<=M.params.length+1)return null;const r=fitLM(M.f,X,Y,a.weight==="rel"?Y.map(y=>1/Math.max(y*y,1e-30)):Y.map(()=>1),M.guess(X,Y),M.params.map(()=>true));return r.err?null:r}
+function chartSpec(a,print){
+  const M=MODELS[a.model],r=a.fit,S=summary(a),on=S.filter(s=>!s.off);
+  if(!S.length) return null;
+  const logx=!!view.logx&&S.every(s=>s.x>0||M.log);
+  const xsAll=S.map(s=>s.x).filter(x=>!logx||x>0); if(!xsAll.length) return null;
+  let xmin=Math.min(...xsAll),xmax=Math.max(...xsAll);
+  if(logx){xmin/=1.6;xmax*=1.6}else{const pad=(xmax-xmin)*.05||1;xmin=Math.min(0,xmin-pad);xmax+=pad}
+  const pc=print?{d:"#1f4e9c",f:"#c0392b",o:"#999"}:{};
+  if(view.lb&&a.model==="mm"&&r&&!r.err){
+    const pts=on.filter(s=>s.x>0&&s.m>0).map(s=>[1/s.x,1/s.m]);if(!pts.length)return null;
+    const ix=pts.map(p=>p[0]),iy=pts.map(p=>p[1]);const x1=Math.max(...ix)*1.1,x0=-1/r.p[1]*1.1;
+    const line=[[x0,r.p[1]/r.p[0]*x0+1/r.p[0]],[x1,r.p[1]/r.p[0]*x1+1/r.p[0]]];
+    const ys=iy.concat(line.map(p=>p[1]),[0]);
+    return {print,w:print?640:480,h:print?400:330,x:{min:Math.min(x0,0),max:x1,label:`1 / ${M.xl} (1/${a.xu})`},y:{min:Math.min(...ys)*1.05,max:Math.max(...ys)*1.08,label:`1 / ${M.yl} (1/${a.yu})`},zero:true,
+      series:[{type:"line",data:line,color:"var(--accent2)",pcolor:pc.f,dash:"6 4"},{type:"pts",data:pts,color:"var(--accent)",pcolor:pc.d}]};
+  }
+  if(view.resid&&r&&!r.err){
+    const pts=[];arr(a.rows).forEach((row,i)=>{const x=num(row[0]);if(x==null||arr(a.off).includes(i)||(M.log&&x<=0))return;for(let j=1;j<=a.reps;j++){const y=num(row[j]);if(y!=null)pts.push([x,y-M.f(x,r.p)])}});
+    const ys=pts.map(p=>p[1]),m=Math.max(...ys.map(Math.abs))*1.15||1;
+    return {print,w:print?640:480,h:print?300:240,x:{min:xmin,max:xmax,log:logx,label:`${M.xl} (${a.xu})`},y:{min:-m,max:m,label:"residual"},zero:true,series:[{type:"pts",data:pts,color:"var(--accent)",pcolor:pc.d,r:3.6}]};
+  }
+  /* the curve stays where the data are: no negative concentrations or times */
+  const c0=logx?xmin:Math.max(xmin,Math.min(0,...xsAll)),curve=[];if(r&&!r.err){for(let i=0;i<=160;i++){const x=logx?Math.pow(10,Math.log10(xmin)+i/160*(Math.log10(xmax)-Math.log10(xmin))):c0+i/160*(xmax-c0);if(M.log&&x<=0)continue;const y=M.f(x,r.p);if(isFinite(y))curve.push([x,y])}}
+  const ys=S.flatMap(s=>[s.m-s.sd,s.m+s.sd]).concat(curve.map(c=>c[1]));
+  let ymin=Math.min(0,...ys),ymax=Math.max(...ys);const pad=(ymax-ymin)*.08||1;ymax+=pad;if(ymin<0)ymin-=pad;
+  return {print,w:print?640:480,h:print?400:330,x:{min:xmin,max:xmax,log:logx,label:`${M.xl} (${a.xu})`},y:{min:ymin,max:ymax,label:`${M.yl} (${a.yu})`},
+    series:[{type:"line",data:curve,color:"var(--accent2)",pcolor:pc.f,width:2.4},{type:"pts",data:S.filter(s=>s.off).map(s=>[s.x,s.m,s.sd]),color:"var(--dim)",pcolor:pc.o,hollow:true},{type:"pts",data:on.map(s=>[s.x,s.m,s.sd]),color:"var(--accent)",pcolor:pc.d}]};
+}
+function paintChart(){const a=A1();if(!a)return;const sp=chartSpec(a);$("#chartBox").innerHTML=sp?svgChart(sp):`<p class="empty" style="padding:30px 10px">Enter data to see the plot.</p>`}
+function paintUnknowns(){
+  const a=A1(); if(!a) return; const M=MODELS[a.model];
+  if(!M.std){$("#unkBox").innerHTML="";return}
+  const r=a.fit, {X}=points(a), lo=X.length?Math.min(...X):0, hi=X.length?Math.max(...X):0;
+  const U=arr(a.unknowns);
+  $("#unkBox").innerHTML=`<h4>Unknowns</h4><div style="display:flex;flex-direction:column;gap:6px">${U.map((u,i)=>{
+    const y=num(u[1]),d=num(u[2])||1,x=r&&!r.err&&y!=null?M.inv(y,r.p,X):NaN,ok=isFinite(x),out=ok&&(x<lo||x>hi);
+    return `<div class="unk" data-u="${i}"><input data-k="0" value="${esc(u[0]??"")}" placeholder="Sample" aria-label="Sample name"><input data-k="1" inputmode="decimal" value="${esc(u[1]??"")}" placeholder="${esc(M.yl)}" aria-label="Signal"><input data-k="2" inputmode="decimal" value="${esc(u[2]??"")}" placeholder="dil. ×" aria-label="Dilution factor"><button type="button" class="mini" data-delu="${i}" aria-label="Remove"><i class="i i-x"></i></button>
+      <span class="unkres" style="grid-column:1/-1;${out?"color:var(--gold)":""}">${ok?`= <b>${fmtNum(x*d,4)}</b> ${esc(a.xu)}${d!==1?` (${fmtNum(x,4)} before ×${fmtNum(d,4)})`:""}${out?" · outside the standards: extrapolated":""}`:y!=null?"outside the curve":""}</span></div>`}).join("")}</div>
+    <div class="btnrow" style="margin-top:6px"><button type="button" class="btn sm" data-x="addunk">+ Unknown</button>${U.length?`<button type="button" class="btn sm ghost" data-x="copyunk">Copy results</button>`:""}</div>`;
+}
+/* ---------- events in the assay view ---------- */
+$("#asBody").addEventListener("input",e=>{
+  const a=A1(); if(!a) return; const t=e.target;
+  if(t.id==="aTitle"){a.title=t.value;clearTimeout(saveT);saveT=setTimeout(()=>{store.save();render()},400);return}
+  if(t.id==="aProj"){a.proj=t.value;touch(a);return}
+  if(t.id==="aXu"||t.id==="aYu"){a[t.id==="aXu"?"xu":"yu"]=t.value.trim();touch(a);return}
+  if(t.id==="aNotes"){a.notes=t.value;clearTimeout(saveT);saveT=setTimeout(()=>store.save(),500);return}
+  if(t.id==="aEnz"){a.enz=t.value;touch(a);return}
+  if(t.dataset.fix!=null){a.fix=obj(a.fix);a.fix[t.dataset.fix]=t.value.trim();touch(a);return}
+  const row=t.closest("[data-r]"); if(row&&t.dataset.c!=null){a.rows[+row.dataset.r][+t.dataset.c]=t.value;touch(a);return}
+  const u=t.closest("[data-u]"); if(u&&t.dataset.k!=null){a.unknowns[+u.dataset.u][+t.dataset.k]=t.value;clearTimeout(saveT);saveT=setTimeout(()=>{store.save();const f=document.activeElement;const id=f&&f.closest("[data-u]")?[f.closest("[data-u]").dataset.u,f.dataset.k]:null;paintUnknowns();if(id){const el=$(`[data-u="${id[0]}"] [data-k="${id[1]}"]`);if(el){el.focus();const v=el.value;el.setSelectionRange(v.length,v.length)}}},400)}
+});
+$("#asBody").addEventListener("change",e=>{
+  const a=A1(); if(!a) return; const t=e.target;
+  if(t.id==="aModel"){const old=MODELS[a.model];a.model=t.value;a.fix={};if(a.xu===old.xu)a.xu=MODELS[a.model].xu;if(a.yu===old.yu)a.yu=MODELS[a.model].yu;refit(a);store.save();openAssay(a.id);render();return}
+  if(t.id==="aW"){a.weight=t.value;touch(a,true);return}
+  if(t.id==="aEnzU"){a.enzu=t.value;touch(a,true);return}
+});
+$("#asBody").addEventListener("click",async e=>{
+  const a=A1(); if(!a) return;
+  const tg=e.target.closest("[data-t]"); if(tg){const k=tg.dataset.t;view[k]=!view[k];if(k==="lb"&&view.lb)view.resid=false;if(k==="resid"&&view.resid)view.lb=false;paintResults();return}
+  const off=e.target.closest("[data-off]"); if(off){const i=+off.dataset.off;a.off=arr(a.off).includes(i)?a.off.filter(x=>x!==i):[...arr(a.off),i];paintTable();touch(a,true);return}
+  const dr=e.target.closest("[data-delrow]"); if(dr){const i=+dr.dataset.delrow;a.rows.splice(i,1);a.off=arr(a.off).filter(x=>x!==i).map(x=>x>i?x-1:x);paintTable();touch(a,true);return}
+  const du=e.target.closest("[data-delu]"); if(du){a.unknowns.splice(+du.dataset.delu,1);store.save();paintUnknowns();return}
+  const x=e.target.closest("[data-x]"); if(!x) return;
+  switch(x.dataset.x){
+    case "close": $("#asDlg").close(); break;
+    case "addrow": a.rows.push(Array(a.reps+1).fill(""));paintTable();store.save();{const ins=$$("#dtab tbody tr:last-child input");if(ins[0])ins[0].focus()}break;
+    case "addrep": if(a.reps>=8){toast("Up to 8 replicates");break}a.reps++;a.rows.forEach(r=>{while(r.length<a.reps+1)r.push("")});openAssay(a.id);touch(a,true);break;
+    case "delrep": if(a.reps<=1)break;if(a.rows.some(r=>(r[a.reps]||"").trim())&&!confirm(`Remove replicate ${a.reps} and its values?`))break;a.rows.forEach(r=>r.splice(a.reps,1));a.reps--;openAssay(a.id);touch(a,true);break;
+    case "paste": $("#pText").value="";$("#pasteDlg").showModal();break;
+    case "addunk": a.unknowns=arr(a.unknowns);a.unknowns.push(["","",""]);store.save();paintUnknowns();{const ins=$$("#unkBox .unk:last-of-type input");if(ins[0])ins[0].focus()}break;
+    case "copyunk":{const M=MODELS[a.model],{X}=points(a);const lines=[["Sample",MODELS[a.model].yl,"Dilution",`Result (${a.xu})`].join("\t")];
+      for(const u of arr(a.unknowns)){const y=num(u[1]),d=num(u[2])||1,v=a.fit&&!a.fit.err&&y!=null?M.inv(y,a.fit.p,X)*d:NaN;lines.push([u[0],u[1],d,isFinite(v)?plainNum(v,5):""].join("\t"))}
+      copyText(lines.join("\n"),"Results copied");break}
+    case "usesub": a.model="subinh";refit(a);store.save();openAssay(a.id);render();break;
+    case "png":{const sp=chartSpec(a,true);if(!sp){toast("Nothing to draw");break}try{const blob=await svgToPng(svgChart(sp),6.5,600,"#ffffff");saveFile(`${slug(a)}.png`,blob,"image/png")}catch(_){toast("Couldn't draw the figure")}break}
+    case "svg":{const sp=chartSpec(a,true);if(!sp){toast("Nothing to draw");break}saveFile(`${slug(a)}.svg`,svgChart(sp));break}
+    case "csv": saveFile(`${slug(a)}.csv`,csvOf(a)); break;
+    case "py": saveFile(`fit_${slug(a).replace(/-/g,"_")}.py`,pyOf(a)); break;
+    case "log":{const r=a.fit;if(!r||r.err){toast("Fit the data first");break}
+      if(addToLog(`${a.title||"Assay"} (${MODELS[a.model].name}): ${keyLine(a)}; R² ${fmtNum(r.r2,4)}, n = ${r.n}.${a.notes?"\n"+a.notes:""}`,"result",a.proj))toast("Added to the research log");else toast("Couldn't write the log");break}
+    case "dup":{const c=JSON.parse(JSON.stringify(a));c.id=uid();c.title=(a.title||"Assay")+" (copy)";c.created=c.updated=Date.now();D().assays.push(c);store.save();render();openAssay(c.id);toast("Duplicated");break}
+    case "delete": if(!confirm(`Delete “${a.title||"this assay"}”?`))break;D().assays=A().filter(z=>z.id!==a.id);store.save();$("#asDlg").close();render();toast("Deleted");break;
+  }
+});
+SuiteLink.press("article.acard",c=>{const a=A().find(x=>x.id===c.dataset.id); return a?[
+  {icon:"right",label:"Open",run:()=>openAssay(a.id)},
+  {icon:"dup",label:"Duplicate",run:()=>{const n=JSON.parse(JSON.stringify(a)); n.id=uid(); n.title=(a.title||"Assay")+" (copy)"; n.created=n.updated=Date.now(); D().assays.push(n); store.save(); render(); openAssay(n.id)}},
+  {icon:"download",label:"Save the data as CSV",run:()=>saveFile(`${slug(a)}.csv`,csvOf(a))},
+  {danger:true,icon:"trash",label:"Delete",run:()=>{if(!confirm(`Delete “${a.title||"this assay"}”?`)) return; const was=A().slice(); D().assays=A().filter(z=>z.id!==a.id); store.save(); render(); SuiteLink.undo("Deleted",()=>{D().assays=was; store.save(); render()})}}]:null});
+$("#asDlg").addEventListener("close",()=>{const a=A1();if(a){clearTimeout(saveT);refit(a);store.save()}cur=null;render()});
+$("#pGo").addEventListener("click",()=>{
+  const a=A1(); if(!a) return;
+  const rows=parseTable($("#pText").value).filter(r=>r.length&&num(r[0])!=null);
+  if(!rows.length){toast("No numeric rows found");return}
+  const reps=Math.max(1,Math.min(8,Math.max(...rows.map(r=>r.slice(1).filter(c=>c!=="").length))));
+  const norm=rows.map(r=>{const out=[r[0]];for(let j=1;j<=reps;j++)out.push(r[j]??"");return out});
+  if($("#pReplace").checked){a.rows=norm;a.off=[];a.reps=reps}
+  else{if(reps>a.reps){a.reps=reps;a.rows.forEach(r=>{while(r.length<reps+1)r.push("")})}a.rows=a.rows.filter(r=>r.some(c=>String(c).trim())).concat(norm.map(r=>{while(r.length<a.reps+1)r.push("");return r}))}
+  $("#pasteDlg").close(); refit(a); store.save(); openAssay(a.id); toast(`${rows.length} rows, ${reps} replicate${reps>1?"s":""}`);
+});
+const slug=a=>(a.title||"assay").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"assay";
+function csvOf(a){
+  const M=MODELS[a.model],r=a.fit,rows=[[`x (${a.xu})`,...Array.from({length:a.reps},(_,j)=>`y${j+1} (${a.yu})`),"included"]];
+  arr(a.rows).forEach((row,i)=>rows.push([...row.slice(0,a.reps+1),arr(a.off).includes(i)?"no":"yes"]));
+  rows.push([]);rows.push(["Model",M.name]);rows.push(["Equation",M.eq]);
+  if(r&&!r.err){rows.push(["Parameter","Value","SE","95% CI low","95% CI high"]);M.params.forEach((n,i)=>rows.push([n,plainNum(r.p[i],6),plainNum(r.se[i],4),plainNum(r.p[i]-r.t*r.se[i],5),plainNum(r.p[i]+r.t*r.se[i],5)]));
+    rows.push(["R2",plainNum(r.r2,6)]);rows.push(["n",r.n]);rows.push(["df",r.df]);rows.push(["Sy.x",plainNum(r.sy,5)]);rows.push(["Weighting",a.weight==="rel"?"1/y^2":"none"])}
+  return toCSV(rows);
+}
+/* a complete Python script that redoes the fit with SciPy and saves the figure at 600 dpi */
+function pyOf(a){
+  const M=MODELS[a.model],r=a.fit||{};
+  const X=[],Y=[];arr(a.rows).forEach((row,i)=>{const x=num(row[0]);if(x==null||arr(a.off).includes(i)||(M.log&&x<=0))return;for(let j=1;j<=a.reps;j++){const y=num(row[j]);if(y!=null){X.push(x);Y.push(y)}}});
+  const PYF={mm:"vmax * x / (km + x)",hill:"vmax * x**n / (k_half**n + x**n)",subinh:"vmax * x / (km + x * (1 + x / ki))",binding:"bmax * x / (kd + x)",
+    dose:"bottom + (top - bottom) / (1 + 10 ** ((log_ec50 - np.log10(x)) * hill))",logistic:"bottom + (top - bottom) / (1 + 10 ** ((log_ec50 - np.log10(x)) * hill))",
+    linear:"a + b * x",origin:"b * x",quad:"a + b * x + c * x**2",decay:"span * np.exp(-k * x) + plateau",assoc:"y0 + (plateau - y0) * (1 - np.exp(-k * x))"};
+  const PYP={mm:["vmax","km"],hill:["vmax","k_half","n"],subinh:["vmax","km","ki"],binding:["bmax","kd"],dose:["bottom","top","log_ec50","hill"],logistic:["bottom","top","log_ec50","hill"],
+    linear:["a","b"],origin:["b"],quad:["a","b","c"],decay:["span","k","plateau"],assoc:["y0","plateau","k"]};
+  const pn=PYP[a.model], p0=(r.p||M.guess(X,Y)).map(v=>plainNum(v,6)||"1");
+  const free=r.free||pn.map(()=>true);
+  const fixed=pn.map((n,i)=>free[i]?null:`${n}=${plainNum(r.p[i],8)}`).filter(Boolean);
+  const freeN=pn.filter((_,i)=>free[i]);
+  const name=(a.title||"assay").replace(/"/g,"'");
+  return `#!/usr/bin/env python3
+"""Fit "${name}" with ${M.name}: ${M.eq}
+
+Written by the SciAscent Assays app on ${todayStr()}. It repeats the fit with SciPy,
+prints the parameters with standard errors and 95 % confidence intervals, shows the plot
+and saves it at 600 dpi.
+
+Usage:
+  python ${"fit_"+slug(a).replace(/-/g,"_")}.py                 # show and save ${slug(a)}.png
+  python ${"fit_"+slug(a).replace(/-/g,"_")}.py --out fig.png --dpi 600 --no-show
+  python ${"fit_"+slug(a).replace(/-/g,"_")}.py --data mydata.csv  # x in column 1, replicates after
+"""
+import argparse
+import sys
+
+import numpy as np
+from scipy import stats
+from scipy.optimize import curve_fit
+import matplotlib.pyplot as plt
+
+X = np.array([${X.map(v=>plainNum(v,8)).join(", ")}])
+Y = np.array([${Y.map(v=>plainNum(v,8)).join(", ")}])
+X_LABEL = "${M.xl} (${a.xu})"
+Y_LABEL = "${M.yl} (${a.yu})"
+${fixed.length?`FIXED = dict(${fixed.join(", ")})  # held constant in the app\n`:""}
+
+def model(x, ${pn.join(", ")}):
+    return ${PYF[a.model]}
+
+
+def fit_model(x, y):
+    """Least-squares fit; returns parameters, standard errors and the fitted function."""
+${fixed.length?`    def f(x, ${freeN.join(", ")}):
+        return model(x, ${pn.map((n,i)=>free[i]?n:`FIXED["${n}"]`).join(", ")})
+`:`    f = model
+`}    p0 = [${pn.map((n,i)=>free[i]?p0[i]:null).filter(v=>v!=null).join(", ")}]
+    sigma = ${a.weight==="rel"?"np.abs(y)  # relative weighting (1/y^2)":"None"}
+    popt, pcov = curve_fit(f, x, y, p0=p0, sigma=sigma, maxfev=20000)
+    perr = np.sqrt(np.diag(pcov))
+    return popt, perr, f
+
+
+def read_csv(path):
+    rows = np.genfromtxt(path, delimiter=",", skip_header=0, invalid_raise=False)
+    rows = rows[~np.isnan(rows[:, 0])]
+    xs, ys = [], []
+    for row in rows:
+        for v in row[1:]:
+            if not np.isnan(v):
+                xs.append(row[0])
+                ys.append(v)
+    return np.array(xs), np.array(ys)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", help="CSV with x in the first column and replicates after it (default: the data above)")
+    ap.add_argument("--out", default="${slug(a)}.png", help="figure file (default: %(default)s)")
+    ap.add_argument("--dpi", type=int, default=600, help="figure resolution (default: %(default)s)")
+    ap.add_argument("--logx", action="store_true", default=${M.log?"True":"False"}, help="logarithmic x axis")
+    ap.add_argument("--linx", dest="logx", action="store_false", help="linear x axis")
+    ap.add_argument("--no-show", action="store_true", help="save the figure without opening a window")
+    args = ap.parse_args()
+
+    x, y = (read_csv(args.data) if args.data else (X, Y))
+    popt, perr, f = fit_model(x, y)
+    names = ${JSON.stringify(freeN)}
+    dof = max(1, len(x) - len(popt))
+    t = stats.t.ppf(0.975, dof)
+    resid = y - f(x, *popt)
+    r2 = 1 - np.sum(resid**2) / np.sum((y - y.mean())**2)
+    for n, v, e in zip(names, popt, perr):
+        print(f"{n:>10} = {v:.6g} ± {e:.3g}  (95 % CI {v - t*e:.4g} to {v + t*e:.4g})")
+    print(f"{'R^2':>10} = {r2:.5f}   n = {len(x)}, dof = {dof}")
+
+    fig, ax = plt.subplots(figsize=(6.5, 4.2))
+    ux = np.unique(x)
+    means = np.array([y[x == u].mean() for u in ux])
+    sds = np.array([y[x == u].std(ddof=1) if np.sum(x == u) > 1 else 0 for u in ux])
+    ax.errorbar(ux, means, yerr=sds, fmt="o", color="#1f4e9c", ecolor="#1f4e9c", capsize=3, label="data (mean ± SD)")
+    lo, hi = ux.min(), ux.max()
+    xx = np.logspace(np.log10(lo / 1.6), np.log10(hi * 1.6), 400) if args.logx else np.linspace(min(0, lo), hi * 1.05, 400)
+    ax.plot(xx, f(xx, *popt), color="#c0392b", lw=2, label="fit")
+    if args.logx:
+        ax.set_xscale("log")
+    ax.set_xlabel(X_LABEL)
+    ax.set_ylabel(Y_LABEL)
+    ax.set_title("${name.replace(/\\/g,"")}")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(args.out, dpi=args.dpi)
+    print(f"saved {args.out} at {args.dpi} dpi")
+    if not args.no_show:
+        plt.show()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`;
+}
+
+/* ======================================================= backup */
+$("#exportBtn").addEventListener("click",()=>saveFile(`assays-${stamp()}.json`,JSON.stringify({app:"assays",version:1,exported:new Date().toISOString(),assays:A().map(a=>({...a,fit:undefined}))},null,1)));
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.assays)) throw 0;
+    const ids=new Set(A().map(x=>x.id)); let n=0;
+    for(const x of o.assays) if(x&&x.model&&MODELS[x.model]&&Array.isArray(x.rows)&&!ids.has(x.id)){const c={...x,id:x.id||uid()};refit(c);D().assays.push(c);n++}
+    store.save(); render(); toast(`Imported ${n} assay${n===1?"":"s"}`);
+  }catch(_){toast("Choose a .json backup exported from Assays")}
+  e.target.value="";
+});
+window.suiteReceive=msg=>{if(msg&&msg.open)openAssay(msg.open)};
+D().assays=A().filter(a=>MODELS[a.model]).map(a=>({...a,id:a.id||uid(),title:str(a.title),xu:str(a.xu),yu:str(a.yu),reps:clamp(Math.round(+a.reps||1),1,8),
+  rows:arr(a.rows).filter(Array.isArray).map(r=>r.map(str)),off:arr(a.off).filter(Number.isInteger),unknowns:arr(a.unknowns).filter(Array.isArray).map(r=>r.map(str)),fix:obj(a.fix),
+  fit:a.fit&&typeof a.fit==="object"&&(a.fit.err||Array.isArray(a.fit.p))?a.fit:null}));
+for(const a of A()) if(!a.fit) refit(a);
+setupMenu(); render(); $("#sync").textContent=store.status();
+backupReminder("assays","assays.v1");
+window.__assay={fitLM,MODELS,tinv,refit,EXAMPLES,newAssay,pyOf,csvOf,store};
+})();
+</script>
+</body>
+</html>

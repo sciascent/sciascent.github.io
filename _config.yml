@@ -1,0 +1,47 @@
+title: SciAscent
+tagline: Research app for Android, iPhone, Windows and Mac
+description: A research app for Android, iPhone, iPad, Windows and Mac for computational and experimental (bio)chemistry, with a lab notebook, literature hub, workbench, structure studio and paper kit. Works offline, no account, free.
+url: https://sciascent.github.io
+lang: en
+image: /assets/img/sciascent.png
+
+# The apps. The files keep their names; change the version, the sizes and SHA256SUMS.txt when a new release is made.
+version: 5.8.0
+apk: SciAscent.apk
+apk_size: 8.7 MB
+# The Windows installer is just under the 100 MiB that GitHub takes for one file, and every new one stays in the history of the
+# repository. To keep the repository small, attach it to a release instead and write its address here:
+# https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent-Setup.exe
+windows: SciAscent-Setup.exe
+windows_size: 102 MB
+# The disk images for Macs, with an Apple chip and with an Intel processor. The same limit holds for them.
+mac: SciAscent.dmg
+mac_size: 89 MB
+mac_intel: SciAscent-Intel.dmg
+mac_intel_size: 103 MB
+# iPhone and iPad: the folder with the web app (source/web/stage.py). Once people have installed it, this address must not change.
+ios: app/
+
+# The two scripts for clusters, separate downloads explained in the guide.
+hpc_script: sciascent_hpc.py
+bench_script: sciascent_bench.py
+
+repo_url: https://github.com/sciascent/sciascent.github.io
+
+# Who makes it: one sentence above the footer, and a link in it.
+author: Alexandre V. Pinto
+author_url: https://arvpinto.github.io/
+author_label: Other tools by the author
+
+license:
+  name: MIT licence
+  url: https://github.com/sciascent/sciascent.github.io/blob/main/LICENSE
+
+plugins:
+  - jekyll-seo-tag
+
+# In the repository, but not a part of the site.
+exclude:
+  - source
+  - README.md
+  - SECURITY.md

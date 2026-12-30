@@ -1,0 +1,3 @@
+# The rest of the Android app
+
+These are the classes of `SciAscent.apk` that are not in `../src`: the screens (`WebActivity` and the six small ones), the server on `127.0.0.1` that gives them the pages (`LocalServer`, which answers only with the token that the app itself sets), and the store of the automatic backups. They were read back from the released app with [jadx](https://github.com/skylot/jadx), so names of variables and comments are missing. They are here so that everything the app does can be read; what is packaged is still the `classes.dex` of the last release (see "Build and package" in `../../BUILD.md`).

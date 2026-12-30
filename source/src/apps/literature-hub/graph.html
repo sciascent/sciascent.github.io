@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Topic map</title>
+<style>
+/*@include app-kit.css*/
+/*@include net-map.css*/
+.wrap{max-width:none}
+html[data-look] body .card.pmap{margin:0!important;height:max(360px,calc(100dvh - var(--pm-top,64px) - var(--dock) - 14px - env(safe-area-inset-bottom,0px)))}
+@media (min-width:900px){html[data-look] body .card.pmap{height:max(420px,calc(100dvh - var(--pm-top,64px) - 18px))}}
+@media (max-height:560px){html[data-look] body .card.pmap{height:max(280px,calc(100dvh - var(--pm-top,64px) - var(--dock) - 10px))}}
+html[data-look] .wrap.on{padding-bottom:0!important}
+.start{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:18px auto 0}
+.start button{display:flex;align-items:center;gap:14px;text-align:left;min-height:60px;padding:10px 16px;border-radius:18px;background:var(--g-clear);box-shadow:var(--g-rim),inset 0 0 0 1px var(--g-line);color:var(--ink)}
+.start .i{color:var(--accent);width:22px;height:22px;flex:none}.start b{display:block;font-weight:500}.start small{color:var(--muted);font-size:.82rem}
+[hidden]{display:none!important}
+.picks{display:flex;flex-direction:column;max-height:min(46dvh,420px);overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}
+.picks label{display:flex;flex:none;flex-direction:row!important;align-items:flex-start;gap:12px!important;min-height:48px;padding:9px 2px;cursor:pointer;color:var(--ink)!important;border-top:1px solid var(--g-hair)}
+.picks label:first-child{border-top:0}
+.picks input{width:22px!important;height:22px!important;min-height:0!important;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.picks b{display:block;font-weight:500;font-size:.93rem;line-height:1.35;overflow-wrap:anywhere}.picks small{color:var(--muted);font-size:.79rem}
+.picks em{font-style:normal;color:var(--accent)}
+.tpick{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.84rem;color:var(--muted)}
+.addt{display:flex;gap:8px}.addt input{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header>
+    <h1>Topics<span class="n" id="total"></span></h1>
+    <div class="hbtns"><button class="ibtn" id="addBtn" aria-label="New topic" title="New topic"><i class="i i-plus"></i></button></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<dialog id="tDlg" aria-labelledby="tTitle">
+  <form class="sheet" id="tForm" autocomplete="off" novalidate>
+    <h2 id="tTitle">New topic</h2>
+    <label>Name<input id="tName" maxlength="60" placeholder="PET hydrolases"></label>
+    <div class="tpick"><span id="tCount"></span><button type="button" class="btn sm" id="tMatch" hidden></button></div>
+    <input class="search" id="tFind" type="search" placeholder="Find a paper" aria-label="Find a paper">
+    <div class="picks" id="tList"></div>
+    <p class="hint" id="tHint"></p>
+    <div class="sbar"><button type="button" class="btn danger" id="tDel">Delete</button><span class="btnrow" style="margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span></div>
+  </form>
+</dialog>
+
+<dialog id="pDlg" aria-labelledby="pTitle">
+  <form class="sheet" id="pForm" autocomplete="off" novalidate>
+    <h2>Topics of this paper</h2>
+    <p class="note" style="margin:0" id="pTitle"></p>
+    <div class="picks" id="pList"></div>
+    <div class="addt"><input id="pNew" maxlength="60" placeholder="New topic" aria-label="New topic"><button type="button" class="btn" id="pAdd">Add</button></div>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+/*__PROJECT_MAP__*/
+</script>
+<script>
+/* The papers of the library and the topics they are about, as a network. A topic is a name: it is kept in paperlib.v1 in the paper's own
+   list (papers[].tags), where the library shows it and BibTeX has it as a keyword, and in topics[] {id, name}, so that one without papers exists too. */
+(function(){
+"use strict";
+const store=makeStore("paperlib.v1",{papers:[],collections:[],topics:[]}), D=()=>store.data;
+const low=s=>str(s).trim().toLowerCase(), clip=(s,n)=>{s=str(s).replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n-1).trim()+"…":s}, plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const tags=p=>[...new Map(arr(p.tags).filter(t=>typeof t==="string"&&t.trim()).map(t=>[low(t),t.trim()])).values()];
+const papers=()=>D().papers.filter(p=>p.id&&str(p.title).trim());
+function topics(){
+  const m=new Map(); D().topics.forEach(t=>{const k=low(t.name);if(k&&!m.has(k))m.set(k,{key:k,name:str(t.name).trim(),id:t.id,added:+t.added||0,n:0})});
+  papers().forEach(p=>tags(p).forEach(t=>{const k=low(t);if(!m.has(k))m.set(k,{key:k,name:t,id:"",added:0,n:0});m.get(k).n++}));
+  return [...m.values()];
+}
+const of=k=>papers().filter(p=>tags(p).some(t=>low(t)===k));
+const author=p=>{const a=str(p.authors).split(";")[0].trim();return a.includes(",")?a.split(",")[0].trim():a.replace(/\s+[A-Z][A-Z.\- ]*$/,"")}, brief=p=>[author(p),p.year].filter(Boolean).join(" ")||clip(p.title,24);
+const about=p=>[author(p)&&author(p)+(str(p.authors).includes(";")?" et al.":""),p.venue,p.year].filter(Boolean).join(", ");
+/* the words of a topic, all of them in a title; OR and commas separate alternatives, as in the radar */
+const fits=(name,p)=>{const T=" "+low(p.title)+" ";return low(name).split(/\s+or\s+|[,;/]/).some(a=>{const W=a.replace(/["()]/g," ").split(/\s+/).filter(w=>w.length>1&&w!=="and");return W.length&&W.every(w=>T.includes(w)||(w.length>4&&w.endsWith("s")&&T.includes(w.slice(0,-1))))})};
+/* what changes goes through here, with a way back */
+function change(said,fn){const was=JSON.stringify([D().papers.map(p=>[p.id,arr(p.tags)]),D().topics]); fn(); store.save(); draw();
+  if(said) SuiteLink.undo(said,()=>{const [P,T]=JSON.parse(was),m=new Map(P); D().papers.forEach(p=>{const t=m.get(p.id);if(t&&JSON.stringify(t)!==JSON.stringify(arr(p.tags))){p.tags=t;p.updated=Date.now()}}); D().topics=T; store.save(); draw()})}
+const put=(p,name,on)=>{const k=low(name),t=tags(p).filter(x=>low(x)!==k); if(on) t.push(name.trim()); if(JSON.stringify(t)!==JSON.stringify(arr(p.tags))){p.tags=t;p.updated=Date.now()}};
+/* no commas in a name: they separate topics in the library and keywords in BibTeX */
+const tidy=s=>str(s).replace(/\s*[,;]\s*/g," / ").replace(/\s+/g," ").trim().slice(0,60);
+const make=name=>{name=tidy(name); if(name&&!D().topics.some(t=>low(t.name)===low(name))) D().topics.push({id:uid(),name,added:Date.now(),updated:Date.now()}); return name};
+
+/* ---------------- the network ---------------- */
+const VIEW="litgraph.view", view=()=>{try{return obj(JSON.parse(localStorage.getItem(VIEW)))}catch(_){return {}}}, keep=x=>{try{localStorage.setItem(VIEW,JSON.stringify({...view(),...x}))}catch(_){/* only a view */}};
+let MAP=null, LAST="";
+function net(){
+  const nodes=[], edges=[], T=topics();
+  T.forEach(t=>nodes.push({id:"t|"+t.key,type:"project",kind:"topic",key:t.key,title:t.name,t:t.added,fixed:true}));
+  papers().forEach(p=>{nodes.push({id:"p|"+p.id,type:"item",kind:p.star?"star":"paper",pid:p.id,title:p.title,short:brief(p),sub:about(p),t:+p.added||0,born:+p.added||0}); tags(p).forEach(t=>edges.push({a:"p|"+p.id,b:"t|"+low(t),k:"in"}))});
+  return {nodes,edges};
+}
+const paper=n=>D().papers.find(p=>p.id===n.pid);
+function panel(n,links,only,back){
+  const row=(x,dot,title,note,off)=>{const b=`<button type="button" data-node="${esc(x.n.id)}">${dot}<span>${esc(clip(title,70))}</span><small>${esc(note)}</small></button>`; return off?`<div class="pm-r">${b}<button type="button" class="ibtn" data-off="${esc(x.n.key)}" data-p="${esc(n.pid)}" aria-label="Disconnect from ${esc(x.n.title)}" title="Disconnect"><i class="i i-x"></i></button></div>`:b};
+  const top=n.type==="project", p=top?null:paper(n), L=top?links:links.filter(x=>x.n.type==="project"), dot=`<i class="pm-dot" style="--c:var(--accent)"></i>`, shown=L.slice(0,top?(innerWidth<900?4:6):8);
+  const head=`<div class="pm-h">${back?`<button type="button" class="ibtn pm-b" data-pm="back" aria-label="Back to the one before" title="Back"><i class="i i-left"></i></button>`:""}<div class="main"><b>${esc(clip(n.title,160))}</b><small>${top?plural(L.length,"paper"):esc(n.sub)}</small></div><button type="button" class="ibtn" data-pm="close" aria-label="Close"><i class="i i-x"></i></button></div>`;
+  return head+(shown.length?`<div class="pm-l">${shown.map(x=>top?row(x,`<i class="pm-dot" style="--c:var(${color(x.n.kind)})"></i>`,x.n.title,x.n.short||""):row(x,dot,x.n.title,"Topic",true)).join("")}${L.length>shown.length?`<small class="pm-more">and ${L.length-shown.length} more</small>`:""}</div>`:"")+
+    `<div class="btnrow">${top?`<button type="button" class="btn primary" data-edit="${esc(n.key)}" data-open>Papers and name</button>${only===n.id||!L.length?"":`<button type="button" class="btn ghost" data-pm="only" data-id="${esc(n.id)}">Only this</button>`}`
+      :`<button type="button" class="btn primary" data-topics="${esc(n.pid)}">Topics</button><button type="button" class="btn ghost" data-see="${esc(n.pid)}" data-open>In the library</button>${p&&p.doi?`<a class="btn ghost" href="https://doi.org/${esc(encodeURI(p.doi))}" target="_blank" rel="noopener">Paper</a>`:""}`}</div>`;
+}
+const color=k=>k==="topic"?"--accent":k==="star"?"--t-gold":"--t-sky", label=k=>k==="star"?"Starred":"Papers";
+const see=p=>SuiteLink.go("papers",{find:clip(p.title,40).replace(/…$/,"")});
+function hold(n,x,y,held){
+  if(!MAP) return false;
+  if(!n){SuiteLink.pop(x,y,"",menu(),null,held);return true}
+  if(n.type==="project"){SuiteLink.pop(x,y,n.title,[{icon:"edit",label:"Papers and name",run:()=>openTopic(n.key)},{icon:"eye",label:"Only this topic",run:()=>MAP.show(n.id)},{danger:true,icon:"trash",label:"Delete the topic",sub:"The papers stay",run:()=>drop(n.key)}],null,held);return true}
+  const p=paper(n); if(!p) return false;
+  SuiteLink.pop(x,y,clip(n.title,80),[{icon:"link",label:"Topics",run:()=>openPaper(p.id)},{icon:"right",label:"In the library",run:()=>see(p)},p.doi?{icon:"out",label:"Open the paper",run:()=>window.open("https://doi.org/"+encodeURI(p.doi),"_blank","noopener")}:null],null,held); return true;
+}
+const menu=()=>[{icon:"plus",label:"New topic",run:()=>openTopic("")},{icon:"target",label:"Show everything",run:()=>MAP.show("")},
+  {icon:"download",label:"Save as a picture",sub:"PNG, 17 cm wide at 600 dpi",run:async()=>{const b=await MAP.image();if(b) saveFile(`topics-${stamp()}.png`,b)}},
+  {icon:"info",label:"How it works",run:()=>{const d=SuiteKit.sheet(`<h2>How the topic map works</h2><p>Circles are topics, with the number of papers in each. Dots are papers. A paper between two topics is about both.</p><p>Drag a paper onto a topic to connect them. Tap anything to see what it is tied to, and the cross beside a topic to disconnect it.</p><p>The topics of a paper are also in the library, and in the keywords of its BibTeX.</p><div class="sx-row"><button type="button" class="sx-btn pri" data-x>Done</button></div>`);d.addEventListener("click",e=>{if(e.target.closest("[data-x]"))d.close()})}}];
+function draw(){
+  const T=topics(), P=papers(); $("#total").textContent=T.length||""; $("#wrap").classList.toggle("on",!!T.length);
+  if(!T.length){if(MAP){MAP.stop();MAP=null} start(P);return}
+  if(!MAP){
+    $("#main").innerHTML=`<div class="card pmap" id="pmap"></div>`;
+    MAP=ProjectMap($("#pmap"),{esc,panel,color,label,count:true,past:false,icon:()=>(SuiteLink.app("papers")||{}).icon||"",hold,
+      words:{one:"topic",many:"topics",All:"All topics",none:"No topic",drop:"Drop it on a topic"},
+      state:()=>({loose:papers().filter(p=>!tags(p).length).length<=60,...view()}),save:keep,menu:()=>SuiteLink.menu("Topics",menu()),
+      drop:(n,t,done)=>{const p=paper(n); done(!!p); if(p) change(`In ${clip(t.title,30)}`,()=>put(p,t.title,true))}});
+    window.__map=MAP;
+  }
+  $("#pmap").style.setProperty("--pm-top",Math.round($("#pmap").getBoundingClientRect().top+scrollY)+"px");
+  const d=net(), k=JSON.stringify(d); if(k!==LAST){LAST=k;MAP.set(d)}
+}
+/* nothing connected yet: what there is to begin with */
+function start(P){
+  LAST=""; let radar=[]; try{radar=arr(obj(JSON.parse(localStorage.getItem("litradar.v1"))).topics).filter(t=>t&&!arr(t.author).length).map(t=>str(t.q).trim()).filter(Boolean)}catch(_){/* none */}
+  const colls=D().collections.filter(c=>str(c.name).trim()&&P.some(p=>p.coll===c.id)), hits=radar.filter(q=>P.some(p=>fits(q,p)));
+  $("#main").innerHTML=P.length?`<div class="empty" style="padding-bottom:0"><b>Connect your papers by topic</b>A paper can be in several topics, and those it joins become visible.</div><div class="start"><button type="button" data-start="new"><i class="i i-plus"></i><span><b>New topic</b><small>Name it and tick its papers</small></span></button>
+    ${colls.length?`<button type="button" data-start="colls"><i class="i i-folder"></i><span><b>From your collections</b><small>${esc(clip(colls.map(c=>c.name).join(", "),60))}</small></span></button>`:""}${hits.length?`<button type="button" data-start="radar"><i class="i i-search"></i><span><b>From your radar topics</b><small>${esc(clip(hits.join(", "),60))}</small></span></button>`:""}</div>`
+    :`<div class="empty"><b>No papers yet</b>Save papers in the library and connect them by topic here.</div><div class="start"><button type="button" data-start="papers"><i class="i i-right"></i><span><b>Open the library</b><small>Add papers by DOI or title</small></span></button></div>`;
+  $("#main").onclick=e=>{const b=e.target.closest("[data-start]");if(!b)return;const k=b.dataset.start; if(k==="new")openTopic("");else if(k==="papers")SuiteLink.go("papers");
+    else if(k==="colls")change(plural(colls.length,"topic")+" made",()=>colls.forEach(c=>{const n=make(c.name);P.forEach(p=>{if(p.coll===c.id)put(p,n,true)})}));
+    else if(k==="radar")change(plural(hits.length,"topic")+" made",()=>hits.forEach(q=>{const n=make(clip(q,60));P.forEach(p=>{if(fits(q,p))put(p,n,true)})}))};
+}
+$("#main").addEventListener("click",e=>{
+  const b=e.target.closest("[data-edit],[data-topics],[data-see],[data-off]"); if(!b) return;
+  if("edit" in b.dataset) openTopic(b.dataset.edit); else if(b.dataset.topics) openPaper(b.dataset.topics);
+  else if(b.dataset.see){const p=D().papers.find(x=>x.id===b.dataset.see);if(p)see(p)}
+  else{const p=D().papers.find(x=>x.id===b.dataset.p),k=b.dataset.off;if(p)change("Disconnected",()=>{const t=topics().find(x=>x.key===k);if(t)make(t.name);put(p,k,false)})}
+});
+$("#addBtn").addEventListener("click",()=>openTopic(""));
+
+/* ---------------- a topic: its name and its papers ---------------- */
+let was=null, ticked=new Set();
+function openTopic(key){
+  const t=key?topics().find(x=>x.key===key):null; was=t; ticked=new Set(t?of(key).map(p=>p.id):[]);
+  $("#tTitle").textContent=t?"Edit topic":"New topic"; $("#tName").value=t?t.name:""; $("#tFind").value=""; $("#tHint").textContent=""; $("#tDel").style.display=t?"":"none"; paint(true); $("#tDlg").showModal(); if(!t) $("#tName").focus();
+}
+let ORDER=[];
+function paint(again){
+  const P=papers(), name=$("#tName").value, q=low($("#tFind").value), hit=new Set(name.trim().length>1?P.filter(p=>fits(name,p)).map(p=>p.id):[]), more=[...hit].filter(id=>!ticked.has(id));
+  if(again) ORDER=P.slice().sort((a,b)=>ticked.has(b.id)-ticked.has(a.id)||hit.has(b.id)-hit.has(a.id)||(b.added||0)-(a.added||0)).map(p=>p.id);
+  const by=new Map(P.map(p=>[p.id,p])), L=ORDER.map(id=>by.get(id)).filter(p=>p&&(!q||[p.title,p.authors,p.venue,p.year].join(" ").toLowerCase().includes(q)));
+  $("#tCount").textContent=plural(ticked.size,"paper"); const m=$("#tMatch"); m.hidden=!more.length; m.textContent=`Tick ${more.length===1?"the one":"the "+more.length} that match${more.length===1?"es":""}`; m.dataset.ids=JSON.stringify(more);
+  $("#tFind").hidden=P.length<8; $("#tList").innerHTML=L.slice(0,300).map(p=>`<label><input type="checkbox" value="${esc(p.id)}"${ticked.has(p.id)?" checked":""}><span><b>${esc(p.title)}</b><small>${hit.has(p.id)&&!ticked.has(p.id)?"<em>Matches the name</em> · ":""}${esc(about(p))}</small></span></label>`).join("")||`<p class="note">${P.length?"No paper matches.":"There are no papers in the library yet."}</p>`;
+}
+$("#tName").addEventListener("input",()=>paint(!$("#tFind").value)); $("#tFind").addEventListener("input",()=>paint());
+$("#tList").addEventListener("change",e=>{const i=e.target.value;e.target.checked?ticked.add(i):ticked.delete(i);$("#tCount").textContent=plural(ticked.size,"paper")});
+$("#tMatch").addEventListener("click",e=>{JSON.parse(e.target.dataset.ids||"[]").forEach(i=>ticked.add(i));paint()});
+$("#tForm").addEventListener("submit",e=>{
+  e.preventDefault(); const name=tidy($("#tName").value), k=low(name); if(!name){$("#tHint").textContent="Give the topic a name.";return}
+  if(topics().some(t=>t.key===k&&(!was||t.key!==was.key))){$("#tHint").textContent="There is a topic with that name.";return}
+  $("#tDlg").close(); change(was?"Saved":"Topic added",()=>{
+    if(was){const t=D().topics.find(x=>low(x.name)===was.key); if(t){t.name=name;t.updated=Date.now()}} make(name);
+    papers().forEach(p=>{if(was&&was.key!==k) put(p,was.key,false); put(p,name,ticked.has(p.id))})});
+  if(MAP) setTimeout(()=>MAP&&MAP.pulse("t|"+k),350);
+});
+function drop(key){const t=topics().find(x=>x.key===key); if(t) change(`${clip(t.name,30)} deleted`,()=>{D().topics=D().topics.filter(x=>low(x.name)!==key);papers().forEach(p=>put(p,key,false))})}
+$("#tDel").addEventListener("click",()=>{if(!was)return;$("#tDlg").close();drop(was.key)});
+
+/* ---------------- a paper: its topics ---------------- */
+let pid="", names=[];
+function openPaper(id){const p=D().papers.find(x=>x.id===id);if(!p)return;pid=id;const mine=new Set(tags(p).map(low));names=topics().sort((a,b)=>mine.has(b.key)-mine.has(a.key)||a.name.localeCompare(b.name)).map(t=>[t.name,mine.has(t.key),t.n]);$("#pTitle").textContent=clip(p.title,140);$("#pNew").value="";paintP();$("#pDlg").showModal()}
+const paintP=()=>{$("#pList").innerHTML=names.map(([n,on,c],i)=>`<label><input type="checkbox" value="${i}"${on?" checked":""}><span><b>${esc(n)}</b><small>${c?plural(c,"paper"):"new"}</small></span></label>`).join("")||`<p class="note">No topics yet. Name the first one below.</p>`};
+$("#pList").addEventListener("change",e=>{names[+e.target.value][1]=e.target.checked});
+const addP=()=>{const n=tidy($("#pNew").value);if(!n)return;const x=names.find(y=>low(y[0])===low(n));if(x)x[1]=true;else names.unshift([n,true,0]);$("#pNew").value="";paintP()};
+$("#pAdd").addEventListener("click",addP); $("#pNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addP()}});
+$("#pForm").addEventListener("submit",e=>{e.preventDefault();addP();$("#pDlg").close();const p=D().papers.find(x=>x.id===pid);if(p)change("Saved",()=>names.forEach(([n,on])=>{if(on)make(n);put(p,n,on)}))});
+
+setupMenu(); draw(); addEventListener("resize",()=>{if(MAP)draw()});
+/* the library, or a search, points at one of them */
+window.suiteReceive=m=>{const x=/^(topic|paper):([\s\S]+)$/.exec(m&&m.type==="kept"?m.id:"");if(x)setTimeout(()=>{draw();if(MAP){if(MAP.only)MAP.show("");MAP.focus((x[1]==="topic"?"t|":"p|")+x[2])}},120)};
+/* papers and topics changed in the library */
+const again=()=>{if(document.querySelector("dialog[open]:not(.pm-back)"))return;const r=localStorage.getItem("paperlib.v1");if(r&&r!==JSON.stringify(D())){store.reload();["papers","collections","topics"].forEach(k=>{D()[k]=arr(D()[k]).filter(x=>x&&typeof x==="object")});draw()}};
+addEventListener("storage",e=>{if(e.key==="paperlib.v1")again()});document.addEventListener("visibilitychange",()=>{if(!document.hidden)again()});
+window.__graph={topics,fits,draw,openTopic,openPaper};
+})();
+</script>
+</body>
+</html>

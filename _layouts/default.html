@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}" data-mode="dark" data-palette="cherenkov">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% seo %}
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark light">
+    <script src="{{ '/assets/js/theme.js' | relative_url }}?v={{ site.github.build_revision }}"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ '/assets/img/favicon.svg' | relative_url }}">
+    <link rel="apple-touch-icon" href="{{ '/assets/img/icons/app-192.png' | relative_url }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ '/assets/fonts/plex-sans-latin-400.woff2' | relative_url }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ '/assets/fonts/plex-sans-latin-500.woff2' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.github.build_revision }}">
+  </head>
+  <body id="top" class="page-{{ page.kind | default: 'plain' }}">
+    <a class="skip" href="#content">Skip to the content</a>
+
+    <header class="topbar">
+      <nav class="wrap topbar-in" aria-label="Main">
+        <a class="brand" href="{{ '/' | relative_url }}" aria-label="SciAscent, home">
+          {%- comment -%} The ascent line of this mark fills as the page is read (site.js). {%- endcomment %}
+          {% include mark.html id="top" %}
+          {% include wordmark.html %}
+        </a>
+        <ul class="nav-links" role="list">
+          <li><a href="{{ '/#demo' | relative_url }}">Demo</a></li>
+          <li class="wide"><a href="{{ '/#suites' | relative_url }}">Suites</a></li>
+          <li><a href="{{ '/guide/' | relative_url }}"{% if page.kind == 'guide' %} aria-current="page"{% endif %}>Guide</a></li>
+          <li class="wide"><a href="{{ site.repo_url }}">GitHub</a></li>
+          <li class="look">
+            <button type="button" class="icon-btn" id="look-btn" aria-expanded="false" aria-controls="look" aria-label="Colours"><span class="look-dot" aria-hidden="true"></span></button>
+            <div class="look-pop" id="look" hidden>
+              <div class="segs" data-modes role="group" aria-label="Light or dark"></div>
+              <div class="swatches" data-swatches role="group" aria-label="Colours"></div>
+              <p>These are the colours of the app. The demo follows them.</p>
+            </div>
+          </li>
+          <li><a class="btn btn-main btn-sm" href="{{ '/#download' | relative_url }}">Download</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    {{ content }}
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <p class="foot-app">SciAscent {{ site.version }}<br><span>Free software, <a href="{{ site.license.url }}">{{ site.license.name }}</a></span></p>
+        <ul role="list">
+          <li><a href="{{ '/guide/' | relative_url }}">Guide</a></li>
+          <li><a href="{{ '/demo/' | relative_url }}">Demo, full screen</a></li>
+          <li><a href="{{ site.repo_url }}">Source code</a></li>
+          <li><a href="{{ site.repo_url }}/issues">Report a problem</a></li>
+          <li><a href="{{ site.author_url }}">{{ site.author_label }}</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.github.build_revision }}" defer></script>
+    {%- for s in page.scripts %}
+    <script src="{{ s | prepend: '/assets/js/' | relative_url }}?v={{ site.github.build_revision }}" defer></script>
+    {%- endfor %}
+  </body>
+</html>

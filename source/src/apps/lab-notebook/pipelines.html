@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Pipelines</title>
+<style>
+/*@include app-kit.css*/
+.pipe{cursor:pointer}
+.pipe .acts{margin-top:6px}
+.chain{font-size:.82rem;color:var(--dim);margin-top:6px;overflow-wrap:anywhere}
+.chain i{font-style:normal;color:var(--edge);padding:0 4px}
+.live{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--cc,var(--green)) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--cc,var(--green)) 40%,transparent);border-radius:16px;padding:12px 10px 12px 14px;margin:0 0 12px;cursor:pointer;width:100%;text-align:left}
+.live .dotp{width:10px;height:10px;border-radius:50%;background:var(--cc,var(--green));box-shadow:0 0 12px var(--cc,var(--green));flex:0 0 auto}
+@media (prefers-reduced-motion:no-preference){.live.go-run .dotp{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+.live b{display:block;font-weight:500}.live span{font-size:.82rem;color:var(--muted)}
+.live .go{margin-left:auto;color:var(--cc,var(--green));font-weight:600;font-size:.9rem;white-space:nowrap}
+/* editor */
+.rows{display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:6px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+.srow .no{font-family:var(--display);color:var(--accent);font-weight:600;text-align:center;padding-top:10px}
+.srow textarea{min-height:58px}
+.srow .sopts{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px;margin-top:6px}
+.srow .sopts input{min-height:40px;padding:7px 10px}
+.srow .scmd{margin-top:6px;min-height:40px;padding:7px 10px}
+.srow .ord{display:flex;flex-direction:column;gap:2px}
+.mini{min-width:36px;min-height:36px;border-radius:10px;color:var(--muted);display:grid;place-items:center}
+.mini:active{background:var(--faint)}
+/* run view */
+#runDlg{max-width:760px;height:100%;max-height:100dvh;border-radius:0;margin:0 auto}
+@media (min-width:640px){#runDlg{height:94dvh;border-radius:22px;margin:auto}}
+#runDlg .sheet{gap:10px;padding-top:12px}
+.rhead{position:sticky;top:0;z-index:3;margin:-12px -20px 0;padding:12px 20px 10px;background:var(--raised);border-bottom:1px solid var(--line)}
+.rhead .t{display:flex;align-items:center;gap:6px}
+.rhead h2{display:block;flex:1;min-width:0;font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog{height:5px;background:var(--t-track,#1A1F35);border-radius:999px;overflow:hidden;margin-top:8px}
+.prog > div{height:100%;background:var(--grad);border-radius:999px;transition:width .3s}
+.pstage{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.pstage.fin{opacity:.62}
+.pstage.fin .tx{text-decoration:line-through;text-decoration-color:var(--dim)}
+.pstage.at{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.pstage .no{font-family:var(--display);color:var(--muted);font-size:.78rem}
+.pstage .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.pstage .tbar{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pst{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:6px 13px;min-height:38px;border:1px solid var(--cc,var(--edge));color:var(--cc,var(--ink));font-size:.86rem;font-weight:500}
+.pst .dot{width:8px;height:8px;border-radius:50%;background:var(--cc,var(--edge))}
+.scmd{font-family:var(--mono);font-size:.82rem;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.jobline{font-size:.8rem;color:var(--muted);margin-top:6px}
+.stnote{font-size:.86rem;color:var(--muted);white-space:pre-wrap;margin-top:6px;border-left:2px solid var(--edge);padding-left:8px}
+.hist{font-size:.84rem;color:var(--muted);border-left:2px solid var(--edge);padding-left:10px;margin:4px 0}
+.vrow{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:8px;align-items:center}
+.vrow code{font-size:.84rem;color:var(--accent2);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pipelines<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="shareImpBtn">Import a shared pipeline</button>
+        <hr>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="shareFile" accept="application/json,.json,.md,.txt,.sh" hidden>
+    </div>
+  </header>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="liveBox"></div>
+  <div id="pView">
+    <label class="sr" for="search">Search pipelines</label>
+    <input class="search" id="search" type="search" placeholder="Search title, stage, program, #tag">
+    <div class="chips" id="chips"></div>
+    <div class="bar"><span id="count"></span><select id="sort" aria-label="Sort"><option value="recent">Recently used</option><option value="title">Title</option><option value="updated">Recently edited</option></select></div>
+    <div id="gby"></div>
+    <main id="list"></main>
+  </div>
+  <div id="rView" hidden><div id="gbyRuns"></div><main id="runs"></main></div>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="New pipeline"><i class="i l i-plus"></i></button>
+
+<!-- editor -->
+<dialog id="edDlg" aria-labelledby="edTitle">
+  <form class="sheet" id="edForm" autocomplete="off" novalidate>
+    <h2 id="edTitle">New pipeline</h2>
+    <label>Title<input id="eTitle" maxlength="140" placeholder="Enzyme-substrate MD, 3 × 500 ns"></label>
+    <div class="row">
+      <label>Kind<select id="eKind"></select></label>
+      <label>Project (optional)<input id="eProj" maxlength="80" list="projList" placeholder="Cutinase QM/MM"></label>
+    </div>
+    <datalist id="projList"></datalist>
+    <label>What it is for (optional)<textarea id="eDesc" maxlength="3000" style="min-height:64px" placeholder="What question it answers, which system it suits, what to watch out for"></textarea></label>
+    <label>Environment (optional)<input id="eEnv" maxlength="400" class="mono" autocapitalize="off" spellcheck="false" placeholder="module load gromacs/2024"></label>
+    <h4>Inputs</h4>
+    <label>Files it starts from<input id="eIn" maxlength="400" placeholder="{system}.pdb, parameters, an equilibrated box"></label>
+    <h4>Stages</h4>
+    <div class="rows" id="eStages"></div>
+    <div class="btnrow"><button type="button" class="btn sm" id="addStage">+ Stage</button><button type="button" class="btn sm ghost" id="pasteStages">Paste stages as text</button></div>
+    <label>Tags (optional)<input id="eTags" maxlength="200" placeholder="#PETase #production"></label>
+    <label>Source (optional)<input id="eSrc" maxlength="400" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https:// or where the recipe comes from"></label>
+    <label id="eNoteWrap" hidden>What changed in this version<input id="eNote" maxlength="200" placeholder="Longer equilibration, 2 fs step"></label>
+    <p class="hint" id="eHint"></p>
+    <div class="sbar">
+      <button type="button" class="btn danger" id="eDel">Delete</button>
+      <span class="btnrow" style="margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pasteTitle">
+  <div class="sheet">
+    <h2 id="pasteTitle">Paste stages</h2>
+    <p class="note" style="margin:0">One stage per line, or paste a whole submission script: its comments become the stages and the lines under them the commands. A program and a time such as “24 h” are picked out when they are there. Write <code>{system}</code> where the name of the system goes.</p>
+    <textarea id="pasteText" class="mono" style="min-height:200px" placeholder="Build the system, AmberTools, 1 h&#10;Minimise and equilibrate, GROMACS, 6 h&#10;Production, 3 × 500 ns, GROMACS, 48 h&#10;RMSD, contacts and clustering, MDAnalysis"></textarea>
+    <label class="check"><input type="checkbox" id="pasteReplace"> Replace the current stages</label>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="pasteGo">Add stages</button></span></div>
+  </div>
+</dialog>
+
+<!-- start a run -->
+<dialog id="newDlg" aria-labelledby="newTitle">
+  <form class="sheet" id="newForm" autocomplete="off" novalidate>
+    <h2 id="newTitle">Run this pipeline</h2>
+    <p class="note" id="newSub" style="margin:0"></p>
+    <label>On which system<input id="nName" maxlength="120" placeholder="PETase W159H/I208V with PET 10-mer"></label>
+    <label>Folder or cluster (optional)<input id="nDir" maxlength="200" class="mono" autocapitalize="off" spellcheck="false" placeholder="/scratch/alex/petase-dm"></label>
+    <div id="nVars"></div>
+    <p class="hint" id="nHint"></p>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Start</button></span></div>
+  </form>
+</dialog>
+
+<!-- run -->
+<dialog id="runDlg" aria-labelledby="runTitle">
+  <div class="sheet" id="runBody"></div>
+</dialog>
+
+<dialog id="finDlg" aria-labelledby="finTitle">
+  <form class="sheet" id="finForm" novalidate>
+    <h2 id="finTitle">Finish the run</h2>
+    <div class="seg" id="finOut" role="group" aria-label="Outcome"><button type="button" data-o="ok" aria-pressed="true">Worked</button><button type="button" data-o="partial" aria-pressed="false">Partly</button><button type="button" data-o="failed" aria-pressed="false">Failed</button></div>
+    <label>Notes for the record<textarea id="finNotes" maxlength="4000" placeholder="What came out of it, what to change next time"></textarea></label>
+    <label class="check"><input type="checkbox" id="finLog" checked> Add a summary to the research log</label>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Back</button><button type="submit" class="btn primary">Finish</button></span></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+(function(){
+"use strict";
+/*@include pipes.js*/
+const store=makeStore("pipelines.v1",{pipelines:[],runs:[],lastProj:""});
+const D=()=>store.data;
+/* anything imported, synced or edited elsewhere gets the fields the app relies on */
+D().pipelines=arr(D().pipelines).filter(x=>x&&typeof x==="object").map(p=>Pipes.pipe({...p,id:p.id||uid()}));
+D().runs=arr(D().runs).filter(x=>x&&typeof x==="object").map(r=>Pipes.run({...r,id:r.id||uid(),started:+r.started||Date.now()}));
+const KINDS=Pipes.KINDS, kindOf=Pipes.kind, STATES=Pipes.STATES;
+let tab="pipelines",kind="",query="",sort="recent",editing=null,eStages=[],runId=null,starting=null;
+
+/* ---------------- lists ---------------- */
+const P=()=>arr(D().pipelines), RUNS=()=>arr(D().runs);
+const pipe=id=>P().find(p=>p.id===id)||null;
+const lastRun=p=>RUNS().filter(r=>r.pid===p.id).sort((a,b)=>b.started-a.started)[0]||null;
+const active=()=>RUNS().filter(r=>!r.ended);
+/* the calculations of the tracker, so that a stage handed to it can follow its job */
+function jobs(){
+  const m=new Map();
+  try{const d=JSON.parse(localStorage.getItem("hpctracker.v1")||"null"); for(const j of arr(d&&d.jobs)) if(j&&j.id) m.set(j.id,j)}catch(_){ }
+  return m;
+}
+function renderTabs(){
+  $("#tabs").innerHTML=[["pipelines","Pipelines",P().length],["runs","Runs",RUNS().length]].map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab===id}">${n}<span class="c">${c||""}</span></button>`).join("");
+  $("#pView").hidden=tab!=="pipelines"; $("#rView").hidden=tab!=="runs";
+  $("#total").textContent=P().length||"";
+  const J=jobs();
+  $("#liveBox").innerHTML=active().map(r=>{const k=Pipes.look(r,J),w=Pipes.word(r,k);
+    return `<button class="live${k.w==="run"?" go-run":""}" data-run="${esc(r.id)}" style="--cc:var(${w[1]})"><span class="dotp"></span><span style="min-width:0"><b>${esc(r.name)}</b><span>${esc(w[0])}${k.now?`: ${esc(Pipes.short(k.now,40))}`:""} · stage ${Math.min(k.done+1,k.n)} of ${k.n}</span></span><span class="go">Open ›</span></button>`}).join("");
+}
+function render(){
+  renderTabs();
+  if(tab==="runs") return renderRuns();
+  const L=P();
+  $("#chips").innerHTML=[`<button class="chip" data-k="" aria-pressed="${!kind}">All<span class="c">${L.length}</span></button>`,
+    `<button class="chip" data-k="star" aria-pressed="${kind==="star"}"><i class="i s i-starf"></i> Starred<span class="c">${L.filter(p=>p.star).length}</span></button>`]
+    .concat(KINDS.filter(k=>L.some(p=>p.kind===k.id)).map(k=>`<button class="chip" data-k="${k.id}" aria-pressed="${kind===k.id}"><span class="dot" style="--cc:var(${k.c})"></span>${esc(k.name)}<span class="c">${L.filter(p=>p.kind===k.id).length}</span></button>`)).join("");
+  const q=query;
+  const vis=L.filter(p=>(!kind||(kind==="star"?p.star:p.kind===kind))&&(!q||[p.title,p.desc,p.proj,p.env,p.inputs,arr(p.tags).join(" "),arr(p.stages).map(s=>[s.text,s.prog,s.cmd].join(" ")).join(" ")].join(" ").toLowerCase().includes(q)));
+  const lr=p=>{const r=lastRun(p);return r?r.started:0};
+  vis.sort(sort==="title"?(a,b)=>a.title.localeCompare(b.title):sort==="updated"?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>(b.star-a.star)||(lr(b)-lr(a))||((b.updated||0)-(a.updated||0)));
+  $("#count").textContent=`${vis.length} pipeline${vis.length===1?"":"s"}`;
+  $("#list").innerHTML=FOLD.html(vis,p=>{const k=kindOf(p.kind),r=lastRun(p),t=Pipes.total(p),n=arr(p.stages).length,nr=RUNS().filter(x=>x.pid===p.id).length;
+    const chain=arr(p.stages).slice(0,4).map(s=>esc(Pipes.short(s,22))).join("<i>›</i>")+(n>4?`<i>›</i>+${n-4}`:"");
+    return `<article class="card lined pipe" data-id="${esc(p.id)}" style="--cc:var(${k.c})">
+      <div class="top"><h3>${esc(p.title)}</h3></div>
+      <div class="meta"><span>${esc(k.name)}</span><span>${n} stage${n===1?"":"s"}</span>${t?`<span>${esc(Pipes.label(t))}</span>`:""}<span>v${p.v||1}</span>${p.proj?`<span class="proj-tag">${esc(p.proj)}</span>`:""}${nr?`<span>run ${nr}×, last ${esc(fmtDate(r.started,{day:"numeric",month:"short"}))}</span>`:""}</div>
+      ${arr(p.tags).length?`<div class="meta">${arr(p.tags).map(t=>`<span style="color:var(--accent2)">${esc(t)}</span>`).join("")}</div>`:""}
+      ${n?`<div class="chain">${chain}</div>`:""}
+      <div class="acts"><button class="ibtn${p.star?" star-on":""}" data-act="star" aria-label="${p.star?"Unstar":"Star"}"><i class="i ${p.star?"i-starf":"i-star"}"></i></button><button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button><button class="ibtn" data-act="share" aria-label="Share as a file"><i class="i i-share"></i></button><button class="ibtn" data-act="edit" aria-label="Edit"><i class="i i-edit"></i></button><button class="ibtn go" data-act="run" data-keep aria-label="Run on a system"><i class="i i-play"></i></button></div></article>`},{query})
+    ||`<div class="empty">${L.length?"Nothing matches.":"<b>No pipelines yet</b>Tap + to write down the stages you run again and again, or paste a submission script and let the app split it into stages. Each run then follows one system through them."}</div>`;
+  $("#gby").innerHTML=FOLD.bar();
+}
+const again=()=>{store.save();render()};
+const FOLD=Groups.fold("pipelines.view",{noun:"pipelines",render:()=>render(),save:again,name:p=>p.title,
+  ways:{kind:["kind","",Groups.on(p=>kindOf(p.kind).name,"Other")],proj:["project","",Groups.on(p=>p.proj,"No project")]}});
+const FRUN=Groups.fold("pipelines.runs",{noun:"runs",render:()=>render(),name:r=>r.name,
+  ways:{date:["date","The last days, then month by month",Groups.when(r=>r.started)],pipe:["pipeline","",Groups.on(r=>r.title,"Untitled")],
+    out:["how it is going","",Groups.on(r=>Pipes.word(r,Pipes.look(r,jobs()))[0],"",["Running","Queued","Failed","Next stage","Not started","All done","Worked","Partly","Finished"])],
+    proj:["project","",Groups.on(r=>r.proj,"No project")]}});
+function renderRuns(){
+  const J=jobs(), L=RUNS().slice().sort((a,b)=>(!a.ended?0:1)-(!b.ended?0:1)||b.started-a.started);
+  $("#runs").innerHTML=FRUN.html(L,r=>{const k=Pipes.look(r,J),w=Pipes.word(r,k);
+    return `<article class="card lined" data-run="${esc(r.id)}" style="--cc:var(${w[1]});cursor:pointer">
+      <div class="top"><h3>${esc(r.name)}</h3><span class="pill">${esc(w[0])}</span></div>
+      <div class="meta"><span>${esc(r.title)}</span><span>${k.done} of ${k.n} stages</span><span>${esc(fmtDate(r.started,{day:"numeric",month:"short"}))}</span><span>v${r.v||1}</span>${r.proj?`<span>${esc(r.proj)}</span>`:""}</div>
+      ${!r.ended&&k.now?`<div class="chain">Now: ${esc(Pipes.short(k.now,44))}</div>`:""}
+      ${r.notes?`<div class="note">${esc(r.notes)}</div>`:""}</article>`})
+    ||`<div class="empty"><b>No runs yet</b>Running a pipeline makes a card for one system: each stage can be queued, running, done, failed or skipped, and a stage handed to the HPC tracker follows its calculation by itself.</div>`;
+  $("#gbyRuns").innerHTML=FRUN.bar();
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;kind=b.dataset.k;render()});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#sort").addEventListener("change",e=>{sort=e.target.value;render()});
+$("#liveBox").addEventListener("click",e=>{const b=e.target.closest("[data-run]");if(b)openRun(b.dataset.run)});
+$("#runs").addEventListener("click",e=>{const b=e.target.closest("[data-run]");if(b)openRun(b.dataset.run)});
+$("#list").addEventListener("click",e=>{
+  const card=e.target.closest(".pipe"); if(!card) return;
+  const p=pipe(card.dataset.id); if(!p) return;
+  const b=e.target.closest("[data-act]"), act=b?b.dataset.act:"edit";
+  if(act==="star"){p.star=!p.star;store.save();render();return}
+  if(act==="run"){askRun(p);return}
+  if(act==="share"){sharePipe(p);return}
+  if(act==="link"){SuiteLink.connect({app:"pipelines",id:p.id,title:p.title,sub:`${kindOf(p.kind).name}, ${arr(p.stages).length} stages`,text:p.title+": ",proj:p.proj,
+    setProj:v=>{p.proj=v;p.updated=Date.now();store.save();render()},
+    extra:[arr(p.stages).length&&{icon:"play",label:"Run it",color:"--t-green",run:()=>askRun(p)}]});return}
+  openEditor(p.id);
+});
+
+/* ---------------- editor ---------------- */
+const ST=()=>({id:uid(),text:"",prog:"",time:0,cmd:""});
+function openEditor(id,seed){
+  const p=id?pipe(id):null; editing=id||null;
+  const src=p||seed||{};
+  $("#edTitle").textContent=p?"Edit pipeline":"New pipeline";
+  $("#eKind").innerHTML=KINDS.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join("");
+  $("#eTitle").value=src.title||""; $("#eKind").value=kindOf(src.kind||(kind&&kind!=="star"?kind:"md")).id;
+  $("#eProj").value=src.proj??(p?"":SuiteLink.focus()||D().lastProj||"");
+  $("#eDesc").value=src.desc||""; $("#eEnv").value=src.env||""; $("#eIn").value=src.inputs||"";
+  $("#eTags").value=arr(src.tags).join(" "); $("#eSrc").value=src.source||"";
+  eStages=JSON.parse(JSON.stringify(arr(src.stages)));
+  if(!eStages.length) eStages=[ST()];
+  const runs=p?RUNS().filter(r=>r.pid===p.id).length:0;
+  $("#eNoteWrap").hidden=!runs; $("#eNote").value="";
+  $("#eDel").style.display=p?"":"none"; $("#eHint").textContent="";
+  $("#projList").innerHTML=[...new Set(P().map(x=>x.proj).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("");
+  paintStages();
+  $("#edDlg").showModal(); if(!p) $("#eTitle").focus();
+}
+function paintStages(){
+  const n=eStages.length;
+  $("#eStages").innerHTML=eStages.map((s,i)=>`<div class="srow" data-i="${i}"><span class="no">${i+1}</span><div>
+    <textarea data-k="text" rows="2" placeholder="What this stage does" aria-label="Stage ${i+1}">${esc(s.text)}</textarea>
+    <div class="sopts"><input data-k="prog" list="progList" value="${esc(s.prog)}" placeholder="program" aria-label="Program for stage ${i+1}"><input data-k="time" value="${s.time?esc(Pipes.label(s.time)):""}" placeholder="24 h" aria-label="Time for stage ${i+1}"></div>
+    <input class="mono scmd" data-k="cmd" value="${esc(s.cmd)}" autocapitalize="off" spellcheck="false" placeholder="command or script (optional)" aria-label="Command for stage ${i+1}"></div>
+    <div class="ord">${i>0?`<button type="button" class="mini" data-up aria-label="Move up"><i class="i i-up"></i></button>`:""}${i<n-1?`<button type="button" class="mini" data-down aria-label="Move down"><i class="i i-down"></i></button>`:""}<button type="button" class="mini" data-del aria-label="Remove stage"><i class="i i-x"></i></button></div></div>`).join("")
+    +`<datalist id="progList">${Pipes.PROGS.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+}
+$("#eStages").addEventListener("input",e=>{
+  const row=e.target.closest("[data-i]"); if(!row) return;
+  const s=eStages[+row.dataset.i], k=e.target.dataset.k;
+  if(k==="time") s.time=Pipes.hours(e.target.value);
+  else if(k==="cmd"){s.cmd=e.target.value; if(!s.prog){const g=Pipes.progOf(s.cmd.split("\n")[0]); if(g){s.prog=g; row.querySelector("[data-k=prog]").value=g}}}
+  else s[k]=e.target.value;
+});
+$("#eStages").addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.k==="time"){const s=eStages[+e.target.closest("[data-i]").dataset.i];e.target.value=s.time?Pipes.label(s.time):""}});
+$("#eStages").addEventListener("click",e=>{
+  const row=e.target.closest("[data-i]"); if(!row) return; const i=+row.dataset.i;
+  if(e.target.closest("[data-del]")){eStages.splice(i,1); if(!eStages.length) eStages=[ST()]; paintStages()}
+  else if(e.target.closest("[data-up]")&&i>0){[eStages[i-1],eStages[i]]=[eStages[i],eStages[i-1]];paintStages()}
+  else if(e.target.closest("[data-down]")&&i<eStages.length-1){[eStages[i+1],eStages[i]]=[eStages[i],eStages[i+1]];paintStages()}
+});
+$("#addStage").addEventListener("click",()=>{eStages.push(ST());paintStages();const t=$$("#eStages textarea");t[t.length-1].focus()});
+$("#pasteStages").addEventListener("click",()=>{$("#pasteText").value="";$("#pasteReplace").checked=!eStages.some(s=>s.text.trim()||s.cmd.trim());$("#pasteDlg").showModal()});
+$("#pasteGo").addEventListener("click",()=>{
+  const got=Pipes.fromText($("#pasteText").value,uid), add=got.stages;
+  if(!add.length){toast("Nothing to add");return}
+  eStages=$("#pasteReplace").checked?add:eStages.filter(s=>s.text.trim()||s.cmd.trim()).concat(add);
+  if(got.env&&!$("#eEnv").value.trim()) $("#eEnv").value=got.env.split("\n").join("; ");
+  paintStages(); $("#pasteDlg").close();
+  toast(`${add.length} stage${add.length>1?"s":""} added${add.filter(s=>s.cmd).length?`, ${add.filter(s=>s.cmd).length} with commands`:""}`);
+});
+$("#edForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const title=$("#eTitle").value.trim(); if(!title){$("#eHint").textContent="Give the pipeline a title.";return}
+  const stages=eStages.filter(s=>(s.text||"").trim()||(s.cmd||"").trim()).map(s=>({id:s.id||uid(),text:(s.text||"").trim(),prog:(s.prog||"").trim(),time:+s.time||0,cmd:(s.cmd||"").trim()}));
+  if(!stages.length){$("#eHint").textContent="Add at least one stage.";return}
+  const tags=($("#eTags").value.match(/#?[\w-]+/g)||[]).map(t=>t.startsWith("#")?t:"#"+t);
+  const data={title,kind:$("#eKind").value,proj:$("#eProj").value.trim(),desc:$("#eDesc").value.trim(),env:$("#eEnv").value.trim(),inputs:$("#eIn").value.trim(),tags,source:$("#eSrc").value.trim(),stages,updated:Date.now()};
+  const p=editing?pipe(editing):null; let bumped=false;
+  if(p){
+    const changed=JSON.stringify([p.stages,p.env,p.inputs,p.desc])!==JSON.stringify([stages,data.env,data.inputs,data.desc]);
+    if(changed&&RUNS().some(r=>r.pid===p.id)){
+      p.history=arr(p.history); p.history.push({v:p.v||1,at:p.updated||Date.now(),note:p.note||"",stages:p.stages,env:p.env,inputs:p.inputs,desc:p.desc});
+      if(p.history.length>20) p.history.shift();
+      p.v=(p.v||1)+1; data.note=$("#eNote").value.trim(); bumped=true;
+    }
+    Object.assign(p,data);
+  }else D().pipelines.push(Pipes.pipe({id:uid(),v:1,star:false,created:Date.now(),history:[],...data}));
+  if(data.proj) D().lastProj=data.proj;
+  store.save(); render(); $("#edDlg").close();
+  toast(p?(bumped?`Saved as version ${p.v}; earlier runs keep their version`:"Saved"):"Pipeline added");
+});
+$("#eDel").addEventListener("click",()=>{
+  const p=pipe(editing); if(!p) return;
+  const n=RUNS().filter(r=>r.pid===p.id).length;
+  if(!confirm(`Delete “${p.title}”?${n?`\n\nIts ${n} run${n>1?"s":""} stay in Runs.`:""}`)) return;
+  D().pipelines=P().filter(x=>x.id!==p.id); store.save(); render(); $("#edDlg").close(); toast("Deleted");
+});
+SuiteLink.press("article.pipe",c=>{const p=pipe(c.dataset.id); return p?[{icon:"copy",label:"Copy as a shell script",run:()=>SuiteLink.copy(Pipes.sh(p),"Script copied")},
+  {danger:true,icon:"trash",label:"Delete",run:()=>{editing=p.id;$("#eDel").click()}}]:null});
+SuiteLink.press("article[data-run]",c=>{const r=RUNS().find(x=>x.id===c.dataset.run); return r?[{icon:"right",label:r.ended?"Open":"Go on with it",run:()=>openRun(r.id)},
+  {danger:true,icon:"trash",label:"Delete this run",run:()=>{if(!confirm("Delete this run?")) return; const was=RUNS().slice(); D().runs=RUNS().filter(z=>z.id!==r.id); store.save(); render(); SuiteLink.undo("Deleted",()=>{D().runs=was;store.save();render()})}}]:null});
+$("#fab").addEventListener("click",()=>{if(tab==="runs"){tab="pipelines";render()}openEditor()});
+
+/* ---------------- share one pipeline ---------------- */
+function sharePipe(p){
+  const slug=p.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"pipeline";
+  SuiteLink.menu("Share “"+p.title+"”",[
+    {icon:"download",label:"File colleagues can import",sub:"JSON, opens in Pipelines",run:()=>saveFile(`pipeline-${slug}.json`,JSON.stringify({format:"sciascent-pipeline",version:1,pipeline:{...p,history:[],star:false}},null,1))},
+    {icon:"text",label:"Readable Markdown",sub:"For a report or an e-mail",run:()=>saveFile(`pipeline-${slug}.md`,Pipes.md(p))},
+    {icon:"terminal",label:"Shell script",sub:"The commands, in order, to adapt",run:()=>saveFile(`pipeline-${slug}.sh`,Pipes.sh(p))},
+    {icon:"copy",label:"Copy the Markdown",run:()=>SuiteLink.copy(Pipes.md(p),"Copied")}]);
+}
+$("#shareImpBtn").addEventListener("click",()=>$("#shareFile").click());
+$("#shareFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const txt=await f.text(); let p=null;
+    try{const o=JSON.parse(txt); p=o&&typeof o.format==="string"&&/-pipeline$/.test(o.format)?o.pipeline:null}catch(_){p=null}
+    if(!p){
+      const lines=txt.split("\n"), t=(lines.find(l=>/^#\s/.test(l))||"").replace(/^#\s*/,"")||f.name.replace(/\.\w+$/,"");
+      const si=lines.findIndex(l=>/^##\s*stages/i.test(l)), body=si>=0?lines.slice(si+1).join("\n"):txt;
+      const got=Pipes.fromText(body.replace(/^```\w*$|^```$/gm,""),uid);
+      p={title:t,kind:"other",stages:got.stages,env:got.env};
+    }
+    if(!p.title||!arr(p.stages).length) throw 0;
+    openEditor(null,{...Pipes.pipe(p),id:undefined,stages:arr(p.stages).map(s=>({...s,id:uid()}))});
+    toast("Check it and tap Save");
+  }catch(_){toast("That file is not a pipeline")}
+  e.target.value="";
+});
+
+/* ---------------- runs ---------------- */
+function askRun(p){
+  starting=p.id;
+  const asks=Pipes.asks(p);
+  $("#newSub").textContent=`${kindOf(p.kind).name}, ${arr(p.stages).length} stages${Pipes.total(p)?`, about ${Pipes.label(Pipes.total(p))}`:""}.`;
+  $("#nName").value=""; $("#nDir").value=""; $("#nHint").textContent="";
+  $("#nVars").innerHTML=asks.length?`<h4>What this run fills in</h4>`+asks.map(v=>`<label class="vrow"><code>{${esc(v)}}</code><input data-v="${esc(v)}" maxlength="200" class="mono" autocapitalize="off" spellcheck="false" placeholder="value"></label>`).join(""):"";
+  $("#newDlg").showModal(); $("#nName").focus();
+}
+$("#newForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const p=pipe(starting); if(!p) return;
+  const name=$("#nName").value.trim(); if(!name){$("#nHint").textContent="Say which system this run is for.";return}
+  const vars={}; $$("#nVars [data-v]").forEach(i=>{if(i.value.trim()) vars[i.dataset.v]=i.value.trim()});
+  const r=Pipes.run({id:uid(),pid:p.id,title:p.title,name,v:p.v||1,proj:p.proj||"",dir:$("#nDir").value.trim(),env:p.env,inputs:p.inputs,vars,
+    stages:JSON.parse(JSON.stringify(arr(p.stages))),st:{},notes:"",outcome:"",started:Date.now(),ended:null,updated:Date.now()});
+  D().runs.push(r); store.save(); $("#newDlg").close(); openRun(r.id); render();
+});
+const run=()=>RUNS().find(r=>r.id===runId)||null;
+function openRun(id){
+  runId=id; if(!run()) return;
+  paintRun(); if(!$("#runDlg").open) $("#runDlg").showModal();
+}
+function stOf(r,s){r.st=obj(r.st); if(!r.st[s.id]) r.st[s.id]={}; return r.st[s.id]}
+function setState(r,s,to){
+  const x=stOf(r,s), now=Date.now();
+  x.s=to; x.at=now; if(to==="run"&&!x.from) x.from=now;
+  if(to==="todo"){delete x.from; delete x.at}
+  r.updated=now; store.save(); paintRun(); render();
+}
+function paintRun(){
+  const r=run(); if(!r) return;
+  const J=jobs(), k=Pipes.look(r,J), w=Pipes.word(r,k), ro=!!r.ended, S=arr(r.stages);
+  const body=S.map((s,i)=>{
+    const x=k.L[i], st=STATES[x.s]||STATES.todo, cmd=Pipes.fill(s.cmd,r), over=x.s==="done"||x.s==="skip";
+    return `<div class="pstage${over?" fin":""}${!ro&&k.i===i?" at":""}" data-sid="${esc(s.id)}">
+      <div class="no">${i+1}</div><div>
+      <div class="tx">${esc(s.text||Pipes.short(s))}</div>
+      ${s.prog||s.time?`<div class="meta">${s.prog?`<span>${esc(s.prog)}</span>`:""}${s.time?`<span>${esc(Pipes.label(s.time))}</span>`:""}</div>`:""}
+      ${cmd?`<pre class="scmd">${esc(cmd)}</pre>`:""}
+      ${x.job?`<div class="jobline">In the tracker as “${esc(x.job.name)}”${x.job.jobid?` (${esc(x.job.jobid)})`:""} · ${esc(x.job.status)}</div>`:""}
+      ${x.note?`<div class="stnote">${esc(x.note)}</div>`:""}
+      <div class="tbar">
+        <button type="button" class="pst" data-state="${esc(s.id)}" style="--cc:var(${st[1]})"${ro?" disabled":""}><span class="dot"></span>${esc(st[0])}</button>
+        ${cmd?`<button type="button" class="btn sm" data-copy="${esc(s.id)}">Copy</button>`:""}
+        ${!ro&&!x.job?`<button type="button" class="btn sm ghost" data-track="${esc(s.id)}">To the tracker</button>`:""}
+        ${x.job?`<button type="button" class="btn sm ghost" data-job="${esc(x.job.id)}">Open it</button>`:""}
+        <button type="button" class="btn sm ghost" data-note="${esc(s.id)}">${x.note?"Edit note":"Note"}</button>
+      </div></div></div>`}).join("");
+  $("#runBody").innerHTML=`<div class="rhead"><div class="t"><h2 id="runTitle">${esc(r.name)}</h2><button type="button" class="ibtn" data-x="close" aria-label="Close this run" autofocus><i class="i i-x"></i></button></div>
+      <div class="meta"><span style="color:var(${w[1]})">${esc(w[0])}</span><span>${esc(r.title)}</span><span>v${r.v||1}</span><span>${k.done} of ${k.n} stages</span><span>started ${esc(fmtDate(r.started,{day:"numeric",month:"short"}))}</span></div>
+      <div class="prog"><div style="width:${k.n?k.done/k.n*100:0}%"></div></div></div>
+    ${r.dir||r.env||r.inputs?`<div class="info">${r.dir?`<div><b>Where</b> <span class="mono">${esc(r.dir)}</span></div>`:""}${r.env?`<div><b>Environment</b> <span class="mono">${esc(Pipes.fill(r.env,r))}</span></div>`:""}${r.inputs?`<div><b>Inputs</b> ${esc(Pipes.fill(r.inputs,r))}</div>`:""}</div>`:""}
+    <h4>Stages</h4><div class="list">${body}</div>
+    <label>Run notes<textarea id="runNotes" maxlength="4000" placeholder="What happened, where the files are, what to change"${ro?" readonly":""}>${esc(r.notes||"")}</textarea></label>
+    <div class="sbar">${ro?`<button type="button" class="btn danger" data-x="delete">Delete run</button><button type="button" class="btn" data-x="reopen">Reopen</button>`
+      :`<button type="button" class="btn ghost" data-x="script">Copy script</button><button type="button" class="btn primary" data-x="finish">Finish run</button>`}</div>`;
+}
+$("#runBody").addEventListener("click",e=>{
+  const r=run(); if(!r) return;
+  const S=arr(r.stages), by=a=>S.find(s=>s.id===a);
+  const x=e.target.closest("[data-x]");
+  if(x){const a=x.dataset.x;
+    if(a==="close"){$("#runDlg").close();return}
+    if(a==="finish"){$("#finNotes").value="";$$("#finOut [data-o]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.o==="ok"));$("#finDlg").showModal();return}
+    if(a==="script"){SuiteLink.copy(Pipes.sh({...r,title:`${r.title} — ${r.name}`}).replace(/\$\{(\w+)\}/g,(m,v)=>obj(r.vars)[v]||(v==="system"?r.name:v==="dir"?(r.dir||m):m)),"Script copied");return}
+    if(a==="reopen"){r.ended=null;r.outcome="";r.updated=Date.now();store.save();paintRun();render();return}
+    if(a==="delete"){if(!confirm("Delete this run?"))return;D().runs=RUNS().filter(z=>z.id!==r.id);store.save();$("#runDlg").close();render();toast("Deleted");return}
+  }
+  const b=e.target.closest("[data-state]");
+  if(b){const s=by(b.dataset.state); if(!s) return;
+    SuiteLink.menu(Pipes.short(s,60),Object.keys(STATES).map(key=>({icon:key==="done"?"check":key==="failed"?"x":key==="run"?"play":key==="queue"?"clock":key==="skip"?"minus":"",
+      label:STATES[key][0],run:()=>setState(r,s,key)})));
+    return}
+  const c=e.target.closest("[data-copy]");
+  if(c){const s=by(c.dataset.copy); if(s) SuiteLink.copy(Pipes.fill(s.cmd,r),"Command copied"); return}
+  const t=e.target.closest("[data-track]");
+  if(t){const s=by(t.dataset.track); if(s) track(r,s); return}
+  const j=e.target.closest("[data-job]");
+  if(j){SuiteLink.go("jobs",{find:(jobs().get(j.dataset.job)||{}).name?String(jobs().get(j.dataset.job).name).slice(0,40):"",pick:"all"}); return}
+  const n=e.target.closest("[data-note]");
+  if(n){const s=by(n.dataset.note); if(!s) return;
+    const was=stOf(r,s).note||"", v=prompt(`Note for “${Pipes.short(s,40)}”`,was);
+    if(v==null) return; stOf(r,s).note=v.trim(); r.updated=Date.now(); store.save(); paintRun(); return}
+});
+/* a stage becomes a queued calculation in the HPC tracker, and then follows it */
+function track(r,s){
+  const name=`${r.name} — ${Pipes.short(s,40)}`;
+  const id=SuiteLink.addJob({name,proj:r.proj||SuiteLink.focus(),soft:s.prog,type:kindOf((pipe(r.pid)||{}).kind).name,
+    wall:s.time?+(+s.time).toFixed(2):null,path:r.dir||"",notes:Pipes.fill(s.cmd,r)});
+  if(!id) return;
+  const x=stOf(r,s); x.job=typeof id==="string"?id:""; x.s="queue"; x.at=Date.now(); r.updated=Date.now();
+  store.save(); paintRun(); render();
+  toast(x.job?"Queued in the tracker; this stage follows it":"Added to the tracker");
+}
+let notesT=null;
+$("#runBody").addEventListener("input",e=>{if(e.target.id==="runNotes"){const r=run();if(!r)return;r.notes=e.target.value;clearTimeout(notesT);notesT=setTimeout(()=>store.save(),500)}});
+$("#runDlg").addEventListener("close",()=>{const r=run();if(r){const n=$("#runNotes");if(n&&!r.ended)r.notes=n.value;store.save()}runId=null;render()});
+$("#finOut").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;$$("#finOut [data-o]").forEach(z=>z.setAttribute("aria-pressed",z===b))});
+$("#finForm").addEventListener("submit",e=>{
+  e.preventDefault(); const r=run(); if(!r) return;
+  const n=$("#runNotes"); if(n) r.notes=n.value;
+  const extra=$("#finNotes").value.trim(); if(extra) r.notes=(r.notes?r.notes+"\n":"")+extra;
+  r.outcome=($("#finOut [aria-pressed=true]")||{dataset:{o:"ok"}}).dataset.o; r.ended=Date.now(); r.updated=r.ended;
+  store.save();
+  if($("#finLog").checked){
+    const k=Pipes.look(r,jobs()), word={ok:"worked",partial:"partly worked",failed:"failed"}[r.outcome];
+    const text=`Ran the pipeline “${r.title}” (v${r.v||1}) on ${r.name}: ${word}. ${k.done} of ${k.n} stages done.${r.dir?`\nIn ${r.dir}.`:""}${r.notes?"\n"+r.notes:""}`;
+    toast(addToLog(text,r.outcome==="failed"?"problem":"result",r.proj)?"Run finished and added to the log":"Run finished; the log could not be written");
+  }else toast("Run finished");
+  $("#finDlg").close(); $("#runDlg").close();
+});
+
+/* ---------------- backup ---------------- */
+$("#exportBtn").addEventListener("click",()=>saveFile(`pipelines-${stamp()}.json`,JSON.stringify({app:"pipelines",version:1,exported:new Date().toISOString(),pipelines:P(),runs:RUNS()},null,1)));
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.pipelines)) throw 0;
+    const ids=new Set(P().map(x=>x.id)), rids=new Set(RUNS().map(x=>x.id)); let n=0,m=0;
+    for(const x of o.pipelines) if(x&&x.title&&Array.isArray(x.stages)&&!ids.has(x.id)){D().pipelines.push(Pipes.pipe({...x,id:x.id||uid()}));n++}
+    for(const x of arr(o.runs)) if(x&&x.id&&!rids.has(x.id)){D().runs.push(Pipes.run(x));m++}
+    store.save(); render(); toast(`Imported ${n} pipeline${n===1?"":"s"} and ${m} run${m===1?"":"s"}`);
+  }catch(_){toast("Choose a .json backup exported from Pipelines")}
+  e.target.value="";
+});
+
+/* hand-off from other apps and Main */
+window.suiteReceive=msg=>{if(!msg)return;
+  if(msg.run){const p=pipe(msg.run); if(p) askRun(p)}
+  else if(msg.open){const r=RUNS().find(x=>x.id===msg.open); if(r) openRun(r.id)}
+  else if(msg.type==="kept"&&msg.id){const p=pipe(msg.id); if(p) openEditor(p.id)}};
+setupMenu(); render(); $("#sync").textContent=store.status();
+backupReminder("pipelines","pipelines.v1");
+window.__pipes=Pipes;
+})();
+</script>
+</body>
+</html>

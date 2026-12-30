@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Protocols</title>
+<style>
+/*@include app-kit.css*/
+.prot{cursor:pointer}
+.prot .acts{margin-top:6px}
+.prot .run{font-weight:600}
+.live{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--green) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--green) 40%,transparent);border-radius:16px;padding:12px 10px 12px 14px;margin:0 0 12px;cursor:pointer;width:100%;text-align:left}
+.live .dotp{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);flex:0 0 auto}
+@media (prefers-reduced-motion:no-preference){.live .dotp{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+.live b{display:block;font-weight:500}.live span{font-size:.82rem;color:var(--muted)}
+.live .go{margin-left:auto;color:var(--green);font-weight:600;font-size:.9rem;white-space:nowrap}
+/* editor */
+.rows{display:flex;flex-direction:column;gap:6px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 78px 74px 36px;gap:6px;align-items:center}
+.rrow input,.rrow select{min-height:42px;padding:8px 10px}
+.srow{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:6px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+.srow .no{font-family:var(--display);color:var(--accent);font-weight:600;text-align:center;padding-top:10px}
+.srow textarea{min-height:58px}
+.srow .sopts{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.srow .sopts input{max-width:120px;min-height:38px;padding:6px 10px}
+.srow .sopts label{flex-direction:row;align-items:center;gap:6px;font-size:.8rem}
+.srow .ord{display:flex;flex-direction:column;gap:2px}
+.mini{min-width:36px;min-height:36px;border-radius:10px;color:var(--muted);display:grid;place-items:center}
+.mini:active{background:var(--faint)}
+/* run view */
+#runDlg{max-width:760px;height:100%;max-height:100dvh;border-radius:0;margin:0 auto}
+@media (min-width:640px){#runDlg{height:94dvh;border-radius:22px;margin:auto}}
+#runDlg .sheet{gap:10px;padding-top:12px}
+.rhead{position:sticky;top:0;z-index:3;margin:-12px -20px 0;padding:12px 20px 10px;background:var(--raised);border-bottom:1px solid var(--line)}
+.rhead .t{display:flex;align-items:center;gap:6px}
+.rhead h2{display:block;flex:1;min-width:0;font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog{height:5px;background:var(--t-track,#1A1F35);border-radius:999px;overflow:hidden;margin-top:8px}
+.prog > div{height:100%;background:var(--grad);border-radius:999px;transition:width .3s}
+.dock{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+.dock::-webkit-scrollbar{display:none}
+.tchip{flex:0 0 auto;display:flex;align-items:center;gap:8px;border-radius:999px;padding:6px 6px 6px 12px;background:var(--field);border:1px solid var(--line);font-size:.82rem;max-width:240px}
+.tchip b{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:1rem;color:var(--accent)}
+.tchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.tchip.done{border-color:var(--gold)}.tchip.done b{color:var(--gold)}
+.tchip.pause b{color:var(--muted)}
+.tchip button{min-width:30px;min-height:30px;border-radius:999px;color:var(--ink);background:var(--surface)}
+.scalebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scalebar input{width:80px;min-height:40px}
+.reag{display:flex;flex-direction:row;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--faint);font-size:.92rem}
+.reag .amt{margin-left:auto;font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent)}
+.reag.got{color:var(--muted)}.reag.got .nm{text-decoration:line-through}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.step .ck{width:28px;height:28px;border-radius:9px;border:2px solid var(--edge);display:grid;place-items:center;color:transparent;font-weight:700;background:var(--field)}
+.step.done{opacity:.62}.step.done .ck{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#000000)}
+.step.done .tx{text-decoration:line-through;text-decoration-color:var(--dim)}
+.step.next{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.step .no{font-family:var(--display);color:var(--muted);font-size:.78rem}
+.step .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.step .tx.warn::before{content:"⚠ ";color:var(--gold)}
+.step .tbar{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.tbtn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;min-height:38px;background:var(--field);border:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.tbtn b{font-family:var(--display)}
+.tbtn.run{border-color:var(--accent);color:var(--accent)}
+.tbtn.done{border-color:var(--gold);color:var(--gold)}
+.ring{width:22px;height:22px;flex:0 0 auto}
+.ring circle{fill:none;stroke-width:3}
+.ring .bgc{stroke:var(--t-track,#1A1F35)}.ring .fg{stroke:currentColor;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+@media (prefers-reduced-motion:no-preference){.tchip.done,.tbtn.done{animation:blink 1s ease-in-out 6}@keyframes blink{50%{box-shadow:0 0 18px var(--gold)}}}
+.tpl{text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tpl b{display:block;font-weight:500}.tpl span{font-size:.82rem;color:var(--muted)}
+.hist{font-size:.84rem;color:var(--muted);border-left:2px solid var(--edge);padding-left:10px;margin:4px 0}
+.stkl{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--g-spec),var(--g-clear);box-shadow:var(--g-rim),inset 0 0 0 1px var(--g-line)}
+.stk{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;min-height:54px;width:100%}
+.stk + .stk{border-top:1px solid var(--g-hair)}
+.stk span{flex:1;min-width:0}.stk b{display:block;font-weight:500}.stk small{color:var(--muted);font-size:.79rem}
+.stk em{font-style:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Protocols<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="tplBtn">Start from a template</button>
+        <button role="menuitem" id="shareImpBtn">Import a shared protocol</button>
+        <hr>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="shareFile" accept="application/json,.json,.md,.txt" hidden>
+    </div>
+  </header>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="liveBox"></div>
+  <div id="pView">
+    <label class="sr" for="search">Search protocols</label>
+    <input class="search" id="search" type="search" placeholder="Search title, reagent, step, #tag">
+    <div class="chips" id="chips"></div>
+    <div class="bar"><span id="count"></span><select id="sort" aria-label="Sort"><option value="recent">Recently used</option><option value="title">Title</option><option value="updated">Recently edited</option></select></div>
+    <div id="gby"></div>
+    <main id="list"></main>
+  </div>
+  <div id="rView" hidden><div id="gbyRuns"></div><main id="runs"></main></div>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="New protocol"><i class="i l i-plus"></i></button>
+
+<!-- editor -->
+<dialog id="edDlg" aria-labelledby="edTitle">
+  <form class="sheet" id="edForm" autocomplete="off" novalidate>
+    <h2 id="edTitle">New protocol</h2>
+    <label>Title<input id="eTitle" maxlength="140" placeholder="His-tag purification on Ni-NTA"></label>
+    <div class="row">
+      <label>Category<select id="eCat"></select></label>
+      <label>Project (optional)<input id="eProj" maxlength="80" list="projList" placeholder="Lysozyme variants"></label>
+    </div>
+    <datalist id="projList"></datalist>
+    <label>What it is for (optional)<textarea id="eDesc" maxlength="3000" style="min-height:64px" placeholder="Scope, expected result, safety, where the reagents are"></textarea></label>
+    <h4>Reagents and materials</h4>
+    <label>Amounts are for<input id="eYield" maxlength="60" placeholder="1 reaction, 1 L of culture, 10 mL of buffer"></label>
+    <div class="rows" id="eReag"></div>
+    <button type="button" class="btn sm" id="addReag">+ Reagent</button>
+    <h4>Steps</h4>
+    <div class="rows" id="eSteps"></div>
+    <div class="btnrow"><button type="button" class="btn sm" id="addStep">+ Step</button><button type="button" class="btn sm ghost" id="pasteSteps">Paste steps as text</button></div>
+    <label>Tags (optional)<input id="eTags" maxlength="200" placeholder="#cloning #pET28"></label>
+    <label>Source (optional)<input id="eSrc" maxlength="400" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https:// or the kit manual"></label>
+    <label id="eNoteWrap" hidden>What changed in this version<input id="eNote" maxlength="200" placeholder="Longer wash, 40 mM imidazole"></label>
+    <p class="hint" id="eHint"></p>
+    <div class="sbar">
+      <button type="button" class="btn danger" id="eDel">Delete</button>
+      <span class="btnrow" style="margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pasteTitle">
+  <div class="sheet">
+    <h2 id="pasteTitle">Paste steps</h2>
+    <p class="note" style="margin:0">One step per line (numbering is removed). Durations such as “incubate 30 min” or “spin 10 min at 4 °C” become timers you can start during a run.</p>
+    <textarea id="pasteText" class="mono" style="min-height:200px" placeholder="1. Thaw competent cells on ice for 10 min&#10;2. Add 1 µL plasmid, flick to mix&#10;3. On ice 30 min&#10;4. Heat shock 42 °C, 30 s"></textarea>
+    <label class="check"><input type="checkbox" id="pasteReplace"> Replace the current steps</label>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="pasteGo">Add steps</button></span></div>
+  </div>
+</dialog>
+
+<dialog id="tplDlg" aria-labelledby="tplTitle">
+  <div class="sheet">
+    <h2 id="tplTitle">Start from a template</h2>
+    <p class="note" style="margin:0">General starting points. Adapt volumes, temperatures and times to your kit's manual before the first run.</p>
+    <div class="rows" id="tplList"></div>
+    <div class="sbar"><span></span><button type="button" class="btn ghost" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<!-- run -->
+<dialog id="runDlg" aria-labelledby="runTitle">
+  <div class="sheet" id="runBody"></div>
+</dialog>
+
+<dialog id="finDlg" aria-labelledby="finTitle">
+  <form class="sheet" id="finForm" novalidate>
+    <h2 id="finTitle">Finish the run</h2>
+    <div class="seg" id="finOut" role="group" aria-label="Outcome"><button type="button" data-o="ok" aria-pressed="true">Worked</button><button type="button" data-o="partial" aria-pressed="false">Partly</button><button type="button" data-o="failed" aria-pressed="false">Failed</button></div>
+    <label>Notes for the record<textarea id="finNotes" maxlength="4000" placeholder="Yield, band at the expected size, what you would change"></textarea></label>
+    <label class="check"><input type="checkbox" id="finLog" checked> Add a summary to the research log</label>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Back</button><button type="submit" class="btn primary">Finish</button></span></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+(function(){
+"use strict";
+const store=makeStore("protocols.v1",{protocols:[],runs:[],lastProj:""});
+const D=()=>store.data;
+/* anything imported or edited elsewhere gets the fields the app relies on */
+const okObj=x=>x&&typeof x==="object"&&!Array.isArray(x);
+D().protocols=D().protocols.map(p=>({...p,id:p.id||uid(),title:str(p.title)||"Untitled protocol",cat:str(p.cat)||"other",v:+p.v||1,
+  steps:arr(p.steps).filter(okObj).map(s=>({...s,id:s.id||uid(),text:str(s.text),dur:+s.dur||0})),reagents:arr(p.reagents).filter(okObj).map(r=>({...r,id:r.id||uid(),name:str(r.name)})),tags:arr(p.tags).map(str),history:arr(p.history)}));
+D().runs=D().runs.map(r=>({...r,id:r.id||uid(),title:str(r.title)||"Run",started:+r.started||Date.now(),steps:arr(r.steps).filter(okObj),reagents:arr(r.reagents).filter(okObj),
+  timers:arr(r.timers).filter(okObj),done:obj(r.done),got:obj(r.got)}));
+const CATS=[{id:"molbio",name:"Molecular biology",c:"--green"},{id:"protein",name:"Protein",c:"--sky"},{id:"assay",name:"Assays",c:"--pink"},
+  {id:"chem",name:"Chemistry",c:"--gold"},{id:"cells",name:"Cell culture",c:"--teal"},{id:"analytics",name:"Analytics",c:"--violet"},{id:"other",name:"Other",c:"--muted"}];
+const catOf=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
+const UNITS=["µL","mL","L","mg","g","µg","ng","mM","µM","M","%","U","x","pcs",""];
+let tab="protocols",cat="",query="",sort="recent",editing=null,eReag=[],eSteps=[],runId=null;
+
+/* ---------------- durations ---------------- */
+/*@include steps.js*/
+/* "30 min", "1 h 30 min", "1:30" (min:s), "1:30:00", "90" (minutes), "overnight" (16 h) */
+function parseDur(s){
+  s=String(s||"").trim().toLowerCase(); if(!s) return 0;
+  if(/overnight|o\/n/.test(s)) return 16*3600;
+  let m=/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(s); if(m) return m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);
+  if(/^\d+(\.\d+)?$/.test(s)) return Math.round(parseFloat(s)*60);
+  let t=0,hit=false; const re=/(\d+(?:[.,]\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\b/g;
+  while((m=re.exec(s))){t+=parseFloat(m[1].replace(",","."))*DU[m[2]];hit=true}
+  return hit?Math.round(t):0;
+}
+const durLabel=s=>{if(!s)return "";if(s%3600===0)return (s/3600)+" h";if(s>=3600)return Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min";if(s%60===0)return (s/60)+" min";if(s>60)return Math.floor(s/60)+" min "+(s%60)+" s";return s+" s"};
+const totalDur=p=>arr(p.steps).reduce((a,s)=>a+(s.dur||0),0);
+
+/* ---------------- templates ---------------- */
+const R=(name,amt,unit,note)=>({id:uid(),name,amt,unit:unit||"",note:note||""});
+const TEMPLATES=[
+ {title:"Heat-shock transformation of chemically competent E. coli",cat:"molbio",yield:"1 transformation",desc:"Standard heat-shock protocol for commercial or home-made chemically competent cells. Check the heat-shock time for your strain.",tags:["#cloning"],
+  reagents:[R("Competent cells",50,"µL"),R("Plasmid DNA (1 pg to 100 ng)",1,"µL"),R("SOC medium",950,"µL"),R("Selective LB agar plates",2,"pcs")],
+  steps:[ST("Thaw the competent cells on ice",600),ST("Add the plasmid DNA to the cells and flick the tube 4-5 times to mix; do not vortex"),ST("Incubate on ice",1800),ST("Heat shock at exactly 42 °C",30,true),ST("Back on ice",300),ST("Add room-temperature SOC"),ST("Recover at 37 °C, shaking at 250 rpm",3600),ST("Plate 50-100 µL on pre-warmed selective plates"),ST("Incubate the plates at 37 °C overnight",57600)]},
+ {title:"SDS-PAGE with Coomassie staining",cat:"protein",yield:"1 gel",desc:"Denaturing gel electrophoresis of protein samples (Laemmli system).",tags:["#gel"],
+  reagents:[R("4× Laemmli sample buffer",5,"µL","per 15 µL sample"),R("Reducing agent (DTT or β-mercaptoethanol)",null,"","to the buffer's instructions"),R("1× Tris-glycine-SDS running buffer",500,"mL"),R("Precast or hand-cast gel",1,"pcs"),R("Protein ladder",5,"µL"),R("Coomassie stain",50,"mL")],
+  steps:[ST("Mix 3 volumes of sample with 1 volume of 4× sample buffer containing reducing agent"),ST("Heat at 95 °C",300,true),ST("Spin briefly to collect the condensate"),ST("Assemble the gel in the tank and fill with running buffer"),ST("Load 10-20 µg of protein per lane and the ladder"),ST("Run at 200 V until the dye front reaches the bottom",2400),ST("Stain with Coomassie",1800),ST("Destain until the background is clear",3600),ST("Image the gel and note the band sizes")]},
+ {title:"Bradford assay (microplate)",cat:"assay",yield:"1 plate",desc:"Protein concentration against a BSA standard curve. Fit the curve and read unknowns in the Assays app.",tags:["#quant"],
+  reagents:[R("Bradford reagent (1×, room temperature)",250,"µL","per well"),R("BSA standard, 2 mg/mL",200,"µL"),R("Buffer of the samples (blank and diluent)",1,"mL")],
+  steps:[ST("Prepare BSA standards from 0 to 1 mg/mL in the sample buffer (e.g. 0, 0.125, 0.25, 0.5, 0.75, 1.0)"),ST("Pipette 5 µL of each standard and sample into the plate, in triplicate"),ST("Add 250 µL of Bradford reagent to each well and mix"),ST("Incubate at room temperature (read within 1 h)",600),ST("Read the absorbance at 595 nm"),ST("Fit the standard curve in Assays and interpolate the samples")]},
+ {title:"Ni-NTA purification of a His-tagged protein (gravity column)",cat:"protein",yield:"1 mL resin",desc:"Immobilised metal affinity chromatography. Keep everything at 4 °C.",tags:["#purification","#IMAC"],
+  reagents:[R("Ni-NTA resin (50 % slurry)",2,"mL"),R("Binding buffer (e.g. 50 mM phosphate, 300 mM NaCl, 20 mM imidazole, pH 8)",50,"mL"),R("Wash buffer (as binding, 40 mM imidazole)",20,"mL"),R("Elution buffer (as binding, 250-500 mM imidazole)",5,"mL"),R("Clarified lysate",null,"","")],
+  steps:[ST("Equilibrate the resin with 5 column volumes of binding buffer"),ST("Bind the clarified lysate to the resin at 4 °C with gentle mixing",3600),ST("Let the flow-through drain and keep a sample for SDS-PAGE"),ST("Wash with 10 column volumes of wash buffer"),ST("Elute with 5 × 1 column volume of elution buffer, collecting fractions"),ST("Measure the fractions (A280 or Bradford) and run SDS-PAGE"),ST("Pool clean fractions and desalt or dialyse into storage buffer",14400)]},
+ {title:"Esterase activity with a 4-nitrophenyl ester (plate reader)",cat:"assay",yield:"1 plate",desc:"Initial rates for Michaelis-Menten kinetics. Run a 4-nitrophenol standard curve at the assay pH: its ε changes strongly below pH 8.",tags:["#kinetics"],
+  reagents:[R("Assay buffer",20,"mL"),R("4-Nitrophenyl ester stock in DMSO or acetonitrile",200,"µL"),R("Enzyme, diluted in assay buffer",500,"µL"),R("4-Nitrophenol standard",1,"mL")],
+  steps:[ST("Prepare 6-8 substrate concentrations; keep the organic solvent equal and at most 5 % in every well"),ST("Add buffer and substrate to the plate, with no-enzyme blanks for every concentration"),ST("Pre-incubate the plate at the assay temperature",300),ST("Start the reactions by adding enzyme (multichannel)"),ST("Read A405 every 30 s",600),ST("Subtract the blank rates, convert with the standard curve, and fit Michaelis-Menten in Assays")]},
+ {title:"PCR with a 2× high-fidelity master mix",cat:"molbio",yield:"1 reaction (25 µL)",desc:"Cycling for a proofreading polymerase. Set the annealing temperature from the primers' Tm given by the polymerase supplier.",tags:["#PCR"],
+  reagents:[R("2× master mix",12.5,"µL"),R("Forward primer, 10 µM",1.25,"µL"),R("Reverse primer, 10 µM",1.25,"µL"),R("Template DNA (1-10 ng plasmid)",1,"µL"),R("Nuclease-free water",9,"µL")],
+  steps:[ST("Assemble the reactions on ice; add the master mix last"),ST("Initial denaturation at 98 °C",30),ST("30 cycles: 98 °C 10 s, anneal 30 s, 72 °C 30 s per kb"),ST("Final extension at 72 °C",120),ST("Hold at 4 °C"),ST("Check 5 µL on an agarose gel")]}
+];
+
+/* ---------------- lists ---------------- */
+const P=()=>arr(D().protocols), RUNS=()=>arr(D().runs);
+const lastRun=p=>RUNS().filter(r=>r.pid===p.id).sort((a,b)=>b.started-a.started)[0]||null;
+const active=()=>RUNS().filter(r=>!r.ended);
+function renderTabs(){
+  const a=active().length;
+  $("#tabs").innerHTML=[["protocols","Protocols",P().length],["runs","Runs",RUNS().length]].map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab===id}">${n}<span class="c">${c||""}</span></button>`).join("");
+  $("#pView").hidden=tab!=="protocols"; $("#rView").hidden=tab!=="runs";
+  $("#total").textContent=P().length||"";
+  $("#liveBox").innerHTML=active().map(r=>{const t=arr(r.timers).filter(x=>x.state==="run").length,p=prot(r.pid),n=arr(r.steps||(p&&p.steps)).length,d=Object.keys(obj(r.done)).length;
+    return `<button class="live" data-run="${r.id}"><span class="dotp"></span><span style="min-width:0"><b>${esc(r.title)}</b><span>Step ${Math.min(d+1,n)} of ${n}${t?`, ${t} timer${t>1?"s":""} running`:""}</span></span><span class="go">Resume ›</span></button>`}).join("");
+  void a;
+}
+const prot=id=>P().find(p=>p.id===id)||null;
+function render(){
+  renderTabs();
+  if(tab==="runs") return renderRuns();
+  const L=P();
+  $("#chips").innerHTML=[`<button class="chip" data-c="" aria-pressed="${!cat}">All<span class="c">${L.length}</span></button>`,
+    `<button class="chip" data-c="star" aria-pressed="${cat==="star"}"><i class="i s i-starf"></i> Starred<span class="c">${L.filter(p=>p.star).length}</span></button>`]
+    .concat(CATS.filter(c=>L.some(p=>p.cat===c.id)).map(c=>`<button class="chip" data-c="${c.id}" aria-pressed="${cat===c.id}"><span class="dot" style="--cc:var(${c.c})"></span>${c.name}<span class="c">${L.filter(p=>p.cat===c.id).length}</span></button>`)).join("");
+  const q=query;
+  let vis=L.filter(p=>(!cat||(cat==="star"?p.star:p.cat===cat))&&(!q||[p.title,p.desc,p.proj,arr(p.tags).join(" "),arr(p.reagents).map(r=>r.name).join(" "),arr(p.steps).map(s=>s.text).join(" ")].join(" ").toLowerCase().includes(q)));
+  const lr=p=>{const r=lastRun(p);return r?r.started:0};
+  vis.sort(sort==="title"?(a,b)=>a.title.localeCompare(b.title):sort==="updated"?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>(b.star-a.star)||(lr(b)-lr(a))||((b.updated||0)-(a.updated||0)));
+  $("#count").textContent=`${vis.length} protocol${vis.length===1?"":"s"}`;
+  $("#list").innerHTML=FOLD.html(vis,p=>{const c=catOf(p.cat),r=lastRun(p),td=totalDur(p),nr=RUNS().filter(x=>x.pid===p.id).length;
+    return `<article class="card lined prot" data-id="${p.id}" style="--cc:var(${c.c})">
+      <div class="top"><h3>${esc(p.title)}</h3></div>
+      <div class="meta"><span class="cat">${esc(c.name)}</span><span>${arr(p.steps).length} steps</span>${td?`<span>${esc(durLabel(td))} timed</span>`:""}<span>v${p.v||1}</span>${p.proj?`<span class="proj-tag">${esc(p.proj)}</span>`:""}${nr?`<span>run ${nr}×, last ${esc(fmtDate(r.started,{day:"numeric",month:"short"}))}</span>`:""}</div>
+      ${arr(p.tags).length?`<div class="meta">${arr(p.tags).map(t=>`<span style="color:var(--accent2)">${esc(t)}</span>`).join("")}</div>`:""}
+      <div class="acts"><button class="ibtn${p.star?" star-on":""}" data-act="star" aria-label="${p.star?"Unstar":"Star"}"><i class="i ${p.star?"i-starf":"i-star"}"></i></button><button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button><button class="ibtn" data-act="share" aria-label="Share as a file"><i class="i i-share"></i></button><button class="ibtn" data-act="edit" aria-label="Edit"><i class="i i-edit"></i></button><button class="ibtn go" data-act="run" data-keep aria-label="Start run"><i class="i i-play"></i></button></div></article>`},{query})
+    ||`<div class="empty">${L.length?"Nothing matches.":"<b>No protocols yet</b>Tap + to write one, paste steps from a paper or manual, or start from a template in the ⋮ menu. Durations in the steps become timers in run mode."}</div>`;
+  $("#gby").innerHTML=FOLD.bar();
+}
+const again=()=>{store.save();render()};
+const FOLD=Groups.fold("protocols.view",{noun:"protocols",render:()=>render(),save:again,name:p=>p.title,
+  ways:{cat:["category","",Groups.on(p=>catOf(p.cat).name,"Other")],proj:["project","",Groups.on(p=>p.proj,"No project")]}});
+const FRUN=Groups.fold("protocols.runs",{noun:"runs",render:()=>render(),name:r=>r.title,
+  ways:{date:["date","The last days, then month by month",Groups.when(r=>r.started)],title:["protocol","",Groups.on(r=>r.title,"Untitled")],out:["outcome","",Groups.on(r=>!r.ended?"In progress":(RUNOUT[r.outcome]||["Finished"])[0],"",["In progress","Worked","Partly","Failed","Finished"])],proj:["project","",Groups.on(r=>r.proj,"No project")]}});
+const RUNOUT={ok:["Worked","--green"],partial:["Partly","--gold"],failed:["Failed","--danger"]};
+function renderRuns(){
+  const L=RUNS().slice().sort((a,b)=>(!a.ended?0:1)-(!b.ended?0:1)||b.started-a.started);
+  $("#runs").innerHTML=FRUN.html(L,r=>{const o=r.ended?RUNOUT[r.outcome]||["Finished","--muted"]:["In progress","--accent"];const n=arr(r.steps).length;
+    return `<article class="card lined" data-run="${r.id}" style="--cc:var(${o[1]});cursor:pointer">
+      <div class="top"><h3>${esc(r.title)}</h3><span class="pill">${o[0]}</span></div>
+      <div class="meta"><span>${esc(fmtDate(r.started,{weekday:"short",day:"numeric",month:"short"}))}, ${esc(fmtTime(r.started))}</span>${r.ended?`<span>${esc(durLabel(Math.round((r.ended-r.started)/60000)*60))}</span>`:`<span>${Object.keys(obj(r.done)).length} of ${n} steps</span>`}<span>v${r.v||1}</span>${r.scale&&r.scale!==1?`<span>× ${fmtNum(r.scale,3)}</span>`:""}${r.proj?`<span>${esc(r.proj)}</span>`:""}</div>
+      ${r.notes?`<div class="note">${esc(r.notes)}</div>`:""}</article>`})||`<div class="empty"><b>No runs yet</b>Start a run from a protocol: steps become a checklist, timers keep running in the background, and the result can go to your research log.</div>`;
+  $("#gbyRuns").innerHTML=FRUN.bar();
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;render()});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#sort").addEventListener("change",e=>{sort=e.target.value;render()});
+$("#liveBox").addEventListener("click",e=>{const b=e.target.closest("[data-run]");if(b)openRun(b.dataset.run)});
+$("#runs").addEventListener("click",e=>{const b=e.target.closest("[data-run]");if(b)openRun(b.dataset.run)});
+$("#list").addEventListener("click",e=>{
+  const card=e.target.closest(".prot"); if(!card) return;
+  const p=prot(card.dataset.id); if(!p) return;
+  const b=e.target.closest("[data-act]"), act=b?b.dataset.act:"edit";
+  if(act==="star"){p.star=!p.star;store.save();render();return}
+  if(act==="run"){startRun(p);return}
+  if(act==="share"){shareProtocol(p);return}
+  if(act==="link"){SuiteLink.connect({app:"protocols",id:p.id,title:p.title,sub:arr(p.steps).length+" steps, v"+(p.v||1),text:p.title+": ",proj:p.proj,setProj:v=>{p.proj=v;p.updated=Date.now();store.save();render()},
+    extra:[arr(p.reagents).length&&{icon:"flask",label:"Check stock",color:"--t-green",run:()=>stockCheck(p)}]});return}
+  openEditor(p.id);
+});
+
+/* ---------------- reagents against the inventory ---------------- */
+function stockCheck(p){
+  let items=[];try{items=arr((JSON.parse(localStorage.getItem("inventory.v1")||"null")||{}).items).filter(x=>x&&x.name&&!x.archived)}catch(_){}
+  const key=s=>String(s||"").toLowerCase().replace(/[^a-z0-9α-ω+]+/g," ").trim();
+  /* "50 mM Tris" also looks for Tris, but the 4 of 4-nitrophenyl is part of the name */
+  const find=n=>{const k0=key(n),k1=k0.replace(/^\d+( \d+)?\s*(m|mm|µm|nm|x|mg|ml|g|l|v|w)\s+/,"");return [...new Set([k0,k1])].flatMap(k=>k.length<3?[]:items.filter(x=>{const i=key(x.name),f=key(x.formula);return i===k||f===k||(" "+i+" ").includes(" "+k+" ")||(i.length>3&&(" "+k+" ").includes(" "+i+" "))}))};
+  const rowsH=arr(p.reagents).filter(r=>r&&r.name).map(r=>{
+    const hit=find(r.name), good=hit.filter(x=>{const d=daysUntil(x.exp);return !(d!=null&&d<0)&&!(x.qty!=null&&x.qty<=0)}), best=good[0]||hit[0];
+    const low=best&&best.min!=null&&best.qty!=null&&best.qty<=best.min, out=hit.length&&!good.length;
+    const st=!hit.length?["Not in the inventory","--muted"]:out?["Expired or used up","--danger"]:low?["Low","--gold"]:["In stock","--green"];
+    return `<button type="button" class="stk" data-n="${esc(best?best.name:"")}"${best?"":" disabled"}><span><b>${esc(r.name)}</b><small>${best?esc([best.name!==r.name?best.name:"",best.loc,best.qty!=null?fmtNum(best.qty,3)+" "+(best.unit||""):""].filter(Boolean).join(" · ")):"Add it to the inventory to track it"}</small></span><em class="pill" style="--cc:var(${st[1]})">${st[0]}</em></button>`}).join("");
+  const d=SuiteKit.sheet(`<h2>Reagents for ${esc(p.title)}</h2><p>Matched by name with your inventory. Tap one to open it there.</p><div class="stkl">${rowsH||"<p>This protocol lists no reagents.</p>"}</div><div class="sx-row"><button type="button" class="sx-btn pri" data-x>Done</button></div>`);
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b&&b.dataset.n){d.close();SuiteLink.go("inventory",{find:b.dataset.n.slice(0,40)})}else if(e.target.closest("[data-x]")||e.target===d)d.close()});
+}
+
+/* ---------------- editor ---------------- */
+function openEditor(id,seed){
+  const p=id?prot(id):null; editing=id||null;
+  const src=p||seed||{};
+  $("#edTitle").textContent=p?"Edit protocol":"New protocol";
+  $("#eCat").innerHTML=CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+  $("#eTitle").value=src.title||""; $("#eCat").value=src.cat||(cat&&cat!=="star"?cat:"molbio"); $("#eProj").value=src.proj??(p?"":SuiteLink.focus()||D().lastProj||"");
+  $("#eDesc").value=src.desc||""; $("#eYield").value=src.yield||""; $("#eTags").value=arr(src.tags).join(" "); $("#eSrc").value=src.source||"";
+  eReag=JSON.parse(JSON.stringify(arr(src.reagents))); eSteps=JSON.parse(JSON.stringify(arr(src.steps)));
+  if(!eSteps.length) eSteps=[ST("",0)];
+  const runs=p?RUNS().filter(r=>r.pid===p.id).length:0;
+  $("#eNoteWrap").hidden=!runs; $("#eNote").value="";
+  $("#eDel").style.display=p?"":"none"; $("#eHint").textContent="";
+  $("#projList").innerHTML=[...new Set(P().map(x=>x.proj).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("");
+  paintReag(); paintSteps();
+  $("#edDlg").showModal(); if(!p) $("#eTitle").focus();
+}
+function paintReag(){
+  $("#eReag").innerHTML=eReag.map((r,i)=>`<div class="rrow" data-i="${i}"><input data-k="name" value="${esc(r.name)}" placeholder="Reagent" aria-label="Reagent ${i+1}"><input data-k="amt" value="${r.amt??""}" inputmode="decimal" placeholder="amount" aria-label="Amount"><select data-k="unit" aria-label="Unit">${UNITS.map(u=>`<option${(r.unit||"")===u?" selected":""} value="${esc(u)}">${esc(u||"–")}</option>`).join("")}${r.unit&&!UNITS.includes(r.unit)?`<option selected>${esc(r.unit)}</option>`:""}</select><button type="button" class="mini" data-del aria-label="Remove"><i class="i i-x"></i></button></div>`).join("")||`<p class="note" style="margin:0;font-size:.82rem;color:var(--dim)">Reagents scale with the run size.</p>`;
+}
+function paintSteps(){
+  $("#eSteps").innerHTML=eSteps.map((s,i)=>`<div class="srow" data-i="${i}"><span class="no">${i+1}</span><div><textarea data-k="text" rows="2" placeholder="What to do" aria-label="Step ${i+1}">${esc(s.text)}</textarea>
+    <div class="sopts"><input data-k="dur" value="${s.dur?esc(durLabel(s.dur)):""}" placeholder="timer, e.g. 30 min" aria-label="Timer for step ${i+1}"><label><input type="checkbox" data-k="warn"${s.warn?" checked":""}> Caution</label></div></div>
+    <div class="ord"><button type="button" class="mini" data-up aria-label="Move up"><i class="i i-up"></i></button><button type="button" class="mini" data-down aria-label="Move down"><i class="i i-down"></i></button><button type="button" class="mini" data-del aria-label="Remove step"><i class="i i-x"></i></button></div></div>`).join("");
+}
+$("#eReag").addEventListener("input",e=>{const row=e.target.closest("[data-i]");if(!row)return;const r=eReag[+row.dataset.i],k=e.target.dataset.k;if(k==="amt")r.amt=num(e.target.value);else r[k]=e.target.value});
+$("#eReag").addEventListener("change",e=>{const row=e.target.closest("[data-i]");if(row&&e.target.dataset.k==="unit")eReag[+row.dataset.i].unit=e.target.value});
+$("#eReag").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d)return;eReag.splice(+d.closest("[data-i]").dataset.i,1);paintReag()});
+$("#addReag").addEventListener("click",()=>{eReag.push(R("",null,"µL"));paintReag();const ins=$$("#eReag input[data-k=name]");ins[ins.length-1].focus()});
+$("#eSteps").addEventListener("input",e=>{const row=e.target.closest("[data-i]");if(!row)return;const s=eSteps[+row.dataset.i],k=e.target.dataset.k;
+  if(k==="text"){s.text=e.target.value;const di=row.querySelector("[data-k=dur]");if(!di.value&&!s.__durTyped){const d=durIn(s.text);di.placeholder=d?`timer: ${durLabel(d)}?`:"timer, e.g. 30 min";s.__sugg=d}}
+  else if(k==="dur"){s.__durTyped=true;s.dur=parseDur(e.target.value)}else if(k==="warn")s.warn=e.target.checked});
+$("#eSteps").addEventListener("focusout",e=>{if(e.target.dataset.k==="dur"){const row=e.target.closest("[data-i]");const s=eSteps[+row.dataset.i];e.target.value=s.dur?durLabel(s.dur):""}});
+$("#eSteps").addEventListener("click",e=>{
+  const row=e.target.closest("[data-i]");if(!row)return;const i=+row.dataset.i;
+  if(e.target.closest("[data-del]")){eSteps.splice(i,1);paintSteps()}
+  else if(e.target.closest("[data-up]")&&i>0){[eSteps[i-1],eSteps[i]]=[eSteps[i],eSteps[i-1]];paintSteps()}
+  else if(e.target.closest("[data-down]")&&i<eSteps.length-1){[eSteps[i+1],eSteps[i]]=[eSteps[i],eSteps[i+1]];paintSteps()}
+  else if(e.target.dataset.k==="dur"&&!e.target.value&&eSteps[i].__sugg){eSteps[i].dur=eSteps[i].__sugg;e.target.value=durLabel(eSteps[i].dur)}
+});
+$("#addStep").addEventListener("click",()=>{eSteps.push(ST("",0));paintSteps();const t=$$("#eSteps textarea");t[t.length-1].focus()});
+$("#pasteSteps").addEventListener("click",()=>{$("#pasteText").value="";$("#pasteReplace").checked=!eSteps.some(s=>s.text.trim());$("#pasteDlg").showModal()});
+$("#pasteGo").addEventListener("click",()=>{
+  const add=stepsFromText($("#pasteText").value); if(!add.length){toast("Nothing to add");return}
+  eSteps=$("#pasteReplace").checked?add:eSteps.filter(s=>s.text.trim()).concat(add);
+  paintSteps(); $("#pasteDlg").close(); toast(`${add.length} step${add.length>1?"s":""} added, ${add.filter(s=>s.dur).length} with timers`);
+});
+$("#edForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const title=$("#eTitle").value.trim(); if(!title){$("#eHint").textContent="Give the protocol a title.";return}
+  const steps=eSteps.filter(s=>s.text.trim()).map(s=>({id:s.id||uid(),text:s.text.trim(),dur:s.dur||0,warn:!!s.warn}));
+  if(!steps.length){$("#eHint").textContent="Add at least one step.";return}
+  const reagents=eReag.filter(r=>r.name.trim()).map(r=>({id:r.id||uid(),name:r.name.trim(),amt:r.amt,unit:r.unit||"",note:r.note||""}));
+  const tags=($("#eTags").value.match(/#?[\w-]+/g)||[]).map(t=>t.startsWith("#")?t:"#"+t);
+  const data={title,cat:$("#eCat").value,proj:$("#eProj").value.trim(),desc:$("#eDesc").value.trim(),yield:$("#eYield").value.trim(),tags,source:$("#eSrc").value.trim(),reagents,steps,updated:Date.now()};
+  const p=editing?prot(editing):null;
+  let bumped=false;
+  if(p){
+    const changed=JSON.stringify([p.reagents,p.steps,p.desc])!==JSON.stringify([reagents,steps,data.desc]);
+    if(changed&&RUNS().some(r=>r.pid===p.id)){
+      p.history=arr(p.history); p.history.push({v:p.v||1,at:p.updated||Date.now(),note:p.note||"",reagents:p.reagents,steps:p.steps,desc:p.desc});
+      if(p.history.length>20) p.history.shift();
+      p.v=(p.v||1)+1; data.note=$("#eNote").value.trim(); bumped=true;
+    }
+    Object.assign(p,data);
+  }else D().protocols.push({id:uid(),v:1,star:false,created:Date.now(),history:[],...data});
+  if(data.proj) D().lastProj=data.proj;
+  store.save(); render(); $("#edDlg").close(); toast(p?(bumped?`Saved as version ${p.v}; earlier runs keep their version`:"Saved"):"Protocol added");
+});
+$("#eDel").addEventListener("click",()=>{
+  const p=prot(editing); if(!p) return;
+  const n=RUNS().filter(r=>r.pid===p.id).length;
+  if(!confirm(`Delete “${p.title}”?${n?`\n\nIts ${n} run record${n>1?"s":""} stay in Runs.`:""}`)) return;
+  D().protocols=P().filter(x=>x.id!==p.id); store.save(); render(); $("#edDlg").close(); toast("Deleted");
+});
+SuiteLink.press("article.prot",c=>{const p=prot(c.dataset.id); return p?[{danger:true,icon:"trash",label:"Delete",run:()=>{editing=p.id;$("#eDel").click()}}]:null});
+SuiteLink.press("article[data-run]",c=>{const r=RUNS().find(x=>x.id===c.dataset.run); return r?[{icon:"right",label:r.ended?"Open":"Go on with it",run:()=>openRun(r.id)},
+  {danger:true,icon:"trash",label:"Delete this run",run:()=>{if(!confirm("Delete this run record?")) return; const was=RUNS().slice(); D().runs=RUNS().filter(z=>z.id!==r.id); store.save(); render(); SuiteLink.undo("Deleted",()=>{D().runs=was; store.save(); render()})}}]:null});
+$("#fab").addEventListener("click",()=>{if(tab==="runs"){tab="protocols";render()}openEditor()});
+$("#tplBtn").addEventListener("click",()=>{
+  $("#tplList").innerHTML=TEMPLATES.map((t,i)=>`<button type="button" class="tpl" data-t="${i}"><b>${esc(t.title)}</b><span>${esc(catOf(t.cat).name)} · ${t.steps.length} steps · ${esc(t.desc)}</span></button>`).join("");
+  $("#tplDlg").showModal();
+});
+$("#tplList").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=TEMPLATES[+b.dataset.t];$("#tplDlg").close();
+  openEditor(null,JSON.parse(JSON.stringify({...t,reagents:t.reagents.map(r=>({...r,id:uid()})),steps:t.steps.map(s=>({...s,id:uid()}))})))});
+
+/* ---------------- share one protocol ---------------- */
+function shareProtocol(p){
+  const md=[`# ${p.title}`,"",p.desc||"",p.yield?`Amounts for: ${p.yield}`:"","","## Reagents",...arr(p.reagents).map(r=>`- ${r.name}${r.amt!=null?`: ${r.amt} ${r.unit}`:""}${r.note?` (${r.note})`:""}`),"","## Steps",
+    ...arr(p.steps).map((s,i)=>`${i+1}. ${s.warn?"CAUTION: ":""}${s.text}${s.dur&&!s.text.toLowerCase().includes(durLabel(s.dur).toLowerCase())?` [${durLabel(s.dur)}]`:""}`),"",p.source?`Source: ${p.source}`:"",`Version ${p.v||1}, ${fmtDate(p.updated||Date.now())}`].join("\n").replace(/\n{3,}/g,"\n\n");
+  const slug=p.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"protocol";
+  if(confirm("Save as a file colleagues can import (OK), or as readable Markdown (Cancel)?")) saveFile(`protocol-${slug}.json`,JSON.stringify({format:"sciascent-protocol",version:1,protocol:{...p,history:[],star:false}},null,1));
+  else saveFile(`protocol-${slug}.md`,md);
+}
+$("#shareImpBtn").addEventListener("click",()=>$("#shareFile").click());
+$("#shareFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const txt=await f.text(); let p=null;
+    try{const o=JSON.parse(txt);p=o&&typeof o.format==="string"&&/-protocol$/.test(o.format)?o.protocol:null}catch(_){p=null}
+    if(!p){const lines=txt.split("\n");const t=(lines.find(l=>/^#\s/.test(l))||"").replace(/^#\s*/,"")||f.name.replace(/\.\w+$/,"");
+      const si=lines.findIndex(l=>/^##\s*steps/i.test(l));const body=si>=0?lines.slice(si+1).join("\n"):txt;
+      p={title:t,cat:"other",steps:stepsFromText(body.split(/\n##\s/)[0]),reagents:[]}}
+    if(!p.title||!arr(p.steps).length) throw 0;
+    openEditor(null,{...p,id:undefined,reagents:arr(p.reagents).map(r=>({...r,id:uid()})),steps:arr(p.steps).map(s=>({...s,id:uid()}))});
+    toast("Check it and tap Save");
+  }catch(_){toast("That file is not a protocol")}
+  e.target.value="";
+});
+
+/* ---------------- runs ---------------- */
+function startRun(p){
+  const open=active().find(r=>r.pid===p.id);
+  if(open&&confirm(`“${p.title}” is already running. Open that run?`)){openRun(open.id);return}
+  const r={id:uid(),pid:p.id,title:p.title,v:p.v||1,proj:p.proj||"",started:Date.now(),ended:null,scale:1,yield:p.yield||"",
+    reagents:JSON.parse(JSON.stringify(arr(p.reagents))),steps:JSON.parse(JSON.stringify(arr(p.steps))),done:{},got:{},timers:[],notes:"",outcome:""};
+  D().runs.push(r); store.save(); openRun(r.id); render();
+}
+const run=()=>RUNS().find(r=>r.id===runId)||null;
+let wake=null;
+async function keepAwake(on){
+  try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>{wake=null})}
+    else if(!on&&wake){await wake.release();wake=null}}catch(_){wake=null}
+}
+function openRun(id){
+  runId=id; const r=run(); if(!r) return;
+  paintRun(); if(!$("#runDlg").open) $("#runDlg").showModal();
+  keepAwake(!r.ended); tick();
+}
+function timerLeft(t){return t.state==="run"?Math.max(0,(t.end-Date.now())/1000):t.state==="pause"?t.left:t.state==="done"?0:t.dur}
+function ringSVG(frac){const c=2*Math.PI*9;return `<svg class="ring" viewBox="0 0 22 22" aria-hidden="true"><circle class="bgc" cx="11" cy="11" r="9"/><circle class="fg" cx="11" cy="11" r="9" stroke-dasharray="${c}" stroke-dashoffset="${(c*(1-frac)).toFixed(2)}"/></svg>`}
+function paintRun(){
+  const r=run(); if(!r) return;
+  const steps=arr(r.steps), done=obj(r.done), nd=steps.filter(s=>done[s.id]).length, next=steps.find(s=>!done[s.id]);
+  const sc=r.scale||1, ro=!!r.ended;
+  const timers=arr(r.timers).filter(t=>t.state==="run"||t.state==="pause"||t.state==="done");
+  $("#runBody").innerHTML=`<div class="rhead"><div class="t"><h2 id="runTitle">${esc(r.title)}</h2><button type="button" class="ibtn" data-x="close" aria-label="Close run view" autofocus><i class="i i-x"></i></button></div>
+      <div class="meta"><span>v${r.v||1}</span><span>started ${esc(fmtTime(r.started))}${new Date(r.started).toDateString()!==new Date().toDateString()?", "+esc(fmtDate(r.started,{day:"numeric",month:"short"})):""}</span><span>${nd} of ${steps.length} steps</span>${ro?`<span>finished</span>`:""}</div>
+      <div class="prog"><div style="width:${steps.length?nd/steps.length*100:0}%"></div></div>
+      <div class="dock" id="dock">${timers.map(t=>tchip(t)).join("")}</div></div>
+    ${arr(r.reagents).length?`<h4>Reagents${r.yield?` <span style="color:var(--muted);font-weight:400">(base: ${esc(r.yield)})</span>`:""}</h4>
+    ${ro?"":`<div class="scalebar"><span class="note" style="margin:0">Scale</span><div class="seg" id="scSeg">${[0.5,1,2,5,10].map(f=>`<button type="button" data-sc="${f}" aria-pressed="${sc===f}">×${f}</button>`).join("")}</div><input id="scIn" inputmode="decimal" aria-label="Custom scale" value="${[0.5,1,2,5,10].includes(sc)?"":sc}" placeholder="×"></div>`}
+    <div>${arr(r.reagents).map(g=>`<label class="reag${obj(r.got)[g.id]?" got":""}"><input type="checkbox" data-got="${g.id}"${obj(r.got)[g.id]?" checked":""}${ro?" disabled":""}><span class="nm">${esc(g.name)}</span><span class="amt">${g.amt!=null?esc(fmtNum(g.amt*sc,3))+" "+esc(g.unit):""}</span></label>`).join("")}</div>`:""}
+    <h4>Steps</h4>
+    <div class="list">${steps.map((s,i)=>{const t=arr(r.timers).find(x=>x.sid===s.id);return `<div class="step${done[s.id]?" done":""}${next&&next.id===s.id&&!ro?" next":""}" data-sid="${s.id}">
+      <button type="button" class="ck" data-ck="${s.id}" aria-label="${done[s.id]?"Mark not done":"Mark done"}: step ${i+1}"${ro?" disabled":""}><i class="i i-check"></i></button>
+      <div><div class="no">Step ${i+1}${done[s.id]?` · ${esc(fmtTime(done[s.id]))}`:""}</div><div class="tx${s.warn?" warn":""}">${esc(s.text)}</div>
+      ${s.dur&&!ro?`<div class="tbar">${tbtn(s,t)}</div>`:""}</div></div>`}).join("")}</div>
+    <label>Run notes<textarea id="runNotes" maxlength="4000" placeholder="Observations, deviations, lot numbers"${ro?" readonly":""}>${esc(r.notes||"")}</textarea></label>
+    <div class="sbar">${ro?`<button type="button" class="btn danger" data-x="delete">Delete record</button><button type="button" class="btn" data-x="reopen">Reopen</button>`
+      :`<button type="button" class="btn danger" data-x="abandon">Discard run</button><button type="button" class="btn primary" data-x="finish">Finish run</button>`}</div>`;
+}
+function tchip(t){const left=timerLeft(t);return `<span class="tchip ${t.state}" data-tid="${t.id}"><span>${esc(t.label)}</span><b data-left="${t.id}">${t.state==="done"?"done":fmtDur(left)}</b>${t.state==="done"?`<button type="button" data-t="clear" aria-label="Dismiss"><i class="i i-check"></i></button>`:`<button type="button" data-t="${t.state==="run"?"pause":"resume"}" aria-label="${t.state==="run"?"Pause":"Resume"}">${t.state==="run"?"❚❚":"▶"}</button>`}</span>`}
+function tbtn(s,t){
+  if(!t||t.state==="idle") return `<button type="button" class="tbtn" data-start="${s.id}">${ringSVG(1)}<b>${fmtDur(s.dur)}</b><span>Start timer</span></button>`;
+  const left=timerLeft(t),frac=t.dur?left/t.dur:0;
+  return `<button type="button" class="tbtn ${t.state==="done"?"done":t.state==="run"?"run":""}" data-tog="${t.id}" data-ring="${t.id}">${ringSVG(frac)}<b data-left="${t.id}">${t.state==="done"?"Done":fmtDur(left)}</b><span>${t.state==="run"?"Pause":t.state==="pause"?"Resume":"Restart"}</span></button>
+    ${t.state!=="done"?`<button type="button" class="btn sm" data-plus="${t.id}">+1 min</button>`:""}<button type="button" class="btn sm ghost" data-reset="${t.id}">Reset</button>`;
+}
+function setTimer(t,state){
+  if(state==="run"){t.end=Date.now()+(t.state==="pause"?t.left:t.state==="done"?t.dur:t.dur)*1000;t.state="run"}
+  else if(state==="pause"){t.left=timerLeft(t);t.state="pause"}
+  else if(state==="idle"){t.state="idle";t.end=null;t.left=t.dur}
+}
+$("#runBody").addEventListener("click",e=>{
+  const r=run(); if(!r) return;
+  const x=e.target.closest("[data-x]");
+  if(x){const a=x.dataset.x;
+    if(a==="close"){$("#runDlg").close();return}
+    if(a==="finish"){$("#finNotes").value="";$$("#finOut [data-o]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.o==="ok"));$("#finDlg").showModal();return}
+    if(a==="abandon"){if(!confirm("Discard this run? Its checklist and notes are deleted."))return;D().runs=RUNS().filter(z=>z.id!==r.id);store.save();$("#runDlg").close();render();toast("Run discarded");return}
+    if(a==="delete"){if(!confirm("Delete this run record?"))return;D().runs=RUNS().filter(z=>z.id!==r.id);store.save();$("#runDlg").close();render();toast("Deleted");return}
+    if(a==="reopen"){r.ended=null;r.outcome="";store.save();paintRun();render();keepAwake(true);return}
+  }
+  const ck=e.target.closest("[data-ck]");
+  if(ck){r.done=obj(r.done);if(r.done[ck.dataset.ck])delete r.done[ck.dataset.ck];else{r.done[ck.dataset.ck]=Date.now();
+      const s=arr(r.steps).find(z=>z.id===ck.dataset.ck),t=arr(r.timers).find(z=>z.sid===ck.dataset.ck);if(t&&t.state==="done")t.state="cleared"}
+    store.save();paintRun();renderTabs();
+    const nx=$("#runBody .step.next");if(nx&&ck.closest(".step").classList.contains("done"))nx.scrollIntoView({behavior:"smooth",block:"center"});return}
+  const st=e.target.closest("[data-start]");
+  if(st){const s=arr(r.steps).find(z=>z.id===st.dataset.start);if(!s)return;r.timers=arr(r.timers).filter(t=>t.sid!==s.id);
+    const label=s.text.length>34?s.text.slice(0,32)+"…":s.text;
+    const t={id:uid(),sid:s.id,label:`${arr(r.steps).indexOf(s)+1}. ${label}`,dur:s.dur,state:"idle",end:null,left:s.dur};setTimer(t,"run");r.timers.push(t);store.save();paintRun();tick();keepAwake(true);return}
+  const tg=e.target.closest("[data-tog]");
+  if(tg){const t=arr(r.timers).find(z=>z.id===tg.dataset.tog);if(!t)return;setTimer(t,t.state==="run"?"pause":"run");store.save();paintRun();tick();return}
+  const pl=e.target.closest("[data-plus]");
+  if(pl){const t=arr(r.timers).find(z=>z.id===pl.dataset.plus);if(!t)return;if(t.state==="run")t.end+=60000;else t.left=(t.left||0)+60;t.dur+=60;store.save();paintRun();return}
+  const rs=e.target.closest("[data-reset]");
+  if(rs){const t=arr(r.timers).find(z=>z.id===rs.dataset.reset);if(!t)return;const s=arr(r.steps).find(z=>z.id===t.sid);t.dur=s?s.dur:t.dur;setTimer(t,"idle");store.save();paintRun();return}
+  const tc=e.target.closest("[data-t]");
+  if(tc){const t=arr(r.timers).find(z=>z.id===tc.closest("[data-tid]").dataset.tid);if(!t)return;
+    if(tc.dataset.t==="clear")t.state="cleared";else setTimer(t,tc.dataset.t==="pause"?"pause":"run");store.save();paintRun();tick();return}
+  const sc=e.target.closest("[data-sc]");
+  if(sc){r.scale=+sc.dataset.sc;store.save();paintRun();return}
+});
+$("#runBody").addEventListener("change",e=>{
+  const r=run(); if(!r) return;
+  if(e.target.dataset.got){r.got=obj(r.got);r.got[e.target.dataset.got]=e.target.checked;e.target.closest(".reag").classList.toggle("got",e.target.checked);store.save()}
+  if(e.target.id==="scIn"){const v=num(e.target.value);if(v>0){r.scale=v;store.save();paintRun()}}
+});
+let notesT=null;
+$("#runBody").addEventListener("input",e=>{if(e.target.id==="runNotes"){const r=run();if(!r)return;r.notes=e.target.value;clearTimeout(notesT);notesT=setTimeout(()=>store.save(),500)}});
+$("#runDlg").addEventListener("close",()=>{const r=run();if(r){const n=$("#runNotes");if(n&&!r.ended)r.notes=n.value;store.save()}keepAwake(false);runId=null;render()});
+$("#finOut").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;$$("#finOut [data-o]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+$("#finForm").addEventListener("submit",e=>{
+  e.preventDefault(); const r=run(); if(!r) return;
+  const n=$("#runNotes"); if(n) r.notes=n.value;
+  const extra=$("#finNotes").value.trim(); if(extra) r.notes=(r.notes?r.notes+"\n":"")+extra;
+  r.outcome=($("#finOut [aria-pressed=true]")||{dataset:{o:"ok"}}).dataset.o; r.ended=Date.now();
+  r.timers=arr(r.timers).map(t=>t.state==="run"?{...t,state:"cleared"}:t);
+  store.save();
+  if($("#finLog").checked){
+    const steps=arr(r.steps), nd=steps.filter(s=>obj(r.done)[s.id]).length;
+    const word={ok:"worked",partial:"partly worked",failed:"failed"}[r.outcome];
+    const text=`Ran “${r.title}” (v${r.v||1}${r.scale&&r.scale!==1?`, × ${fmtNum(r.scale,3)}`:""}): ${word}. ${nd} of ${steps.length} steps done in ${durLabel(Math.round((r.ended-r.started)/60000)*60)||"under a minute"}.${r.notes?"\n"+r.notes:""}`;
+    toast(addToLog(text,r.outcome==="failed"?"problem":"result",r.proj)?"Run finished and added to the log":"Run finished; the log could not be written");
+  }else toast("Run finished");
+  $("#finDlg").close(); $("#runDlg").close();
+});
+
+/* ---------------- the clock: updates the open run and fires finished timers ---------------- */
+let clock=null;
+function tick(){
+  const now=Date.now(); let any=false, fired=[];
+  for(const r of active()) for(const t of arr(r.timers)){
+    if(t.state==="run"){any=true;if(t.end<=now){t.state="done";t.doneAt=t.end;fired.push(t.label)}}
+  }
+  if(fired.length){store.save();beep(4);toast("Timer done: "+fired.join(", "));if(run())paintRun();renderTabs()}
+  if(run()){
+    for(const t of arr(run().timers)){
+      const left=timerLeft(t);
+      $$(`[data-left="${t.id}"]`).forEach(el=>{el.textContent=t.state==="done"?(el.closest(".tchip")?"done":"Done"):fmtDur(left)});
+      const ring=$(`[data-ring="${t.id}"] .fg`); if(ring){const c=2*Math.PI*9;ring.setAttribute("stroke-dashoffset",(c*(1-(t.dur?left/t.dur:0))).toFixed(2))}
+    }
+  }
+  clearTimeout(clock); if(any) clock=setTimeout(tick,1000-(Date.now()%1000)+5);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();const r=run();if(r&&!r.ended)keepAwake(true)}});
+
+/* ---------------- backup ---------------- */
+$("#exportBtn").addEventListener("click",()=>saveFile(`protocols-${stamp()}.json`,JSON.stringify({app:"protocols",version:1,exported:new Date().toISOString(),protocols:P(),runs:RUNS()},null,1)));
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.protocols)) throw 0;
+    const ids=new Set(P().map(x=>x.id)), rids=new Set(RUNS().map(x=>x.id)); let n=0,m=0;
+    for(const x of o.protocols) if(x&&x.title&&Array.isArray(x.steps)&&!ids.has(x.id)){D().protocols.push({...x,id:x.id||uid()});n++}
+    for(const x of arr(o.runs)) if(x&&x.id&&!rids.has(x.id)){D().runs.push(x);m++}
+    store.save(); render(); toast(`Imported ${n} protocol${n===1?"":"s"} and ${m} run${m===1?"":"s"}`);
+  }catch(_){toast("Choose a .json backup exported from Protocols")}
+  e.target.value="";
+});
+
+/* hand-off from other apps and Main */
+window.suiteReceive=msg=>{if(!msg)return;if(msg.run){const p=prot(msg.run);if(p)startRun(p)}else if(msg.open){const r=RUNS().find(x=>x.id===msg.open);if(r)openRun(r.id)}};
+setupMenu(); render(); $("#sync").textContent=store.status(); tick();
+backupReminder("protocols","protocols.v1");
+window.__prot={parseDur,durIn,stepsFromText};
+})();
+</script>
+</body>
+</html>

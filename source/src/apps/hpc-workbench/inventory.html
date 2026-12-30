@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Inventory</title>
+<style>
+/*@include app-kit.css*/
+.inv{cursor:pointer}
+.inv .loc{font-size:.82rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.inv .row2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.qty{font-family:var(--display);font-variant-numeric:tabular-nums;font-weight:600}
+.qty.low{color:var(--gold)}
+.haz{display:inline-flex;gap:3px;vertical-align:middle}
+.ghs{width:22px;height:22px;flex:0 0 auto}
+.ghs .d{fill:var(--t-surface,#fff);stroke:#E0263A;stroke-width:2.2}
+.ghs .g{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ghs .gf{fill:var(--ink)}
+.ghsPick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ghsPick button{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--field);border:1px solid var(--line);font-size:.8rem;text-align:left;color:var(--muted)}
+.ghsPick button[aria-pressed="true"]{border-color:#E0263A;color:var(--ink);background:color-mix(in srgb,#E0263A 12%,var(--field))}
+.ghsPick .ghs{width:28px;height:28px}
+.exp{font-size:.82rem;font-weight:600}
+/* boxes */
+.boxcard{cursor:pointer}
+.occ{height:6px;background:var(--t-track,#1A1F35);border-radius:999px;overflow:hidden;margin-top:8px}
+.occ > div{height:100%;background:var(--grad)}
+#boxDlg{max-width:820px}
+.bgrid{display:grid;gap:3px;user-select:none;margin:0 auto}
+.bgrid .h{font-size:.68rem;color:var(--muted);display:grid;place-items:center;font-family:var(--display)}
+.cell{aspect-ratio:1;border-radius:8px;background:var(--field);border:1px solid var(--line);font-size:.58rem;line-height:1.05;color:var(--ink);padding:2px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;word-break:break-word;min-width:0}
+.cell.full{background:color-mix(in srgb,var(--cc) 24%,var(--field));border-color:color-mix(in srgb,var(--cc) 70%,transparent)}
+.cell.sel{outline:2px solid var(--accent);outline-offset:1px}
+.cell:active{transform:scale(.95)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cc);margin-right:4px;vertical-align:-1px}
+.useamt{display:flex;gap:6px;flex-wrap:wrap}
+.hist{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;max-height:150px;overflow:auto}
+.posbox{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Inventory<span class="n" id="total"></span></h1>
+    <div class="hbtns">
+      <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem" id="csvBtn">Export as CSV</button>
+        <button role="menuitem" id="csvInBtn">Import a CSV list</button>
+        <hr>
+        <button role="menuitem" id="exportBtn">Export backup</button>
+        <button role="menuitem" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv" hidden>
+    </div>
+  </header>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="iView">
+    <label class="sr" for="search">Search inventory</label>
+    <input class="search" id="search" type="search" placeholder="Search name, CAS, lot, location, owner">
+    <div class="chips" id="chips"></div>
+    <div class="bar"><span id="count"></span><select id="sort" aria-label="Sort"><option value="name">Name</option><option value="exp">Expiry date</option><option value="loc">Location</option><option value="updated">Recently changed</option></select></div>
+    <div id="gby"></div>
+    <main id="list"></main>
+  </div>
+  <div id="bView" hidden><main id="boxes" class="list"></main></div>
+  <p class="sync" id="sync"></p>
+</div>
+<button class="fab" id="fab" aria-label="Add"><i class="i l i-plus"></i></button>
+
+<dialog id="itDlg" aria-labelledby="itTitle">
+  <form class="sheet" id="itForm" autocomplete="off" novalidate>
+    <h2 id="itTitle">New item</h2>
+    <label>Name<input id="fName" maxlength="160" placeholder="Imidazole, pET-28a(+), anti-His HRP"></label>
+    <div class="row"><label>Kind<select id="fKind"></select></label><label>Project (optional)<input id="fProj" maxlength="80" list="projL"></label></div>
+    <datalist id="projL"></datalist>
+    <h4>Identity</h4>
+    <div class="row"><label>CAS number<input id="fCas" maxlength="20" class="mono" placeholder="288-32-4"></label><label>Formula or MW<input id="fFormula" maxlength="80" class="mono" placeholder="C3H4N2"></label></div>
+    <div class="btnrow"><button type="button" class="btn sm" id="pubBtn">Fill from PubChem</button><span class="note" id="pubNote" style="font-size:.8rem;color:var(--muted);align-self:center"></span></div>
+    <div class="row3"><label>Supplier<input id="fSup" maxlength="80" list="supL"></label><label>Catalog no.<input id="fCat" maxlength="40"></label><label>Lot<input id="fLot" maxlength="40"></label></div>
+    <datalist id="supL"></datalist>
+    <label id="seqWrap" hidden>Features (marker, backbone, insert, host)<input id="fSeq" maxlength="200" placeholder="KanR, T7 promoter, His6-GFP"></label>
+    <h4>Amount</h4>
+    <div class="row3"><label>Quantity<input id="fQty" inputmode="decimal" placeholder="500"></label><label>Unit<select id="fUnit"></select></label><label>Reorder below<input id="fMin" inputmode="decimal" placeholder="100"></label></div>
+    <label>Concentration (optional)<input id="fConc" maxlength="40" placeholder="1 M, 10 mg/mL, 50 ng/µL"></label>
+    <h4>Storage</h4>
+    <div class="row"><label>Temperature<select id="fTemp"></select></label><label>Location<input id="fLoc" maxlength="120" list="locL" placeholder="Freezer 2, shelf B"></label></div>
+    <datalist id="locL"></datalist>
+    <div class="posbox"><label>Box<select id="fBox"></select></label><label>Position<input id="fPos" maxlength="5" class="mono" placeholder="A1"></label></div>
+    <h4>Dates</h4>
+    <div class="row3"><label>Received<input id="fRecv" type="date"></label><label>Opened<input id="fOpen" type="date"></label><label>Expires<input id="fExp" type="date"></label></div>
+    <h4>Hazards (GHS)</h4>
+    <div class="ghsPick" id="ghsPick"></div>
+    <div class="row"><label>Owner<input id="fOwner" maxlength="60" placeholder="you"></label><label>Tags<input id="fTags" maxlength="120" placeholder="#shared"></label></div>
+    <label>Notes<textarea id="fNotes" maxlength="3000" style="min-height:70px" placeholder="Prepared from..., aliquots, SDS link"></textarea></label>
+    <div class="hist" id="fHist"></div>
+    <p class="hint" id="fHint"></p>
+    <div class="sbar">
+      <span class="btnrow"><button type="button" class="btn danger" id="fDel">Delete</button><button type="button" class="btn ghost" id="fArch">Archive</button></span>
+      <span class="btnrow" style="margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="useDlg" aria-labelledby="useTitle">
+  <form class="sheet" id="useForm" novalidate>
+    <h2 id="useTitle">Use</h2>
+    <p class="note" id="useNow" style="margin:0"></p>
+    <div class="seg" id="useDir"><button type="button" data-d="-1" aria-pressed="true">Used</button><button type="button" data-d="1" aria-pressed="false">Added</button><button type="button" data-d="0" aria-pressed="false">Counted (set)</button></div>
+    <div class="row"><label>Amount<input id="useAmt" inputmode="decimal"></label><label>What for (optional)<input id="useNote" maxlength="120" placeholder="Lysis buffer, 1 L"></label></div>
+    <div class="sbar"><span></span><span class="btnrow"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span></div>
+  </form>
+</dialog>
+
+<dialog id="boxDlg" aria-labelledby="bxTitle"><div class="sheet" id="boxBody"></div></dialog>
+<dialog id="bxEdDlg" aria-labelledby="bxEdTitle">
+  <form class="sheet" id="bxForm" novalidate>
+    <h2 id="bxEdTitle">New box</h2>
+    <label>Name<input id="bName" maxlength="80" placeholder="Plasmids A, Glycerol stocks 2026"></label>
+    <div class="seg" id="bPreset"><button type="button" data-p="9x9">9 × 9</button><button type="button" data-p="10x10">10 × 10</button><button type="button" data-p="8x12">96-well</button><button type="button" data-p="5x5">5 × 5</button><button type="button" data-p="4x6">4 × 6</button></div>
+    <div class="row"><label>Rows<input id="bRows" inputmode="numeric" value="9"></label><label>Columns<input id="bCols" inputmode="numeric" value="9"></label></div>
+    <div class="row"><label>Temperature<select id="bTemp"></select></label><label>Where<input id="bLoc" maxlength="120" list="locL" placeholder="−80 °C freezer 1, rack 3"></label></div>
+    <p class="hint" id="bHint"></p>
+    <div class="sbar"><button type="button" class="btn danger" id="bDel">Delete box</button><span class="btnrow" style="margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></span></div>
+  </form>
+</dialog>
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <div class="sheet">
+    <h2 id="addTitle">Add</h2>
+    <div class="list"><button type="button" class="btn" id="addItem" style="justify-content:flex-start">An item: chemical, enzyme, plasmid, sample…</button><button type="button" class="btn" id="addBox" style="justify-content:flex-start">A box or rack with positions</button></div>
+    <div class="sbar"><span></span><button type="button" class="btn ghost" data-close>Cancel</button></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/*@include app-kit.js*/
+</script>
+<script>
+(function(){
+"use strict";
+const store=makeStore("inventory.v1",{items:[],boxes:[]});
+const D=()=>store.data;
+D().items=D().items.map(x=>({...x,id:x.id||uid(),name:str(x.name)||"Unnamed",log:arr(x.log),haz:arr(x.haz).filter(h=>typeof h==="string"),tags:arr(x.tags).map(str),
+  qty:typeof x.qty==="number"&&isFinite(x.qty)?x.qty:num(x.qty),min:typeof x.min==="number"&&isFinite(x.min)?x.min:num(x.min)}));
+D().boxes=D().boxes.map(b=>({...b,id:b.id||uid(),name:str(b.name)||"Box",rows:clamp(Math.round(+b.rows||9),1,26),cols:clamp(Math.round(+b.cols||9),1,24)}));
+const KINDS=[{id:"chem",name:"Chemical",c:"--sky"},{id:"solution",name:"Buffer or solution",c:"--teal"},{id:"enzyme",name:"Enzyme or protein",c:"--pink"},{id:"antibody",name:"Antibody",c:"--violet"},
+  {id:"kit",name:"Kit",c:"--gold"},{id:"plasmid",name:"Plasmid",c:"--green"},{id:"strain",name:"Strain",c:"--accent"},{id:"cells",name:"Cell line",c:"--red"},{id:"oligo",name:"Primer or oligo",c:"--blue"},
+  {id:"sample",name:"Sample",c:"--accent2"},{id:"consumable",name:"Consumable",c:"--muted"},{id:"other",name:"Other",c:"--dim"}];
+const kindOf=id=>KINDS.find(k=>k.id===id)||KINDS[KINDS.length-1];
+const TEMPS=["RT","4 °C","−20 °C","−80 °C","Liquid N₂","Other"];
+const IUNITS=["g","mg","kg","mL","µL","L","µg","U","vials","tubes","boxes","pcs","plates","aliquots"];
+const GHS=[["GHS01","Explosive"],["GHS02","Flammable"],["GHS03","Oxidising"],["GHS04","Gas under pressure"],["GHS05","Corrosive"],["GHS06","Acutely toxic"],["GHS07","Harmful or irritant"],["GHS08","Health hazard"],["GHS09","Environmental hazard"]];
+const GLYPH={
+  GHS01:'<path class="g" d="M12 7v3M12 14v3M7 12h3M14 12h3M8.5 8.5l2 2M13.5 13.5l2 2M15.5 8.5l-2 2M10.5 13.5l-2 2"/>',
+  GHS02:'<path class="gf" d="M12 6.5c1.6 2.2 3.6 3.8 3.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.6.8-2.6 1.6-3.4 0 1.4.6 2.3 1.6 2.4-.4-2.1.2-3.8.4-5.4z"/>',
+  GHS03:'<circle class="g" cx="12" cy="14" r="3"/><path class="gf" d="M12 6.5c1 1.4 2 2.4 2 3.7a2 2 0 0 1-4 0c0-1.3 1-2.3 2-3.7z"/>',
+  GHS04:'<rect class="g" x="9.5" y="7.5" width="5" height="9" rx="2.2"/><path class="g" d="M11 7.5V6.5h2v1"/>',
+  GHS05:'<path class="g" d="M7.5 10.5h4M8.5 8.5v2M13 9l3 1.5M15 13.5h2M7 16.5h10"/><circle class="gf" cx="9" cy="13.2" r=".9"/><circle class="gf" cx="15.5" cy="11.8" r=".9"/>',
+  GHS06:'<circle class="g" cx="12" cy="11" r="3.4"/><circle class="gf" cx="10.8" cy="10.8" r=".8"/><circle class="gf" cx="13.2" cy="10.8" r=".8"/><path class="g" d="M8 16.5l8-2.5M8 14l8 2.5"/>',
+  GHS07:'<path class="g" d="M12 7.5v5.5" stroke-width="2.2"/><circle class="gf" cx="12" cy="16" r="1.2"/>',
+  GHS08:'<circle class="g" cx="12" cy="8.6" r="1.6"/><path class="g" d="M8.6 17v-3.2a3.4 3.4 0 0 1 6.8 0V17"/><path class="gf" d="M12 12.6l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.7-1.4.7.3-1.5-1.1-1 1.5-.2z"/>',
+  GHS09:'<path class="g" d="M8 15.5h6M10 15.5v-3M12.5 9.5a2.5 2.5 0 1 0-5 0c0 1.3 1 2.3 2.5 3 1.5-.7 2.5-1.7 2.5-3zM14 14l2.5-1.3v2.6z"/>'
+};
+const ghsSVG=c=>`<svg class="ghs" viewBox="0 0 24 24" role="img" aria-label="${esc((GHS.find(g=>g[0]===c)||[c,c])[1])}"><title>${esc((GHS.find(g=>g[0]===c)||[c,c])[1])}</title><rect class="d" x="5" y="5" width="14" height="14" rx="1.5" transform="rotate(45 12 12)"/>${GLYPH[c]||""}</svg>`;
+let tab="items",filt="",query="",sort="name",editing=null,fHaz=[],boxOpen=null,selCell=null,useId=null,useDir=-1,boxEditing=null,prefill=null;
+const I=()=>arr(D().items), B=()=>arr(D().boxes);
+const box=id=>B().find(b=>b.id===id)||null;
+const rowL=i=>i<26?String.fromCharCode(65+i):String.fromCharCode(65+Math.floor(i/26)-1)+String.fromCharCode(65+i%26);
+const posName=(r,c)=>rowL(r)+(c+1);
+function parsePos(p,b){const m=/^([A-Z]{1,2})\s*(\d{1,2})$/i.exec(String(p||"").trim());if(!m)return null;const L=m[1].toUpperCase();const r=L.length===1?L.charCodeAt(0)-65:(L.charCodeAt(0)-64)*26+L.charCodeAt(1)-65;const c=+m[2]-1;
+  if(b&&(r<0||r>=b.rows||c<0||c>=b.cols))return null;return {r,c}}
+const expState=it=>{if(!it.exp)return null;const d=daysUntil(it.exp);return d<0?{t:`expired ${fmtDate(it.exp,{day:"numeric",month:"short",year:"numeric"})}`,c:"over",d}:d<=30?{t:`expires in ${d} day${d===1?"":"s"}`,c:"soon",d}:{t:`expires ${fmtDate(it.exp,{month:"short",year:"numeric"})}`,c:"",d}};
+const isLow=it=>it.min!=null&&it.qty!=null&&it.qty<=it.min;
+const whereOf=it=>{const b=box(it.box);return [it.temp&&it.temp!=="Other"?it.temp:"",it.loc,b?`box “${b.name}”${it.pos?" "+it.pos:""}`:""].filter(Boolean).join(" · ")};
+
+function renderTabs(){
+  const L=I().filter(x=>!x.archived);
+  $("#tabs").innerHTML=[["items","Items",L.length],["boxes","Boxes",B().length]].map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab===id}">${n}<span class="c">${c||""}</span></button>`).join("");
+  $("#iView").hidden=tab!=="items"; $("#bView").hidden=tab!=="boxes"; $("#total").textContent=L.length||"";
+}
+function render(){
+  renderTabs();
+  if(tab==="boxes") return renderBoxes();
+  const all=I(), L=all.filter(x=>!x.archived);
+  const nExp=L.filter(x=>{const e=expState(x);return e&&e.d<=30}).length, nLow=L.filter(isLow).length, nArch=all.length-L.length;
+  const kinds=KINDS.filter(k=>L.some(x=>x.kind===k.id));
+  $("#chips").innerHTML=[`<button class="chip" data-f="" aria-pressed="${!filt}">All<span class="c">${L.length}</span></button>`,
+    nExp?`<button class="chip" data-f="expiring" aria-pressed="${filt==="expiring"}"><span class="dot" style="--cc:var(--gold)"></span>Expiring<span class="c">${nExp}</span></button>`:"",
+    nLow?`<button class="chip" data-f="low" aria-pressed="${filt==="low"}"><span class="dot" style="--cc:var(--danger)"></span>Low stock<span class="c">${nLow}</span></button>`:"",
+    L.some(x=>x.star)?`<button class="chip" data-f="star" aria-pressed="${filt==="star"}"><i class="i s i-starf"></i> Starred</button>`:"",
+    ...kinds.map(k=>`<button class="chip" data-f="k:${k.id}" aria-pressed="${filt==="k:"+k.id}"><span class="dot" style="--cc:var(${k.c})"></span>${k.name}<span class="c">${L.filter(x=>x.kind===k.id).length}</span></button>`),
+    nArch?`<button class="chip" data-f="arch" aria-pressed="${filt==="arch"}">Archived<span class="c">${nArch}</span></button>`:""].join("");
+  const q=query;
+  let vis=(filt==="arch"?all.filter(x=>x.archived):L).filter(x=>{
+    if(filt==="expiring"){const e=expState(x);if(!e||e.d>30)return false}
+    else if(filt==="low"){if(!isLow(x))return false}
+    else if(filt==="star"){if(!x.star)return false}
+    else if(filt.startsWith("k:")&&x.kind!==filt.slice(2))return false;
+    return !q||[x.name,x.cas,x.formula,x.lot,x.cat,x.sup,x.loc,x.pos,whereOf(x),x.owner,x.proj,x.notes,x.feat,arr(x.tags).join(" "),kindOf(x.kind).name].join(" ").toLowerCase().includes(q);
+  });
+  const cmp={name:(a,b)=>a.name.localeCompare(b.name),exp:(a,b)=>(a.exp||"9999").localeCompare(b.exp||"9999"),loc:(a,b)=>whereOf(a).localeCompare(whereOf(b))||a.name.localeCompare(b.name),updated:(a,b)=>(b.updated||0)-(a.updated||0)}[sort];
+  vis.sort(cmp);
+  $("#count").textContent=`${vis.length} item${vis.length===1?"":"s"}`;
+  $("#list").innerHTML=FOLD.html(vis,x=>{const k=kindOf(x.kind),e=expState(x),low=isLow(x),w=whereOf(x);
+    return `<article class="card lined inv" data-id="${x.id}" style="--cc:var(${k.c})">
+      <div class="top"><h3>${esc(x.name)}${x.conc?` <span style="color:var(--muted);font-weight:400">${esc(x.conc)}</span>`:""}</h3></div>
+      <div class="meta"><span class="cat">${esc(k.name)}</span>${w?`<span>${esc(w)}</span>`:""}${x.cas?`<span class="mono" style="font-size:.78rem">CAS ${esc(x.cas)}</span>`:""}${x.lot?`<span>lot ${esc(x.lot)}</span>`:""}${x.sup?`<span>${esc(x.sup)}${x.cat?" "+esc(x.cat):""}</span>`:""}${x.owner?`<span>${esc(x.owner)}</span>`:""}</div>
+      <div class="row2"><span>${x.qty!=null?`<span class="qty${low?" low":""}">${esc(fmtNum(x.qty,4))} ${esc(x.unit||"")}</span>${low?' <span class="exp soon">low</span>':""}`:""}${e?` <span class="exp ${e.c}">${esc(e.t)}</span>`:""}</span>
+        <span class="haz">${arr(x.haz).map(ghsSVG).join("")}</span></div>
+      <div class="acts"><button class="ibtn${x.star?" star-on":""}" data-act="star" aria-label="${x.star?"Unstar":"Star"}"><i class="i ${x.star?"i-starf":"i-star"}"></i></button><button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button><button class="ibtn" data-act="label" aria-label="Copy label text"><i class="i i-copy"></i></button>${x.qty!=null?`<button class="ibtn go" data-act="use" data-keep aria-label="Use or add"><i class="i i-pm"></i></button>`:""}</div></article>`},{query:q})
+    ||`<div class="empty">${all.length?"Nothing matches.":"<b>Nothing stored yet</b>Tap + to add chemicals, enzymes, plasmids, strains or samples, with lot, location and expiry. Make a box to map a freezer box position by position. A spreadsheet you already keep can come in through Import a CSV list."}</div>`;
+  $("#gby").innerHTML=FOLD.bar();
+}
+const FOLD=Groups.fold("inventory.view",{noun:"items",render:()=>render(),save:()=>{store.save();render()},
+  sub:g=>{const e=g.vis.filter(x=>{const s=expState(x);return s&&s.d<0}).length, l=g.vis.filter(isLow).length; return [e?`<span class="over">${e} expired</span>`:"",l?`<span class="soon">${l} low</span>`:""].filter(Boolean).join(", ")},name:x=>x.name,
+  ways:{kind:["type","",Groups.on(x=>kindOf(x.kind).name,"Other",KINDS.map(k=>k.name))],place:["place","Temperature and location",Groups.on(x=>[x.temp&&x.temp!=="Other"?x.temp:"",x.loc].filter(Boolean).join(" · "),"No place")],proj:["project","",Groups.on(x=>x.proj,"No project")],sup:["supplier","",Groups.on(x=>x.sup,"No supplier")]}});
+function renderBoxes(){
+  $("#boxes").innerHTML=B().map(b=>{const n=I().filter(x=>x.box===b.id&&!x.archived).length,tot=b.rows*b.cols;
+    return `<article class="card boxcard" data-box="${b.id}"><div class="top"><h3>${esc(b.name)}</h3><span class="pill" style="--cc:var(--accent)">${b.rows} × ${b.cols}</span></div>
+      <div class="meta">${b.temp?`<span>${esc(b.temp)}</span>`:""}${b.loc?`<span>${esc(b.loc)}</span>`:""}<span>${n} of ${tot} filled</span></div><div class="occ"><div style="width:${tot?n/tot*100:0}%"></div></div></article>`}).join("")
+    ||`<div class="empty"><b>No boxes yet</b>A box maps positions such as A1 to I9, so you can find a tube without opening every box. Tap + to make one.</div>`;
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filt=b.dataset.f;render()});
+$("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+$("#sort").addEventListener("change",e=>{sort=e.target.value;render()});
+$("#list").addEventListener("click",e=>{
+  const c=e.target.closest(".inv"); if(!c) return; const x=I().find(z=>z.id===c.dataset.id); if(!x) return;
+  const b=e.target.closest("[data-act]");
+  if(b&&b.dataset.act==="star"){x.star=!x.star;store.save();render();return}
+  if(b&&b.dataset.act==="use"){openUse(x.id);return}
+  if(b&&b.dataset.act==="link"){const low=isLow(x);SuiteLink.connect({app:"inventory",id:x.id,title:x.name,sub:[kindOf(x.kind).name,whereOf(x)].filter(Boolean).join(", "),text:x.name+(x.lot?" (lot "+x.lot+")":"")+": ",proj:x.proj,setProj:p=>{x.proj=p;x.updated=Date.now();store.save();render()},
+    extra:[{icon:"flask",label:"Dilute it",color:"--t-sky",run:()=>SuiteLink.go("calc",{find:"dilution"})}]});return}
+  if(b&&b.dataset.act==="label"){copyText([x.name,x.conc,x.lot?"lot "+x.lot:"",x.owner,x.recv||todayStr()].filter(Boolean).join(" | "),"Label text copied");return}
+  openItem(x.id);
+});
+$("#boxes").addEventListener("click",e=>{const c=e.target.closest("[data-box]");if(c)openBox(c.dataset.box)});
+$("#fab").addEventListener("click",()=>{if(tab==="boxes")openBoxEditor();else $("#addDlg").showModal()});
+$("#addItem").addEventListener("click",()=>{$("#addDlg").close();openItem()});
+$("#addBox").addEventListener("click",()=>{$("#addDlg").close();openBoxEditor()});
+
+/* ---------------- item editor ---------------- */
+function opts(sel,list,val){sel.innerHTML=list.map(o=>Array.isArray(o)?`<option value="${esc(o[0])}"${o[0]===val?" selected":""}>${esc(o[1])}</option>`:`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}
+function openItem(id,pre){
+  const x=id?I().find(z=>z.id===id):null; editing=id||null; const s=x||pre||{};
+  $("#itTitle").textContent=x?"Edit item":"New item";
+  opts($("#fKind"),KINDS.map(k=>[k.id,k.name]),s.kind||(filt.startsWith("k:")?filt.slice(2):"chem"));
+  $("#fName").value=s.name||""; $("#fProj").value=x?s.proj||"":s.proj??SuiteLink.focus(); $("#fCas").value=s.cas||""; $("#fFormula").value=s.formula||"";
+  $("#fSup").value=s.sup||""; $("#fCat").value=s.cat||""; $("#fLot").value=s.lot||""; $("#fSeq").value=s.feat||"";
+  $("#fQty").value=s.qty??""; opts($("#fUnit"),IUNITS.includes(s.unit)||!s.unit?IUNITS:[...IUNITS,s.unit],s.unit||"g"); $("#fMin").value=s.min??""; $("#fConc").value=s.conc||"";
+  opts($("#fTemp"),TEMPS,s.temp||"RT"); $("#fLoc").value=s.loc||"";
+  opts($("#fBox"),[["","No box"],...B().map(b=>[b.id,b.name])],s.box||""); $("#fPos").value=s.pos||"";
+  $("#fRecv").value=s.recv||(x?"":todayStr()); $("#fOpen").value=s.opened||""; $("#fExp").value=s.exp||"";
+  fHaz=[...arr(s.haz)]; paintGhs();
+  $("#fOwner").value=s.owner||""; $("#fTags").value=arr(s.tags).join(" "); $("#fNotes").value=s.notes||"";
+  $("#fHist").innerHTML=x&&arr(x.log).length?"<b style='color:var(--ink);font-weight:500'>History</b>"+arr(x.log).slice().reverse().slice(0,30).map(l=>`<span>${esc(fmtDate(l.t,{day:"numeric",month:"short",year:"2-digit"}))}: ${l.set!=null?`counted ${esc(fmtNum(l.set,4))}`:`${l.d>0?"+":""}${esc(fmtNum(l.d,4))}`} ${esc(x.unit||"")}${l.note?" · "+esc(l.note):""}</span>`).join(""):"";
+  $("#fDel").style.display=x?"":"none"; $("#fArch").style.display=x?"":"none"; $("#fArch").textContent=x&&x.archived?"Restore":"Archive";
+  $("#fHint").textContent=""; $("#pubNote").textContent="";
+  $("#projL").innerHTML=[...new Set(I().map(z=>z.proj).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("");
+  $("#supL").innerHTML=[...new Set(I().map(z=>z.sup).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("");
+  $("#locL").innerHTML=[...new Set(I().map(z=>z.loc).concat(B().map(b=>b.loc)).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("");
+  kindChanged();
+  $("#itDlg").showModal(); if(!x) $("#fName").focus();
+}
+function kindChanged(){const k=$("#fKind").value;$("#seqWrap").hidden=!["plasmid","strain","cells","oligo"].includes(k)}
+$("#fKind").addEventListener("change",kindChanged);
+$("#fBox").addEventListener("change",()=>{const b=box($("#fBox").value);if(b){if(b.temp)$("#fTemp").value=b.temp;if(b.loc&&!$("#fLoc").value)$("#fLoc").value=b.loc;
+  if(!$("#fPos").value){const used=new Set(I().filter(z=>z.box===b.id&&z.id!==editing&&!z.archived).map(z=>z.pos));
+    for(let r=0;r<b.rows;r++)for(let c=0;c<b.cols;c++){const p=posName(r,c);if(!used.has(p)){$("#fPos").value=p;return}}}}});
+function paintGhs(){$("#ghsPick").innerHTML=GHS.map(([c,n])=>`<button type="button" data-g="${c}" aria-pressed="${fHaz.includes(c)}">${ghsSVG(c)}<span>${esc(n)}</span></button>`).join("")}
+$("#ghsPick").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const c=b.dataset.g;fHaz=fHaz.includes(c)?fHaz.filter(z=>z!==c):[...fHaz,c];paintGhs()});
+$("#pubBtn").addEventListener("click",async()=>{
+  const q=$("#fCas").value.trim()||$("#fName").value.trim(); if(!q){toast("Type a name or CAS number first");return}
+  if(!allowed("pubchem")){toast("PubChem is switched off in Settings, Privacy");return}
+  const n=$("#pubNote"); n.textContent="Asking PubChem…";
+  try{const j=await getJSON(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,MolecularWeight,Title,IUPACName/JSON`);
+    const p=j&&j.PropertyTable&&j.PropertyTable.Properties&&j.PropertyTable.Properties[0]; if(!p) throw {code:404};
+    if(!$("#fFormula").value) $("#fFormula").value=p.MolecularFormula||"";
+    if(!$("#fName").value) $("#fName").value=p.Title||q;
+    n.textContent=`CID ${p.CID}: ${p.MolecularFormula}, ${fmtNum(+p.MolecularWeight,6)} g/mol. Check the hazards on the supplier's SDS.`;
+  }catch(e){n.textContent=e&&e.code===404?"PubChem has no compound by that name or CAS number.":netErr(e)}
+});
+$("#itForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("#fName").value.trim(); if(!name){$("#fHint").textContent="Give it a name.";return}
+  const cas=$("#fCas").value.trim();
+  if(cas&&!casOk(cas)){if(!confirm(`${cas} does not pass the CAS check digit. Save anyway?`))return}
+  const bx=box($("#fBox").value), pos=$("#fPos").value.trim().toUpperCase();
+  if(bx&&pos){const p=parsePos(pos,bx);if(!p){$("#fHint").textContent=`${pos} is not a position in ${bx.name} (${bx.rows} × ${bx.cols}).`;return}
+    const other=I().find(z=>z.box===bx.id&&z.pos===pos&&z.id!==editing&&!z.archived);if(other&&!confirm(`${pos} already holds “${other.name}”. Put both there?`))return}
+  const data={name,kind:$("#fKind").value,proj:$("#fProj").value.trim(),cas,formula:$("#fFormula").value.trim(),sup:$("#fSup").value.trim(),cat:$("#fCat").value.trim(),lot:$("#fLot").value.trim(),feat:$("#fSeq").value.trim(),
+    qty:num($("#fQty").value),unit:$("#fUnit").value,min:num($("#fMin").value),conc:$("#fConc").value.trim(),temp:$("#fTemp").value,loc:$("#fLoc").value.trim(),box:bx?bx.id:"",pos:bx?pos:"",
+    recv:$("#fRecv").value,opened:$("#fOpen").value,exp:$("#fExp").value,haz:fHaz,owner:$("#fOwner").value.trim(),tags:($("#fTags").value.match(/#?[\w-]+/g)||[]).map(t=>t.startsWith("#")?t:"#"+t),notes:$("#fNotes").value.trim(),updated:Date.now()};
+  const x=editing?I().find(z=>z.id===editing):null;
+  if(x){if(x.qty!==data.qty&&data.qty!=null){x.log=arr(x.log);x.log.push({t:Date.now(),set:data.qty,note:"edited"})}Object.assign(x,data)}
+  else D().items.push({id:uid(),added:Date.now(),star:false,archived:false,log:[],...data});
+  store.save(); render(); $("#itDlg").close(); if(boxOpen)paintBox(); toast(x?"Saved":"Added");
+});
+SuiteLink.press("article.inv",c=>{const x=I().find(z=>z.id===c.dataset.id); return x?[
+  {icon:"edit",label:"Edit",run:()=>openItem(x.id)},
+  {icon:"backup",label:x.archived?"Bring back":"Archive",sub:x.archived?"":"Out of the lists, kept for the record",run:()=>{editing=x.id;$("#fArch").click()}},
+  {danger:true,icon:"trash",label:"Delete",run:()=>{editing=x.id;$("#fDel").click()}}]:null});
+SuiteLink.press("article.boxcard",c=>[{icon:"right",label:"Open",run:()=>openBox(c.dataset.box)},{icon:"edit",label:"Edit the box",run:()=>openBoxEditor(c.dataset.box)}]);
+/* CAS registry numbers carry a check digit */
+function casOk(c){const m=/^(\d{2,7})-(\d{2})-(\d)$/.exec(c);if(!m)return false;const d=(m[1]+m[2]).split("").reverse();let s=0;d.forEach((v,i)=>{s+=(+v)*(i+1)});return s%10===+m[3]}
+$("#fDel").addEventListener("click",()=>{if(!confirm("Delete this item and its history?"))return;D().items=I().filter(z=>z.id!==editing);store.save();render();$("#itDlg").close();if(boxOpen)paintBox();toast("Deleted")});
+$("#fArch").addEventListener("click",()=>{const x=I().find(z=>z.id===editing);if(!x)return;x.archived=!x.archived;x.updated=Date.now();store.save();render();$("#itDlg").close();if(boxOpen)paintBox();toast(x.archived?"Archived: kept for the record, hidden from the lists":"Restored")});
+
+/* ---------------- use ---------------- */
+function openUse(id){const x=I().find(z=>z.id===id);if(!x)return;useId=id;useDir=-1;
+  $("#useTitle").textContent=x.name;$("#useNow").textContent=`Now: ${fmtNum(x.qty,4)} ${x.unit||""}${x.min!=null?` (reorder below ${fmtNum(x.min,4)})`:""}`;
+  $$("#useDir [data-d]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d==="-1"));$("#useAmt").value="";$("#useNote").value="";$("#useDlg").showModal();setTimeout(()=>$("#useAmt").focus(),60)}
+$("#useDir").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;useDir=+b.dataset.d;$$("#useDir [data-d]").forEach(z=>z.setAttribute("aria-pressed",z===b))});
+$("#useForm").addEventListener("submit",e=>{
+  e.preventDefault(); const x=I().find(z=>z.id===useId); if(!x) return;
+  const v=num($("#useAmt").value); if(v==null||v<0){toast("Type an amount");return}
+  x.log=arr(x.log); const note=$("#useNote").value.trim();
+  if(useDir===0){x.log.push({t:Date.now(),set:v,note});x.qty=v}else{const d=useDir*v;x.log.push({t:Date.now(),d,note});x.qty=Math.max(0,(x.qty||0)+d)}
+  if(x.log.length>200)x.log=x.log.slice(-200);
+  x.updated=Date.now(); if(useDir===-1&&!x.opened) x.opened=todayStr();
+  store.save(); render(); $("#useDlg").close(); toast(isLow(x)?`Saved: ${x.name} is low, ${fmtNum(x.qty,4)} ${x.unit} left`:"Saved");
+});
+
+/* ---------------- boxes ---------------- */
+function openBoxEditor(id){
+  const b=id?box(id):null; boxEditing=id||null;
+  $("#bxEdTitle").textContent=b?"Edit box":"New box"; $("#bName").value=b?b.name:""; $("#bRows").value=b?b.rows:9; $("#bCols").value=b?b.cols:9;
+  opts($("#bTemp"),TEMPS,b?b.temp:"−80 °C"); $("#bLoc").value=b?b.loc||"":""; $("#bDel").style.display=b?"":"none"; $("#bHint").textContent="";
+  $("#bxEdDlg").showModal(); if(!b)$("#bName").focus();
+}
+$("#bPreset").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const [r,c]=b.dataset.p.split("x");$("#bRows").value=r;$("#bCols").value=c});
+$("#bxForm").addEventListener("submit",e=>{
+  e.preventDefault(); const name=$("#bName").value.trim(), rows=Math.round(num($("#bRows").value)||0), cols=Math.round(num($("#bCols").value)||0);
+  if(!name){$("#bHint").textContent="Name the box.";return}
+  if(rows<1||rows>26||cols<1||cols>24){$("#bHint").textContent="Rows from 1 to 26, columns from 1 to 24.";return}
+  const b=boxEditing?box(boxEditing):null;
+  if(b){const lost=I().filter(z=>z.box===b.id&&z.pos&&!parsePos(z.pos,{rows,cols})).length;if(lost&&!confirm(`${lost} item${lost>1?"s":""} would fall outside the new size and lose their position. Continue?`))return;
+    I().filter(z=>z.box===b.id&&z.pos&&!parsePos(z.pos,{rows,cols})).forEach(z=>{z.pos=""});Object.assign(b,{name,rows,cols,temp:$("#bTemp").value,loc:$("#bLoc").value.trim()})}
+  else D().boxes.push({id:uid(),name,rows,cols,temp:$("#bTemp").value,loc:$("#bLoc").value.trim(),added:Date.now()});
+  store.save(); $("#bxEdDlg").close(); tab="boxes"; render(); if(boxOpen)paintBox(); toast(b?"Saved":"Box added");
+});
+$("#bDel").addEventListener("click",()=>{const b=box(boxEditing);if(!b)return;const n=I().filter(z=>z.box===b.id).length;
+  if(!confirm(`Delete the box “${b.name}”?${n?`\n\nIts ${n} item${n>1?"s":""} stay in the inventory without a box position.`:""}`))return;
+  I().filter(z=>z.box===b.id).forEach(z=>{z.box="";z.pos=""});D().boxes=B().filter(z=>z.id!==b.id);store.save();$("#bxEdDlg").close();if($("#boxDlg").open)$("#boxDlg").close();render();toast("Box deleted")});
+function openBox(id){boxOpen=id;selCell=null;paintBox();$("#boxDlg").showModal()}
+function paintBox(){
+  const b=box(boxOpen); if(!b){$("#boxDlg").close();return}
+  const items=I().filter(z=>z.box===b.id&&!z.archived), at={};
+  for(const z of items){if(!z.pos)continue;(at[z.pos]=at[z.pos]||[]).push(z)}
+  const loose=items.filter(z=>!z.pos||!parsePos(z.pos,b));
+  const kinds=KINDS.filter(k=>items.some(z=>z.kind===k.id));
+  let g=`<div class="bgrid" style="grid-template-columns:18px repeat(${b.cols},minmax(0,1fr));max-width:${Math.min(760,40+b.cols*58)}px"><span></span>${Array.from({length:b.cols},(_,c)=>`<span class="h">${c+1}</span>`).join("")}`;
+  for(let r=0;r<b.rows;r++){g+=`<span class="h">${rowL(r)}</span>`;for(let c=0;c<b.cols;c++){const p=posName(r,c),z=at[p];
+    g+=z?`<button type="button" class="cell full${selCell===p?" sel":""}" data-cell="${p}" style="--cc:var(${kindOf(z[0].kind).c})" title="${esc(p+": "+z.map(q=>q.name).join(", "))}">${esc(short(z[0].name))}${z.length>1?"+":""}</button>`
+      :`<button type="button" class="cell${selCell===p?" sel":""}" data-cell="${p}" aria-label="${p}, empty"></button>`}}
+  g+="</div>";
+  const sel=selCell&&at[selCell]?at[selCell]:null;
+  $("#boxBody").innerHTML=`<h2 id="bxTitle"><span>${esc(b.name)}</span><span style="display:flex"><button type="button" class="ibtn" data-bx="edit" aria-label="Edit box"><i class="i i-edit"></i></button><button type="button" class="ibtn" data-close aria-label="Close" autofocus><i class="i i-x"></i></button></span></h2>
+    <div class="meta" style="margin-top:-6px">${b.temp?`<span>${esc(b.temp)}</span>`:""}${b.loc?`<span>${esc(b.loc)}</span>`:""}<span>${Object.keys(at).length} of ${b.rows*b.cols} positions filled</span></div>
+    <div class="scrollx">${g}</div>
+    ${kinds.length?`<div class="legend">${kinds.map(k=>`<span><i style="--cc:var(${k.c})"></i>${esc(k.name)}</span>`).join("")}</div>`:""}
+    <div id="cellInfo">${selCell?(sel?sel.map(z=>`<div class="card" style="margin-top:4px"><div class="top"><h3>${esc(selCell)} · ${esc(z.name)}</h3><button type="button" class="txt" data-edit="${z.id}">Open</button></div><div class="meta">${z.conc?`<span>${esc(z.conc)}</span>`:""}${z.lot?`<span>lot ${esc(z.lot)}</span>`:""}${z.owner?`<span>${esc(z.owner)}</span>`:""}${z.exp?`<span>${esc(expState(z).t)}</span>`:""}</div></div>`).join("")
+      :`<div class="btnrow" style="margin-top:4px"><button type="button" class="btn primary" data-addat="${selCell}">Add an item at ${esc(selCell)}</button></div>`):`<p class="note" style="margin:0;font-size:.84rem;color:var(--muted)">Tap a position to see or add what is there.</p>`}</div>
+    ${loose.length?`<h4>In this box without a position</h4>${loose.map(z=>`<button type="button" class="btn sm" data-edit="${z.id}" style="justify-content:flex-start">${esc(z.name)}</button>`).join("")}`:""}`;
+}
+const short=n=>{const s=String(n).replace(/\s*\(.*?\)\s*/g," ").trim();return s.length>14?s.slice(0,13)+"…":s};
+$("#boxBody").addEventListener("click",e=>{
+  const c=e.target.closest("[data-cell]"); if(c){selCell=selCell===c.dataset.cell?null:c.dataset.cell;paintBox();return}
+  const ed=e.target.closest("[data-edit]"); if(ed){openItem(ed.dataset.edit);return}
+  const ad=e.target.closest("[data-addat]"); if(ad){const b=box(boxOpen);openItem(null,{box:b.id,pos:ad.dataset.addat,temp:b.temp,loc:b.loc,kind:"sample"});return}
+  if(e.target.closest('[data-bx="edit"]')) openBoxEditor(boxOpen);
+});
+$("#boxDlg").addEventListener("close",()=>{boxOpen=null;render()});
+
+/* ---------------- CSV ---------------- */
+const COLS=[["name","Name"],["kind","Kind"],["cas","CAS"],["formula","Formula"],["sup","Supplier"],["cat","Catalog"],["lot","Lot"],["qty","Quantity"],["unit","Unit"],["min","Reorder below"],
+  ["conc","Concentration"],["temp","Temperature"],["loc","Location"],["boxName","Box"],["pos","Position"],["recv","Received"],["opened","Opened"],["exp","Expires"],["haz","GHS"],["owner","Owner"],["proj","Project"],["notes","Notes"]];
+$("#csvBtn").addEventListener("click",()=>{
+  const rows=[COLS.map(c=>c[1])];
+  for(const x of I().filter(z=>!z.archived)) rows.push(COLS.map(([k])=>k==="kind"?kindOf(x.kind).name:k==="boxName"?(box(x.box)||{}).name||"":k==="haz"?arr(x.haz).join(" "):x[k]??""));
+  saveFile(`inventory-${stamp()}.csv`,toCSV(rows));
+});
+$("#csvInBtn").addEventListener("click",()=>$("#csvFile").click());
+$("#csvFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const rows=parseTable(await f.text()); if(rows.length<2) throw 0;
+    const head=rows[0].map(h=>h.toLowerCase().trim());
+    const find=(...names)=>head.findIndex(h=>names.some(n=>h===n||h.includes(n)));
+    const map={name:find("name","compound","chemical","reagent","item","product"),cas:find("cas"),formula:find("formula"),sup:find("supplier","vendor","manufacturer","brand"),cat:find("catalog","cat. no","cat no","product number","ref"),
+      lot:find("lot","batch"),qty:find("quantity","amount","qty"),unit:find("unit"),loc:find("location","where","storage","shelf","cabinet"),temp:find("temperature","temp"),exp:find("expir","expiry","best before"),
+      recv:find("received","arrival","date in"),owner:find("owner","user","responsible"),notes:find("note","comment","remark"),conc:find("concentration","conc")};
+    if(map.name<0) throw new Error("no name column");
+    const dateOf=v=>{const s=String(v||"").trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/.exec(s);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}return ""};
+    let n=0;
+    for(const r of rows.slice(1)){const get=k=>map[k]>=0?(r[map[k]]||"").trim():"";const name=get("name");if(!name)continue;
+      const tm=get("temp");const temp=/-?80/.test(tm)?"−80 °C":/-?20/.test(tm)?"−20 °C":/\b4\b/.test(tm)?"4 °C":/n2|nitrogen/i.test(tm)?"Liquid N₂":tm?"RT":"RT";
+      D().items.push({id:uid(),added:Date.now(),updated:Date.now(),star:false,archived:false,log:[],name,kind:get("cas")?"chem":"other",cas:get("cas"),formula:get("formula"),sup:get("sup"),cat:get("cat"),lot:get("lot"),
+        qty:num(get("qty")),unit:get("unit")||"g",min:null,conc:get("conc"),temp,loc:get("loc"),box:"",pos:"",recv:dateOf(get("recv")),opened:"",exp:dateOf(get("exp")),haz:[],owner:get("owner"),tags:["#imported"],notes:get("notes"),proj:""});n++}
+    store.save(); render(); toast(`Imported ${n} item${n===1?"":"s"}; check the kinds and units`);
+  }catch(err){toast("That CSV needs a header row with at least a Name column")}
+  e.target.value="";
+});
+/* ---------------- backup ---------------- */
+$("#exportBtn").addEventListener("click",()=>saveFile(`inventory-${stamp()}.json`,JSON.stringify({app:"inventory",version:1,exported:new Date().toISOString(),items:I(),boxes:B()},null,1)));
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.items)) throw 0;
+    const ids=new Set(I().map(x=>x.id)), bids=new Set(B().map(x=>x.id)); let n=0;
+    for(const b of arr(o.boxes)) if(b&&b.id&&!bids.has(b.id)) D().boxes.push(b);
+    for(const x of o.items) if(x&&x.name&&!ids.has(x.id)){D().items.push({...x,id:x.id||uid()});n++}
+    store.save(); render(); toast(`Imported ${n} item${n===1?"":"s"}`);
+  }catch(_){toast("Choose a .json backup exported from Inventory")}
+  e.target.value="";
+});
+window.suiteReceive=msg=>{if(!msg)return;if(msg.open)openItem(msg.open);else if(msg.box)openBox(msg.box)};
+setupMenu(); render(); $("#sync").textContent=store.status();
+backupReminder("inventory","inventory.v1");
+window.__inv={casOk,parsePos,store};
+})();
+</script>
+</body>
+</html>

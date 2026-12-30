@@ -1,0 +1,243 @@
+---
+layout: default
+kind: home
+scripts: [scene.js, device.js, figures.js]
+---
+<main id="content">
+
+  <section class="hero" aria-labelledby="hero-name">
+    <div class="scene" id="scene" aria-hidden="true">{% include landscape.html %}</div>
+    <div class="wrap hero-in">
+      <h1 id="hero-name">{% include wordmark.html %}</h1>
+      <p class="hero-line">Your calculations, bench work and papers, in one app.</p>
+      <p class="hero-sub">A research app for phones and computers, made for computational and experimental chemistry and biochemistry. It works offline, needs no account and keeps your data on your own devices.</p>
+      <div class="actions">
+        <a class="btn btn-main" id="get-mine" href="#download">Download</a>
+        <a class="btn" href="#demo">Try it here</a>
+      </div>
+      <p class="hero-facts" id="get-any">Version {{ site.version }}, for <a data-os="android" href="{{ site.apk | relative_url }}" download>Android</a>, <a data-os="ios" href="{{ site.ios | relative_url }}">iPhone and iPad</a>, <a data-os="windows" href="{{ site.windows | relative_url }}">Windows</a> and <a data-os="mac" href="#get-mac">Mac</a>. Free, under the <a href="{{ site.license.url }}">{{ site.license.name }}</a>.</p>
+    </div>
+  </section>
+
+  <div class="ground">
+    {% include foot-land.html %}
+
+    <section class="demo wrap" id="demo" aria-labelledby="demo-title">
+      <div class="demo-head">
+        <h2 id="demo-title">Try the app on this page</h2>
+        <p>This is SciAscent itself, running in your browser with invented data. It plays by itself until you tap the screen; from then on it is yours. Nothing you do in it leaves your browser, unless you look something up online.</p>
+      </div>
+
+      <div class="demo-body" id="demo-body" data-screen="phone">
+        <ol class="tour" id="tour" role="list" aria-label="Things to try"></ol>
+
+        <div class="stage">
+          <div class="device" id="device">
+            <div class="winbar" aria-hidden="true"><span>SciAscent</span><i></i><i></i><i></i></div>
+            <div class="screen" id="screen">
+              <iframe id="app" title="SciAscent, live demo" data-src="{{ '/demo/' | relative_url }}" loading="lazy" allow="clipboard-write"></iframe>
+              <div class="finger" id="finger" aria-hidden="true"></div>
+              <button type="button" class="take" id="take" aria-label="Use the app yourself"></button>
+            </div>
+          </div>
+          <p class="take-say" id="take-say" role="status"></p>
+          <div class="demo-tools">
+            <div class="tool"><span id="l-screen">Screen</span><div class="segs" data-screens role="group" aria-labelledby="l-screen"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="computer" aria-pressed="false">Computer</button></div></div>
+            <div class="tool"><span id="l-work">Your work</span><div class="segs" data-profiles role="group" aria-labelledby="l-work"><button type="button" data-v="comp" aria-pressed="false">Computational</button><button type="button" data-v="exp" aria-pressed="false">Experimental</button><button type="button" data-v="all" aria-pressed="true">Both</button></div></div>
+            <div class="tool tool-colours"><span id="l-col">Colours</span><div class="swatches" data-swatches role="group" aria-labelledby="l-col"></div></div>
+            <p class="demo-links"><button type="button" class="link" id="again">Start again with fresh data</button> <a class="link" href="{{ '/demo/' | relative_url }}">Open it full screen</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="suites wrap" id="suites" aria-labelledby="suites-title">
+      <div class="lead">
+        <h2 id="suites-title">Five suites that share your projects</h2>
+        <p>They live in one app and read the same data, so a calculation, the paper behind it and the deadline it is for are one tap apart. When you start, you tick the parts you want to see.</p>
+      </div>
+      <nav class="range" aria-label="The five suites">
+        <a href="#lab-notebook">{% include suite-mark.html suite="lab-notebook" id="n" %}<span>Lab notebook</span></a>
+        <a href="#literature-hub">{% include suite-mark.html suite="literature-hub" id="n" %}<span>Literature hub</span></a>
+        <a href="#workbench">{% include suite-mark.html suite="hpc-workbench" id="n" %}<span>Workbench</span></a>
+        <a href="#structure-studio">{% include suite-mark.html suite="structure-studio" id="n" %}<span>Structure studio</span></a>
+        <a href="#paper-kit">{% include suite-mark.html suite="paper-kit" id="n" %}<span>Paper kit</span></a>
+      </nav>
+      <p class="range-note">The figures below work: paste your own text, drag the points, change the numbers.</p>
+
+      <article class="suite s-notebook" id="lab-notebook">
+        <div class="suite-text">
+          <h3>Lab notebook</h3>
+          <p>A research log with photos, meetings and what everyone promised to do, an ideas board, deadlines, protocols, and pipelines that fill in the commands of a simulation for each system.</p>
+          <p>Paste the steps of a paper or a kit manual and the times in them become timers. Change the text and see.</p>
+          <a class="more" href="{{ '/guide/#lab-notebook' | relative_url }}">Lab notebook in the guide</a>
+        </div>
+        <div class="fig" id="fig-protocol">
+          <div class="proto">
+            <div class="proto-in">
+              <label for="steps">Steps, as pasted</label>
+              <textarea id="steps" rows="9" spellcheck="false">1. Thaw the competent cells on ice, 10 min
+2. Add 1 µL of plasmid DNA and flick the tube
+3. Incubate on ice for 30 min
+4. Heat shock at 42 °C for 30 s (careful)
+5. Back on ice, 5 min
+6. Recover in SOC at 37 °C, 1 h
+7. Plate and incubate overnight</textarea>
+            </div>
+            <div class="proto-run">
+              <div class="proto-top"><b id="run-title">Run</b><span id="run-count"></span></div>
+              <div class="bar" aria-hidden="true"><i id="run-bar"></i></div>
+              <ul id="run-list" role="list"></ul>
+              <div class="proto-foot"><button type="button" class="btn btn-sm" id="run-go">Pause</button><span id="run-note">Time runs faster on this page.</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="suite s-literature" id="literature-hub">
+        <div class="suite-text">
+          <h3>Literature hub</h3>
+          <p>Your papers with collections and stars, a map of the topics they share, a radar that follows topics and authors in OpenAlex, and a page for your own citations.</p>
+          <p>Add a paper from a DOI or a few words of its title. This search is live: the words go to Crossref when you press the button.</p>
+          <a class="more" href="{{ '/guide/#literature-hub' | relative_url }}">Literature hub in the guide</a>
+        </div>
+        <div class="fig" id="fig-papers">
+          <form class="find" id="find">
+            <label for="q">DOI or words of the title</label>
+            <div><input id="q" type="search" autocomplete="off" value="PET hydrolase engineering"><button class="btn btn-main" type="submit">Look up</button></div>
+          </form>
+          <div class="papers" id="papers" role="group" aria-label="Matches"></div>
+          <p class="find-say" id="find-say" role="status"></p>
+          <div class="bib"><pre id="bib" tabindex="0"></pre><button type="button" class="btn btn-sm" id="bib-copy">Copy BibTeX</button></div>
+        </div>
+      </article>
+
+      <article class="suite s-workbench" id="workbench">
+        <div class="suite-text">
+          <h3>Workbench</h3>
+          <p>One side is for the cluster: jobs, hours, job scripts, benchmarks and commands. The other is for the bench: assay fits, calculators, inventory and freezer boxes.</p>
+          <div class="segs" data-bench role="group" aria-label="Side of the workbench"><button type="button" data-v="lab" aria-pressed="true">Lab</button><button type="button" data-v="hpc" aria-pressed="false">HPC</button></div>
+          <p id="wb-lab">Drag a point up or down, and the Michaelis-Menten fit follows with its standard errors.</p>
+          <p id="wb-hpc" hidden>Say how large your system is, and your own benchmarks answer how many nodes to ask for.</p>
+          <a class="more" href="{{ '/guide/#workbench' | relative_url }}">Workbench in the guide</a>
+        </div>
+        <div class="fig" id="fig-bench">
+          <div class="mm" id="mm">
+            <svg id="mm-svg" viewBox="0 0 720 430" role="group" aria-label="Rate against substrate concentration, with a Michaelis-Menten fit"></svg>
+            <dl class="nums" id="mm-nums"></dl>
+          </div>
+          <div class="hpc" id="hpc" hidden>
+            <div class="hpc-in">
+              <label for="atoms">Atoms in the system <output id="atoms-out" for="atoms"></output></label>
+              <input id="atoms" type="range" min="0" max="1000" value="430">
+              <div class="segs" data-pick role="group" aria-label="What matters most"><button type="button" data-v="fastest" aria-pressed="false">Fastest</button><button type="button" data-v="balance" aria-pressed="true">Best balance</button><button type="button" data-v="cheapest" aria-pressed="false">Cheapest</button></div>
+            </div>
+            <div class="hpc-bars" id="hpc-bars"></div>
+            <p class="hpc-say" id="hpc-say" role="status"></p>
+          </div>
+        </div>
+      </article>
+
+      <article class="suite s-structure" id="structure-studio">
+        <div class="suite-text">
+          <h3>Structure studio</h3>
+          <p>A viewer for structures and trajectories, a watcher that tells you about new entries in the PDB and UniProt, and a builder for QM/MM regions that checks your cuts and writes the input for CP2K, GROMACS, Amber, ORCA and Gaussian.</p>
+          <p>Here is HIV-1 protease with an inhibitor (PDB 1HVR). Drag to turn it, and tap residues to put them in the QM region.</p>
+          <a class="more" href="{{ '/guide/#structure-studio' | relative_url }}">Structure studio in the guide</a>
+        </div>
+        <div class="fig fig-mol" id="fig-mol">
+          <canvas id="mol" tabindex="0" role="img" aria-label="Binding site of HIV-1 protease with the inhibitor in the middle"></canvas>
+          <div class="mol-tip" id="mol-tip" hidden></div>
+          <div class="mol-foot">
+            <p id="mol-say" role="status"></p>
+            <div><button type="button" class="btn btn-sm" id="mol-near">Take in what is near</button> <button type="button" class="btn btn-sm" id="mol-reset">Only the inhibitor</button> <button type="button" class="btn btn-sm" id="mol-cp2k">CP2K input</button></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="suite s-paper" id="paper-kit">
+        <div class="suite-text">
+          <h3>Paper kit</h3>
+          <p>An editor for reaction mechanisms, 37 chart types to try with your finger, each with the Python script that draws it at 600 dpi, and a table of journals to choose from.</p>
+          <p>Move the slider to follow the electrons when a serine attacks a peptide. The drawing can be saved as SVG, as in the app.</p>
+          <a class="more" href="{{ '/guide/#paper-kit' | relative_url }}">Paper kit in the guide</a>
+        </div>
+        <div class="fig fig-mech" id="fig-mech">
+          <svg id="mech" viewBox="0 0 640 380" role="img" aria-label="Serine attacks the carbonyl carbon of a peptide while histidine takes its proton, giving the tetrahedral intermediate"></svg>
+          <div class="mech-foot">
+            <button type="button" class="btn btn-sm" id="mech-play">Play</button>
+            <label class="vh" for="mech-t">Reaction progress</label><input id="mech-t" type="range" min="0" max="1000" value="0">
+            <button type="button" class="btn btn-sm" id="mech-save">Save SVG</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="privacy wrap" id="privacy" aria-labelledby="privacy-title">
+      <div class="lead">
+        <h2 id="privacy-title">Your data stays with you</h2>
+        <p>SciAscent has no server and no tracking. It speaks to six public services, when you look something up or open the parts that follow news for you, and each one has its own switch. Tap a service to see what it receives.</p>
+      </div>
+      <div class="net" id="net">
+        <svg id="net-svg" viewBox="0 0 900 420" aria-hidden="true"></svg>
+        <div class="net-nodes" id="net-nodes"></div>
+        <div class="net-foot">
+          <p id="net-say" role="status"></p>
+          <label class="switch"><input type="checkbox" id="offline" role="switch"><span aria-hidden="true"></span>Offline mode</label>
+        </div>
+      </div>
+      <div class="facts">
+        <p><b>Backups by themselves.</b> A few seconds after a change, a dated copy goes to Documents/SciAscent, encrypted if you set a passphrase. On an iPhone it stays inside the app.</p>
+        <p><b>All your devices in step.</b> If you want it, a private repository of your own GitHub account keeps phones, tablets and computers the same and holds a second copy.</p>
+        <p><b>Your files, readable.</b> The same repository can receive your work as Markdown, CSV and BibTeX, sorted by project.</p>
+      </div>
+      <p class="lead-end"><a class="more" href="{{ '/guide/#backups-looks-and-privacy' | relative_url }}">Backups and devices in the guide</a></p>
+    </section>
+
+    <section class="get wrap" id="download" aria-labelledby="get-title">
+      <div class="lead">
+        <h2 id="get-title">Get SciAscent {{ site.version }}</h2>
+        <p>It is the same app everywhere, with every suite and every function. A new version installs over the old one and your data stays.</p>
+      </div>
+      <div class="get-two">
+        <div class="get-one" id="get-android">
+          <h3>Android</h3>
+          <p>Android 8.0 or newer, {{ site.apk_size }}. It asks for Internet access, for the lookups, and on Android 9 and older for leave to save files. Nothing else.</p>
+          <a class="btn btn-main" href="{{ site.apk | relative_url }}" download>Download for Android</a>
+          <p>Open the file on the phone and allow the install. Android warns about every app that does not come from the Play Store. <a href="{{ '/guide/#warnings' | relative_url }}">Why it is not there</a>.</p>
+        </div>
+        <div class="get-one" id="get-ios">
+          <h3>iPhone and iPad</h3>
+          <p>iOS 16.4 or newer, about 10 MB. It is installed from Safari instead of the App Store, and works offline like the others.</p>
+          <a class="btn btn-main" href="{{ site.ios | relative_url }}">Install on iPhone or iPad</a>
+          <p>Open this page in Safari on the device; the button shows the three steps. If you delete the app, your data and its backups go with it, so <a href="{{ '/guide/#iphone-copy' | relative_url }}">keep a copy elsewhere</a>.</p>
+        </div>
+        <div class="get-one" id="get-windows">
+          <h3>Windows</h3>
+          <p>Windows 10 or 11, 64-bit, {{ site.windows_size }}. It installs for you only, so no administrator is needed.</p>
+          <a class="btn btn-main" href="{{ site.windows | relative_url }}">Download for Windows</a>
+          <p>The installer has no paid certificate, so Windows may say that it protected your PC. <a href="{{ '/guide/#antivirus' | relative_url }}">What to do then</a>.</p>
+        </div>
+        <div class="get-one" id="get-mac">
+          <h3>Mac</h3>
+          <p>macOS 13 or newer. There is a file for Macs with an Apple chip ({{ site.mac_size }}) and one for Intel ({{ site.mac_intel_size }}); About This Mac says which you have.</p>
+          <div class="pair"><a class="btn btn-main" href="{{ site.mac | relative_url }}">Download for Apple chip</a> <a class="btn" href="{{ site.mac_intel | relative_url }}">For Intel</a></div>
+          <p>Apple has not checked the app, because that takes a paid membership, so macOS stops it the first time. <a href="{{ '/guide/#gatekeeper' | relative_url }}">How to open it then</a>.</p>
+        </div>
+      </div>
+      <p class="get-check">Every download is on GitHub, beside the source it is made from. To be sure that a file is the original, <a href="{{ '/guide/#checksum' | relative_url }}">compare its fingerprint</a>.</p>
+      <div class="get-hpc">
+        <div>
+          <h3>For your cluster</h3>
+          <p>Two Python scripts, for those who want them. One keeps the tracker up to date with your Slurm jobs and hours, the other reads benchmarks from your log files. They run on the login node and never start a job. <a href="{{ '/guide/clusters/' | relative_url }}">How to set them up</a>.</p>
+        </div>
+        <div class="cmds">
+          {%- capture c1 %}curl -O {{ site.url }}/{{ site.hpc_script }}{% endcapture %}{% capture c2 %}curl -O {{ site.url }}/{{ site.bench_script }}{% endcapture %}
+          <p><code>{{ c1 }}</code><button type="button" class="link" data-copy="{{ c1 }}">Copy</button></p>
+          <p><code>{{ c2 }}</code><button type="button" class="link" data-copy="{{ c2 }}">Copy</button></p>
+        </div>
+      </div>
+      <p class="maker">SciAscent is made by <a href="{{ site.author_url }}">{{ site.author }}</a>, a computational chemist. The code is on <a href="{{ site.repo_url }}">GitHub</a>, and so is the place to <a href="{{ site.repo_url }}/issues">report a problem or ask for something</a>.</p>
+    </section>
+  </div>
+</main>

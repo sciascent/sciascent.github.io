@@ -1,0 +1,10 @@
+# The signing key of the Android app must never be here: whoever has it can publish an "update" of the app
+*.pk8
+*.pem
+*.jks
+*.keystore
+*signing-key*
+.env
+Thumbs.db
+.DS_Store
+__pycache__/

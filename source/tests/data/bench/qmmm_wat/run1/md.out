@@ -1,0 +1,2659 @@
+ DBCSR| CPU Multiplication driver                                           BLAS (U)
+ DBCSR| Multrec recursion limit                                              512 (U)
+ DBCSR| Multiplication stack size                                           1000 (D)
+ DBCSR| Maximum elements for images                                    UNLIMITED (U)
+ DBCSR| Multiplicative factor virtual images                                   1 (U)
+ DBCSR| Use multiplication densification                                       T (D)
+ DBCSR| Multiplication size stacks                                             3 (U)
+ DBCSR| Use memory pool for CPU allocation                                     F (U)
+ DBCSR| Number of 3D layers                                               SINGLE (U)
+ DBCSR| Use MPI memory allocation                                              F (U)
+ DBCSR| Use RMA algorithm                                                      F (U)
+ DBCSR| Use Communication thread                                               T (U)
+ DBCSR| Communication thread load                                             83 (D)
+ DBCSR| MPI: My process id                                                     0
+ DBCSR| MPI: Number of processes                                               1
+ DBCSR| OMP: Current number of threads                                         2
+ DBCSR| OMP: Max number of threads                                             2
+ DBCSR| Split modifier for TAS multiplication algorithm                  1.0E+00 (U)
+
+
+  **** **** ******  **  PROGRAM STARTED AT               2026-12-28 12:57:57.950
+ ***** ** ***  *** **   PROGRAM STARTED ON                                    vm
+ **    ****   ******    PROGRAM STARTED BY                                  root
+ ***** **    ** ** **   PROGRAM PROCESS ID                                 30642
+  **** **  *******  **  PROGRAM STARTED IN              /tmp/bench/qmmm_wat/run1
+
+ CP2K| version string:                                       CP2K version 2026.2
+ CP2K| source code revision number:                                      9e9476c
+ CP2K| cp2kflags: omp libint fftw3 libxc elpa parallel scalapack mpi_f08 cosma l
+ CP2K|            ibxs libxsmm plumed2 spglib sirius libtorch hdf5 trexio
+ CP2K| is freely available from                            https://www.cp2k.org/
+ CP2K| Program compiled at                                   2026-12-17 20:40:14
+ CP2K| Program compiled on                                                      
+ CP2K| Program compiled for                                               x86_64
+ CP2K| Data directory path              /tmp/cp2kenv/root/envs/c/share/cp2k/data
+ CP2K| Input file name                                                    md.inp
+
+ GLOBAL| Force Environment number                                              1
+ GLOBAL| Basis set file name                                           BASIS_SET
+ GLOBAL| Potential file name                                           POTENTIAL
+ GLOBAL| MM Potential file name                                     MM_POTENTIAL
+ GLOBAL| Coordinate file name                                      __STD_INPUT__
+ GLOBAL| Method name                                                        CP2K
+ GLOBAL| Project name                                                        wat
+ GLOBAL| Run type                                                             MD
+ GLOBAL| FFT library                                                       FFTW3
+ GLOBAL| Diagonalization library                                            ELPA
+ GLOBAL| Cholesky decomposition library                                ScaLAPACK
+ GLOBAL| DGEMM library                                                      BLAS
+ GLOBAL| Minimum number of eigenvectors for ELPA usage                        64
+ GLOBAL| Orthonormality check for eigenvectors                          DISABLED
+ GLOBAL| Matrix multiplication library                                     COSMA
+ GLOBAL| All-to-all communication in single precision                          F
+ GLOBAL| FFTs using library dependent lengths                                  F
+ GLOBAL| Grid backend                                                       AUTO
+ GLOBAL| Global print level                                                  LOW
+ GLOBAL| MPI I/O enabled                                                       T
+ GLOBAL| Total number of message passing processes                             1
+ GLOBAL| Number of distributed systems (nodes)                                 1
+ GLOBAL| Number of threads for this process                                    2
+ GLOBAL| This output is from process                                           0
+ GLOBAL| OpenMP stack size per thread (OMP_STACKSIZE)                    default
+ GLOBAL| CPU model name                     Intel(R) Xeon(R) Processor @ 2.10GHz
+ GLOBAL| CPUID                                                              1003
+ GLOBAL| Compiled for CPUID                                                    0
+
+ *** HINT in environment.F:970 :: The compiler target (generic) used to ***
+ *** build this binary does not enable all instruction-set extensions   ***
+ *** available on this CPU (x86_avx512). Consider reconfiguring and     ***
+ *** rebuilding CP2K for this target system to enable them.             ***
+
+
+ MEMORY| system memory details [Kb]
+ MEMORY|                        rank 0           min           max       average
+ MEMORY| MemTotal             16473688      16473688      16473688      16473688
+ MEMORY| MemFree              12171040      12171040      12171040      12171040
+ MEMORY| Buffers                 53200         53200         53200         53200
+ MEMORY| Cached                3760032       3760032       3760032       3760032
+ MEMORY| Slab                   184888        184888        184888        184888
+ MEMORY| SReclaimable           150828        150828        150828        150828
+ MEMORY| MemLikelyFree        16135100      16135100      16135100      16135100
+
+
+ GENERATE|  Preliminary Number of Bonds generated:                             0
+ GENERATE|  Achieved consistency in connectivity generation.
+
+
+              #####   #####        # #     # ######  ######   #####  
+             #     # #     #      #  ##    # #     # #     # #     # 
+             #     # #           #   # #   # #     # #     # #     # 
+             #     #  #####     #    #  #  # #     # #     # #     # 
+             #   # #       #   #     #   # # #     # #     # #     # 
+             #    #  #     #  #      #    ## #     # #     # #     # 
+              #### #  #####  #       #     # ######  ######   #####  
+                                                                     
+                              T. Laino and J. Hutter                 
+                                                                     
+                                   2008 - 2015                       
+
+
+ SEMIEMPIRICAL|                      Coulomb Integral cutoff/taper was redefined
+ SEMIEMPIRICAL| Old value [a.u.]                                          22.677
+ SEMIEMPIRICAL| New value [a.u.]                                          18.897
+
+
+ SEMIEMPIRICAL|                             Coulomb Integral cutoff/taper values
+ SEMIEMPIRICAL| Cutoff [a.u.]                                             18.897
+ SEMIEMPIRICAL| Taper  [a.u.]                                             18.897
+ SEMIEMPIRICAL| Range  [a.u.]                                              0.000
+
+
+ SEMIEMPIRICAL|                     Exchange Integral cutoff/taper was redefined
+ SEMIEMPIRICAL| Default value [a.u.]                                      22.677
+ SEMIEMPIRICAL| New value [a.u.]                                           4.724
+
+
+ SEMIEMPIRICAL|                            Exchange Integral cutoff/taper values
+ SEMIEMPIRICAL| Cutoff [a.u.]                                              4.724
+ SEMIEMPIRICAL| Taper  [a.u.]                                              4.724
+ SEMIEMPIRICAL| Range  [a.u.]                                              0.000
+
+
+
+ TOTAL NUMBERS AND MAXIMUM NUMBERS
+
+  Total number of            - Atomic kinds:                                   2
+                             - Atoms:                                          3
+                             - Shell sets:                                     4
+                             - Shells:                                         4
+                             - Primitive Cartesian functions:                 24
+                             - Cartesian basis functions:                      6
+                             - Spherical basis functions:                      6
+
+  Maximum angular momentum of the orbital basis functions:                     1
+
+
+ SCF PARAMETERS         Density guess:                                    ATOMIC
+                        --------------------------------------------------------
+                        max_scf:                                              50
+                        max_scf_history:                                       0
+                        max_diis:                                              4
+                        --------------------------------------------------------
+                        eps_scf:                                        1.00E-06
+                        eps_scf_history:                                0.00E+00
+                        eps_diis:                                       1.00E-01
+                        eps_eigval:                                     1.00E-05
+                        --------------------------------------------------------
+                        level_shift [a.u.]:                             0.000000
+                        --------------------------------------------------------
+                        Mixing method:                           DIRECT_P_MIXING
+                        --------------------------------------------------------
+                        No outer SCF
+
+ MD_PAR| Molecular dynamics protocol (MD input parameters)
+ MD_PAR| Ensemble type                                                       NVE
+ MD_PAR| Number of time steps                                                 40
+ MD_PAR| Time step [fs]                                                 0.500000
+ MD_PAR| Temperature [K]                                              300.000000
+ MD_PAR| Temperature tolerance [K]                                      0.000000
+ MD_PAR| Print MD information every                                    1 step(s)
+ MD_PAR| File type   Print frequency [steps]                          File names
+ MD_PAR| Coordinates          1                                    wat-pos-1.xyz
+ MD_PAR| Velocities           1                                    wat-vel-1.xyz
+ MD_PAR| Energies             1                                       wat-1.ener
+ MD_PAR| Dump                20                                    wat-1.restart
+
+ ROT| Rotational analysis information
+ ROT| Principal axes and moments of inertia [a.u.]
+ ROT|                           1                   2                   3
+ ROT| Eigenvalues      4.03033684249E+03   7.56161807193E+03   1.15919549144E+04
+ ROT|      x             -0.790062530661      0.613026261791      0.000000000000
+ ROT|      y              0.613026261791      0.790062530661      0.000000000000
+ ROT|      z              0.000000000000      0.000000000000      1.000000000000
+ ROT| Number of rotovibrational vectors                                        6
+
+ DOF| Calculation of degrees of freedom
+ DOF| Number of atoms                                                          3
+ DOF| Number of intramolecular constraints                                     0
+ DOF| Number of intermolecular constraints                                     0
+ DOF| Invariants (translations + rotations)                                    6
+ DOF| Degrees of freedom                                                       3
+
+ DOF| Restraints information
+ DOF| Number of intramolecular restraints                                      0
+ DOF| Number of intermolecular restraints                                      0
+
+ MD_VEL| Velocities initialization
+ MD_VEL| Initial temperature [K]                                      300.000000
+ MD_VEL| COM velocity            -0.0000000000     0.0000000000     0.0000000000
+ MD_VEL| COM position             9.5247552654     9.5469582741     9.4486306644
+ MD_VEL| Angular velocity        -0.0005465433     0.0002024559     0.0001953920
+
+ Extrapolation method: initial_guess
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.1     0.82911689       -10.1890659826 -1.02E+01
+     2 P_Mix/Diag. 0.40E+00    0.1     0.53147460       -10.7766722294 -5.88E-01
+     3 P_Mix/Diag. 0.40E+00    0.0     0.33594919       -11.1969593815 -4.20E-01
+     4 P_Mix/Diag. 0.40E+00    0.0     0.21166547       -11.4756695659 -2.79E-01
+     5 P_Mix/Diag. 0.40E+00    0.0     0.13353454       -11.6534618311 -1.78E-01
+     6 P_Mix/Diag. 0.40E+00    0.0     0.08458740       -11.7644641852 -1.11E-01
+     7 DIIS/Diag.  0.97E-02    0.0     0.08628385       -11.8329076511 -6.84E-02
+     8 DIIS/Diag.  0.95E-03    0.0     0.00056805       -11.9396170668 -1.07E-01
+     9 DIIS/Diag.  0.12E-02    0.0     0.01480417       -11.9396157405  1.33E-06
+    10 DIIS/Diag.  0.61E-02    0.0     0.01467861       -11.9395387107  7.70E-05
+    11 DIIS/Diag.  0.12E-02    0.0     0.00244217       -11.9396158592 -7.71E-05
+    12 DIIS/Diag.  0.34E-05    0.0     0.00001007       -11.9396190459 -3.19E-06
+    13 DIIS/Diag.  0.60E-06    0.0     0.00000111       -11.9396190460 -5.83E-11
+    14 DIIS/Diag.  0.11E-06    0.0     0.00000011       -11.9396190460 -4.25E-13
+
+  *** SCF run converged in    14 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.54567648142762
+  Core Hamiltonian energy [eV]:                              -533.19906366313660
+  Two-electron integral energy [eV]:                          119.51966043996234
+  Electronic energy [eV]:                                    -473.43923344315544
+
+  Total energy [eV]:                                         -324.89355696172777
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.11474650992288
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939619045998953
+
+ MD_INI| MD initialization
+ MD_INI| Potential energy [hartree]                          -0.119396190460E+02
+ MD_INI| Kinetic energy [hartree]                             0.142506690448E-02
+ MD_INI| Temperature [K]                                              300.000000
+ MD_INI| Cell volume [bohr^3]                                 6.748334583090E+03
+ MD_INI| Cell volume [ang^3]                                  1.000000000000E+03
+ MD_INI| Cell lengths [bohr]      1.88972613E+01  1.88972613E+01  1.88972613E+01
+ MD_INI| Cell lengths [ang]       1.00000000E+01  1.00000000E+01  1.00000000E+01
+ MD_INI| Cell angles [deg]        9.00000000E+01  9.00000000E+01  9.00000000E+01
+
+ --------------------------
+ MD STEP:            1 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00363571       -11.9396864898 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00307249       -11.9396934193 -6.93E-06
+     3 DIIS/Diag.  0.46E-03    0.0     0.00611366       -11.9396994857 -6.07E-06
+     4 DIIS/Diag.  0.14E-03    0.0     0.00028708       -11.9397192010 -1.97E-05
+     5 DIIS/Diag.  0.21E-03    0.0     0.00018156       -11.9397190267  1.74E-07
+     6 DIIS/Diag.  0.17E-03    0.0     0.00072916       -11.9397191465 -1.20E-07
+     7 DIIS/Diag.  0.57E-05    0.0     0.00002011       -11.9397193539 -2.07E-07
+     8 DIIS/Diag.  0.13E-05    0.0     0.00000200       -11.9397193540 -1.35E-10
+     9 DIIS/Diag.  0.77E-06    0.0     0.00000049       -11.9397193540 -6.46E-12
+
+  *** SCF run converged in     9 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.57490213227436
+  Core Hamiltonian energy [eV]:                              -533.30379532855909
+  Two-electron integral energy [eV]:                          119.66521343038143
+  Electronic energy [eV]:                                    -473.47118861336838
+
+  Total energy [eV]:                                         -324.89628648109397
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.17769072681158
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939719353995285
+
+ MD| ***************************************************************************
+ MD| Step number                                                               1
+ MD| Time [fs]                                                          0.500000
+ MD| Conserved quantity [hartree]                            -0.119381943676E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.219728             0.219728
+ MD| Energy drift per atom [K]          -0.408942620600E-01   0.000000000000E+00
+ MD| Potential energy [hartree]         -0.119397193540E+02  -0.119397193540E+02
+ MD| Kinetic energy [hartree]            0.152498638708E-02   0.152498638708E-02
+ MD| Temperature [K]                             321.034693           321.034693
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            2 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00041533       -11.9398112562 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00030319       -11.9398113823 -1.26E-07
+     3 DIIS/Diag.  0.35E-04    0.0     0.00033891       -11.9398114774 -9.52E-08
+     4 DIIS/Diag.  0.23E-04    0.0     0.00003498       -11.9398116881 -2.11E-07
+     5 DIIS/Diag.  0.39E-04    0.0     0.00007700       -11.9398116852  2.85E-09
+     6 DIIS/Diag.  0.35E-05    0.0     0.00000782       -11.9398116896 -4.35E-09
+     7 DIIS/Diag.  0.64E-06    0.0     0.00000055       -11.9398116896 -4.40E-11
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.69465312459053
+  Core Hamiltonian energy [eV]:                              -533.44439003545313
+  Two-electron integral energy [eV]:                          119.70187569843385
+  Electronic energy [eV]:                                    -473.59345218623622
+
+  Total energy [eV]:                                         -324.89879906164566
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.23563221539622
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939811689635491
+
+ MD| ***************************************************************************
+ MD| Step number                                                               2
+ MD| Time [fs]                                                          1.000000
+ MD| Conserved quantity [hartree]                            -0.119381949405E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014240             0.116984
+ MD| Energy drift per atom [K]          -0.101197326843E+00  -0.505986634216E-01
+ MD| Potential energy [hartree]         -0.119398116896E+02  -0.119397655218E+02
+ MD| Kinetic energy [hartree]            0.161674912128E-02   0.157086775418E-02
+ MD| Temperature [K]                             340.352256           330.693475
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            3 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00022053       -11.9398860405 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00015905       -11.9398860680 -2.75E-08
+     3 DIIS/Diag.  0.20E-04    0.0     0.00016583       -11.9398860881 -2.01E-08
+     4 DIIS/Diag.  0.92E-05    0.0     0.00001273       -11.9398861292 -4.11E-08
+     5 DIIS/Diag.  0.15E-04    0.0     0.00002956       -11.9398861288  4.48E-10
+     6 DIIS/Diag.  0.19E-05    0.0     0.00000465       -11.9398861295 -7.39E-10
+     7 DIIS/Diag.  0.37E-06    0.0     0.00000034       -11.9398861295 -1.71E-11
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.89092257015849
+  Core Hamiltonian energy [eV]:                              -533.61486473435593
+  Two-electron integral energy [eV]:                          119.64623497898175
+  Electronic energy [eV]:                                    -473.79174724486512
+
+  Total energy [eV]:                                         -324.90082467470660
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.28234396597827
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939886129548444
+
+ MD| ***************************************************************************
+ MD| Step number                                                               3
+ MD| Time [fs]                                                          1.500000
+ MD| Conserved quantity [hartree]                            -0.119381955707E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015082             0.083017
+ MD| Energy drift per atom [K]          -0.167530559873E+00  -0.895759622389E-01
+ MD| Potential energy [hartree]         -0.119398861295E+02  -0.119398057244E+02
+ MD| Kinetic energy [hartree]            0.169055883893E-02   0.161076478243E-02
+ MD| Temperature [K]                             355.890415           339.092455
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            4 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00013400       -11.9399316896 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00009607       -11.9399317020 -1.25E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00009702       -11.9399317110 -8.98E-09
+     4 DIIS/Diag.  0.41E-05    0.0     0.00000518       -11.9399317286 -1.76E-08
+     5 DIIS/Diag.  0.64E-05    0.0     0.00001233       -11.9399317285  1.19E-10
+     6 DIIS/Diag.  0.10E-05    0.0     0.00000269       -11.9399317287 -2.06E-10
+     7 DIIS/Diag.  0.22E-06    0.0     0.00000023       -11.9399317287 -7.58E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.13962016886785
+  Core Hamiltonian energy [eV]:                              -533.80611129420447
+  Two-electron integral energy [eV]:                          119.52885126923248
+  Electronic energy [eV]:                                    -474.04168565958815
+
+  Total energy [eV]:                                         -324.90206549072036
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.31095786528088
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939931728699746
+
+ MD| ***************************************************************************
+ MD| Step number                                                               4
+ MD| Time [fs]                                                          2.000000
+ MD| Conserved quantity [hartree]                            -0.119381960491E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015452             0.066126
+ MD| Energy drift per atom [K]          -0.217879846564E+00  -0.121651933320E+00
+ MD| Potential energy [hartree]         -0.119399317287E+02  -0.119398372255E+02
+ MD| Kinetic energy [hartree]            0.173567964955E-02   0.164199349921E-02
+ MD| Temperature [K]                             365.389087           345.666613
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            5 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00009157       -11.9399397880 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00006489       -11.9399397962 -8.22E-09
+     3 DIIS/Diag.  0.99E-05    0.0     0.00006325       -11.9399398021 -5.88E-09
+     4 DIIS/Diag.  0.28E-05    0.0     0.00000331       -11.9399398135 -1.14E-08
+     5 DIIS/Diag.  0.16E-05    0.0     0.00000610       -11.9399398135 -3.13E-11
+     6 DIIS/Diag.  0.23E-05    0.0     0.00000508       -11.9399398135 -1.29E-11
+     7 DIIS/Diag.  0.27E-05    0.0     0.00000301       -11.9399398135  5.62E-12
+     8 DIIS/Diag.  0.14E-06    0.0     0.00000025       -11.9399398135 -1.36E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.40966461108928
+  Core Hamiltonian energy [eV]:                              -534.00661340951115
+  Two-electron integral energy [eV]:                          119.38932661743176
+  Electronic energy [eV]:                                    -474.31195010079523
+
+  Total energy [eV]:                                         -324.90228548970606
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.31603116281516
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939939813513995
+
+ MD| ***************************************************************************
+ MD| Step number                                                               5
+ MD| Time [fs]                                                          2.500000
+ MD| Conserved quantity [hartree]                            -0.119381961988E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016308             0.056162
+ MD| Energy drift per atom [K]          -0.233644592908E+00  -0.144050465238E+00
+ MD| Potential energy [hartree]         -0.119399398135E+02  -0.119398577431E+02
+ MD| Kinetic energy [hartree]            0.174361469168E-02   0.166231773770E-02
+ MD| Temperature [K]                             367.059544           349.945199
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            6 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00011736       -11.9399069487 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00008419       -11.9399069572 -8.54E-09
+     3 DIIS/Diag.  0.12E-04    0.0     0.00008602       -11.9399069634 -6.19E-09
+     4 DIIS/Diag.  0.40E-05    0.0     0.00000504       -11.9399069758 -1.24E-08
+     5 DIIS/Diag.  0.64E-05    0.0     0.00001172       -11.9399069757  1.09E-10
+     6 DIIS/Diag.  0.87E-06    0.0     0.00000198       -11.9399069759 -1.83E-10
+     7 DIIS/Diag.  0.18E-06    0.0     0.00000018       -11.9399069759 -5.24E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.66704794679526
+  Core Hamiltonian energy [eV]:                              -534.20363993446767
+  Two-electron integral energy [eV]:                          119.27040011019908
+  Electronic energy [eV]:                                    -474.56843987936816
+
+  Total energy [eV]:                                         -324.90139193257295
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.29542524417416
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939906975892157
+
+ MD| ***************************************************************************
+ MD| Step number                                                               6
+ MD| Time [fs]                                                          3.000000
+ MD| Conserved quantity [hartree]                            -0.119381959339E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015072             0.049314
+ MD| Energy drift per atom [K]          -0.205764079868E+00  -0.154336067676E+00
+ MD| Potential energy [hartree]         -0.119399069759E+02  -0.119398659485E+02
+ MD| Kinetic energy [hartree]            0.171104194715E-02   0.167043843928E-02
+ MD| Temperature [K]                             360.202446           351.654740
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            7 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00012663       -11.9398366286 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00009172       -11.9398366393 -1.07E-08
+     3 DIIS/Diag.  0.13E-04    0.0     0.00009852       -11.9398366472 -7.94E-09
+     4 DIIS/Diag.  0.61E-05    0.0     0.00000875       -11.9398366641 -1.69E-08
+     5 DIIS/Diag.  0.10E-04    0.0     0.00001976       -11.9398366639  2.16E-10
+     6 DIIS/Diag.  0.11E-05    0.0     0.00000249       -11.9398366642 -3.44E-10
+     7 DIIS/Diag.  0.19E-06    0.0     0.00000017       -11.9398366642 -5.46E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.87938942991383
+  Core Hamiltonian energy [eV]:                              -534.38455188697378
+  Two-electron integral energy [eV]:                          119.21136760521931
+  Electronic energy [eV]:                                    -474.77886808436409
+
+  Total energy [eV]:                                         -324.89947865445038
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.25130399901678
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939836664211832
+
+ MD| ***************************************************************************
+ MD| Step number                                                               7
+ MD| Time [fs]                                                          3.500000
+ MD| Conserved quantity [hartree]                            -0.119381952703E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015335             0.044460
+ MD| Energy drift per atom [K]          -0.135908048233E+00  -0.151703493470E+00
+ MD| Potential energy [hartree]         -0.119398366642E+02  -0.119398617651E+02
+ MD| Kinetic energy [hartree]            0.164139393028E-02   0.166628922371E-02
+ MD| Temperature [K]                             345.540394           350.781262
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            8 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00013861       -11.9397389997 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00009976       -11.9397390138 -1.42E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00010718       -11.9397390245 -1.07E-08
+     4 DIIS/Diag.  0.78E-05    0.0     0.00001148       -11.9397390479 -2.35E-08
+     5 DIIS/Diag.  0.13E-04    0.0     0.00002532       -11.9397390476  3.21E-10
+     6 DIIS/Diag.  0.12E-05    0.0     0.00000263       -11.9397390481 -4.92E-10
+     7 DIIS/Diag.  0.15E-06    0.0     0.00000013       -11.9397390481 -5.13E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            150.02037764351127
+  Core Hamiltonian energy [eV]:                              -534.53815539421873
+  Two-electron integral energy [eV]:                          119.24191073019001
+  Electronic energy [eV]:                                    -474.91720002912376
+
+  Total energy [eV]:                                         -324.89682238561250
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.19004897957353
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939739048123926
+
+ MD| ***************************************************************************
+ MD| Step number                                                               8
+ MD| Time [fs]                                                          4.000000
+ MD| Conserved quantity [hartree]                            -0.119381943179E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015156             0.040797
+ MD| Energy drift per atom [K]          -0.356583885126E-01  -0.137197855350E+00
+ MD| Potential energy [hartree]         -0.119397390481E+02  -0.119398464255E+02
+ MD| Kinetic energy [hartree]            0.154473025886E-02   0.165109435310E-02
+ MD| Temperature [K]                             325.191102           347.582492
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:            9 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00015178       -11.9396291593 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00011135       -11.9396291772 -1.79E-08
+     3 DIIS/Diag.  0.13E-04    0.0     0.00012685       -11.9396291907 -1.35E-08
+     4 DIIS/Diag.  0.88E-05    0.0     0.00001309       -11.9396292210 -3.02E-08
+     5 DIIS/Diag.  0.15E-04    0.0     0.00002859       -11.9396292206  4.09E-10
+     6 DIIS/Diag.  0.13E-05    0.0     0.00000279       -11.9396292212 -6.21E-10
+     7 DIIS/Diag.  0.12E-06    0.0     0.00000011       -11.9396292212 -5.60E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            150.07347093775073
+  Core Hamiltonian energy [eV]:                              -534.65589097773602
+  Two-electron integral energy [eV]:                          119.37717239502179
+  Electronic energy [eV]:                                    -474.96730478022511
+
+  Total energy [eV]:                                         -324.89383384247441
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.12113153213001
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939629221179651
+
+ MD| ***************************************************************************
+ MD| Step number                                                               9
+ MD| Time [fs]                                                          4.500000
+ MD| Conserved quantity [hartree]                            -0.119381932735E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014385             0.037862
+ MD| Energy drift per atom [K]           0.742707384577E-01  -0.113701344927E+00
+ MD| Potential energy [hartree]         -0.119396292212E+02  -0.119398222916E+02
+ MD| Kinetic energy [hartree]            0.143594769032E-02   0.162718916835E-02
+ MD| Temperature [K]                             302.290584           342.550058
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           10 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00018204       -11.9395239089 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00013334       -11.9395239293 -2.03E-08
+     3 DIIS/Diag.  0.16E-04    0.0     0.00015069       -11.9395239447 -1.54E-08
+     4 DIIS/Diag.  0.91E-05    0.0     0.00001389       -11.9395239791 -3.44E-08
+     5 DIIS/Diag.  0.16E-04    0.0     0.00003050       -11.9395239787  4.57E-10
+     6 DIIS/Diag.  0.14E-05    0.0     0.00000302       -11.9395239794 -6.96E-10
+     7 DIIS/Diag.  0.14E-06    0.0     0.00000009       -11.9395239794 -6.33E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            150.03429414434717
+  Core Hamiltonian energy [eV]:                              -534.73271567280506
+  Two-electron integral energy [eV]:                          119.61490292138751
+  Electronic energy [eV]:                                    -474.92526421211124
+
+  Total energy [eV]:                                         -324.89097006776410
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.05509131321041
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939523979390920
+
+ MD| ***************************************************************************
+ MD| Step number                                                              10
+ MD| Time [fs]                                                          5.000000
+ MD| Conserved quantity [hartree]                            -0.119381923789E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015548             0.035631
+ MD| Energy drift per atom [K]           0.168434844977E+00  -0.854877259366E-01
+ MD| Potential energy [hartree]         -0.119395239794E+02  -0.119397924604E+02
+ MD| Kinetic energy [hartree]            0.133160050260E-02   0.159763030177E-02
+ MD| Temperature [K]                             280.323787           336.327431
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           11 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00019023       -11.9394378677 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00013926       -11.9394378880 -2.03E-08
+     3 DIIS/Diag.  0.17E-04    0.0     0.00015659       -11.9394379034 -1.54E-08
+     4 DIIS/Diag.  0.88E-05    0.0     0.00001358       -11.9394379376 -3.42E-08
+     5 DIIS/Diag.  0.15E-04    0.0     0.00003007       -11.9394379371  4.42E-10
+     6 DIIS/Diag.  0.14E-05    0.0     0.00000312       -11.9394379378 -6.79E-10
+     7 DIIS/Diag.  0.15E-06    0.0     0.00000010       -11.9394379378 -6.62E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.91131957283761
+  Core Hamiltonian energy [eV]:                              -534.76754276079134
+  Two-electron integral energy [eV]:                          119.93518886094279
+  Electronic energy [eV]:                                    -474.79994833031986
+
+  Total energy [eV]:                                         -324.88862875748231
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.00109941119089
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939437937817495
+
+ MD| ***************************************************************************
+ MD| Step number                                                              11
+ MD| Time [fs]                                                          5.500000
+ MD| Conserved quantity [hartree]                            -0.119381918261E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015267             0.033779
+ MD| Energy drift per atom [K]           0.226620074828E+00  -0.571142895035E-01
+ MD| Potential energy [hartree]         -0.119394379378E+02  -0.119397602311E+02
+ MD| Kinetic energy [hartree]            0.124611171481E-02   0.156567406659E-02
+ MD| Temperature [K]                             262.326992           329.600118
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           12 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00017558       -11.9393804185 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00012870       -11.9393804361 -1.76E-08
+     3 DIIS/Diag.  0.17E-04    0.0     0.00014454       -11.9393804494 -1.33E-08
+     4 DIIS/Diag.  0.78E-05    0.0     0.00001222       -11.9393804788 -2.94E-08
+     5 DIIS/Diag.  0.13E-04    0.0     0.00002732       -11.9393804784  3.69E-10
+     6 DIIS/Diag.  0.13E-05    0.0     0.00000300       -11.9393804790 -5.71E-10
+     7 DIIS/Diag.  0.14E-06    0.0     0.00000009       -11.9393804790 -6.08E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.72464520222039
+  Core Hamiltonian energy [eV]:                              -534.76316374066585
+  Two-electron integral energy [eV]:                          120.30290663002046
+  Electronic energy [eV]:                                    -474.61171042565553
+
+  Total energy [eV]:                                         -324.88706522343517
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.96504345665307
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939380478996021
+
+ MD| ***************************************************************************
+ MD| Step number                                                              12
+ MD| Time [fs]                                                          6.000000
+ MD| Conserved quantity [hartree]                            -0.119381916594E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015441             0.032251
+ MD| Energy drift per atom [K]           0.244162766368E+00  -0.320078681809E-01
+ MD| Potential energy [hartree]         -0.119393804790E+02  -0.119397285851E+02
+ MD| Kinetic energy [hartree]            0.118881955673E-02   0.153426952411E-02
+ MD| Temperature [K]                             250.266051           322.988946
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           13 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00014151       -11.9393549434 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00010414       -11.9393549568 -1.34E-08
+     3 DIIS/Diag.  0.14E-04    0.0     0.00011742       -11.9393549669 -1.01E-08
+     4 DIIS/Diag.  0.63E-05    0.0     0.00001016       -11.9393549889 -2.20E-08
+     5 DIIS/Diag.  0.10E-04    0.0     0.00002295       -11.9393549887  2.66E-10
+     6 DIIS/Diag.  0.11E-05    0.0     0.00000270       -11.9393549891 -4.17E-10
+     7 DIIS/Diag.  0.13E-06    0.0     0.00000009       -11.9393549891 -4.98E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.50298226127236
+  Core Hamiltonian energy [eV]:                              -534.72563522337373
+  Two-electron integral energy [eV]:                          120.67256270861714
+  Electronic energy [eV]:                                    -474.38935386906519
+
+  Total energy [eV]:                                         -324.88637160779285
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.94904829868890
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939354989089070
+
+ MD| ***************************************************************************
+ MD| Step number                                                              13
+ MD| Time [fs]                                                          6.500000
+ MD| Conserved quantity [hartree]                            -0.119381917645E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015115             0.030933
+ MD| Energy drift per atom [K]           0.233101381751E+00  -0.116148489553E-01
+ MD| Potential energy [hartree]         -0.119393549891E+02  -0.119396998469E+02
+ MD| Kinetic energy [hartree]            0.116322456169E-02   0.150572760392E-02
+ MD| Temperature [K]                             244.877884           316.980403
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           14 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00009448       -11.9393604723 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00007026       -11.9393604818 -9.43E-09
+     3 DIIS/Diag.  0.11E-04    0.0     0.00008283       -11.9393604888 -7.02E-09
+     4 DIIS/Diag.  0.48E-05    0.0     0.00000789       -11.9393605037 -1.49E-08
+     5 DIIS/Diag.  0.78E-05    0.0     0.00001804       -11.9393605035  1.70E-10
+     6 DIIS/Diag.  0.95E-06    0.0     0.00000238       -11.9393605038 -2.69E-10
+     7 DIIS/Diag.  0.99E-07    0.0     0.00000008       -11.9393605038 -3.89E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.27930068455893
+  Core Hamiltonian energy [eV]:                              -534.66320601679388
+  Two-electron integral energy [eV]:                          120.99476732191783
+  Electronic energy [eV]:                                    -474.16582235583491
+
+  Total energy [eV]:                                         -324.88652167127600
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.95250884509417
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939360503820849
+
+ MD| ***************************************************************************
+ MD| Step number                                                              14
+ MD| Time [fs]                                                          7.000000
+ MD| Conserved quantity [hartree]                            -0.119381919723E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.017448             0.029970
+ MD| Energy drift per atom [K]           0.211235240839E+00   0.430301460141E-02
+ MD| Potential energy [hartree]         -0.119393605038E+02  -0.119396756081E+02
+ MD| Kinetic energy [hartree]            0.116853155538E-02   0.148164217188E-02
+ MD| Temperature [K]                             245.995094           311.910023
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           15 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00007536       -11.9393941813 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00005554       -11.9393941881 -6.84E-09
+     3 DIIS/Diag.  0.93E-05    0.0     0.00006118       -11.9393941931 -4.98E-09
+     4 DIIS/Diag.  0.36E-05    0.0     0.00000571       -11.9393942031 -1.01E-08
+     5 DIIS/Diag.  0.57E-05    0.0     0.00001328       -11.9393942030  9.48E-11
+     6 DIIS/Diag.  0.81E-06    0.0     0.00000211       -11.9393942032 -1.54E-10
+     7 DIIS/Diag.  0.13E-06    0.0     0.00000011       -11.9393942032 -3.17E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.08585693290658
+  Core Hamiltonian energy [eV]:                              -534.58495400072297
+  Two-electron integral energy [eV]:                          121.22331677949875
+  Electronic energy [eV]:                                    -473.97329561097359
+
+  Total energy [eV]:                                         -324.88743867806704
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.97365552573662
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939394203201825
+
+ MD| ***************************************************************************
+ MD| Step number                                                              15
+ MD| Time [fs]                                                          7.500000
+ MD| Conserved quantity [hartree]                            -0.119381921939E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015169             0.028983
+ MD| Energy drift per atom [K]           0.187907702925E+00   0.165433271563E-01
+ MD| Potential energy [hartree]         -0.119393942032E+02  -0.119396568478E+02
+ MD| Kinetic energy [hartree]            0.120200931434E-02   0.146299998138E-02
+ MD| Temperature [K]                             253.042712           307.985536
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           16 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00007513       -11.9394527335 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00005380       -11.9394527393 -5.77E-09
+     3 DIIS/Diag.  0.84E-05    0.0     0.00005398       -11.9394527434 -4.09E-09
+     4 DIIS/Diag.  0.25E-05    0.0     0.00000262       -11.9394527512 -7.78E-09
+     5 DIIS/Diag.  0.18E-05    0.0     0.00000595       -11.9394527512 -2.18E-11
+     6 DIIS/Diag.  0.23E-05    0.0     0.00000513       -11.9394527512 -6.16E-12
+     7 DIIS/Diag.  0.24E-05    0.0     0.00000300       -11.9394527512  3.33E-12
+     8 DIIS/Diag.  0.12E-06    0.0     0.00000016       -11.9394527512 -9.48E-12
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.94943756811429
+  Core Hamiltonian energy [eV]:                              -534.49937093101300
+  Two-electron integral energy [eV]:                          121.32180302637343
+  Electronic energy [eV]:                                    -473.83846941782622
+
+  Total energy [eV]:                                         -324.88903184971196
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.01039493956944
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939452751185026
+
+ MD| ***************************************************************************
+ MD| Step number                                                              16
+ MD| Time [fs]                                                          8.000000
+ MD| Conserved quantity [hartree]                            -0.119381924700E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.017435             0.028261
+ MD| Energy drift per atom [K]           0.158849803114E+00   0.254374819037E-01
+ MD| Potential energy [hartree]         -0.119394527512E+02  -0.119396440918E+02
+ MD| Kinetic energy [hartree]            0.126028123453E-02   0.145033005970E-02
+ MD| Temperature [K]                             265.309909           305.318309
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           17 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00007626       -11.9395317253 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00005211       -11.9395317310 -5.71E-09
+     3 DIIS/Diag.  0.77E-05    0.0     0.00004719       -11.9395317351 -4.00E-09
+     4 DIIS/Diag.  0.17E-05    0.0     0.00000277       -11.9395317424 -7.39E-09
+     5 DIIS/Diag.  0.11E-05    0.0     0.00000468       -11.9395317425 -1.42E-11
+     6 DIIS/Diag.  0.14E-05    0.0     0.00000289       -11.9395317425 -6.39E-12
+     7 DIIS/Diag.  0.17E-05    0.0     0.00000178       -11.9395317425  2.08E-12
+     8 DIIS/Diag.  0.86E-07    0.0     0.00000012       -11.9395317425 -4.55E-12
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.88756049277933
+  Core Hamiltonian energy [eV]:                              -534.41314896024346
+  Two-electron integral energy [eV]:                          121.26881431130884
+  Electronic energy [eV]:                                    -473.77874180458900
+
+  Total energy [eV]:                                         -324.89118131180965
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.05996271701309
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939531742467084
+
+ MD| ***************************************************************************
+ MD| Step number                                                              17
+ MD| Time [fs]                                                          8.500000
+ MD| Conserved quantity [hartree]                            -0.119381928976E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016407             0.027564
+ MD| Energy drift per atom [K]           0.113839497035E+00   0.306376004408E-01
+ MD| Potential energy [hartree]         -0.119395317425E+02  -0.119396374830E+02
+ MD| Kinetic energy [hartree]            0.133884489861E-02   0.144377210905E-02
+ MD| Temperature [K]                             281.848851           303.937753
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           18 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00007826       -11.9396242880 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00005419       -11.9396242942 -6.19E-09
+     3 DIIS/Diag.  0.99E-05    0.0     0.00004907       -11.9396242986 -4.35E-09
+     4 DIIS/Diag.  0.23E-05    0.0     0.00000340       -11.9396243067 -8.10E-09
+     5 DIIS/Diag.  0.15E-05    0.0     0.00000602       -11.9396243067 -1.79E-11
+     6 DIIS/Diag.  0.21E-05    0.0     0.00000318       -11.9396243067 -7.87E-12
+     7 DIIS/Diag.  0.26E-05    0.0     0.00000235       -11.9396243067  3.28E-12
+     8 DIIS/Diag.  0.87E-07    0.0     0.00000014       -11.9396243067 -7.10E-12
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.90614904175311
+  Core Hamiltonian energy [eV]:                              -534.33037513116903
+  Two-electron integral energy [eV]:                          121.06105195394333
+  Electronic energy [eV]:                                    -473.79984915419732
+
+  Total energy [eV]:                                         -324.89370011244426
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.11804764412832
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939624306691238
+
+ MD| ***************************************************************************
+ MD| Step number                                                              18
+ MD| Time [fs]                                                          9.000000
+ MD| Conserved quantity [hartree]                            -0.119381935107E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016733             0.026962
+ MD| Energy drift per atom [K]           0.492983316970E-01   0.316743077328E-01
+ MD| Potential energy [hartree]         -0.119396243067E+02  -0.119396367510E+02
+ MD| Kinetic energy [hartree]            0.143079595291E-02   0.144305121148E-02
+ MD| Temperature [K]                             301.206059           303.785992
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           19 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00009358       -11.9397206023 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00006534       -11.9397206094 -7.05E-09
+     3 DIIS/Diag.  0.11E-04    0.0     0.00006091       -11.9397206144 -5.01E-09
+     4 DIIS/Diag.  0.27E-05    0.0     0.00000378       -11.9397206239 -9.53E-09
+     5 DIIS/Diag.  0.17E-05    0.0     0.00000713       -11.9397206240 -2.56E-11
+     6 DIIS/Diag.  0.27E-05    0.0     0.00000479       -11.9397206240 -9.54E-12
+     7 DIIS/Diag.  0.31E-05    0.0     0.00000296       -11.9397206240  5.00E-12
+     8 DIIS/Diag.  0.12E-06    0.0     0.00000021       -11.9397206240 -1.20E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.99893447140482
+  Core Hamiltonian energy [eV]:                              -534.25222866177899
+  Two-electron integral energy [eV]:                          120.71394630260467
+  Electronic energy [eV]:                                    -473.89525551047660
+
+  Total energy [eV]:                                         -324.89632103907184
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.17848765277603
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939720623976749
+
+ MD| ***************************************************************************
+ MD| Step number                                                              19
+ MD| Time [fs]                                                          9.500000
+ MD| Conserved quantity [hartree]                            -0.119381942235E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016770             0.026426
+ MD| Energy drift per atom [K]          -0.257283148822E-01   0.286531170689E-01
+ MD| Potential energy [hartree]         -0.119397206240E+02  -0.119396411653E+02
+ MD| Kinetic energy [hartree]            0.152640045181E-02   0.144743801361E-02
+ MD| Temperature [K]                             321.332377           304.709486
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           20 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00009477       -11.9398091851 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00006641       -11.9398091934 -8.31E-09
+     3 DIIS/Diag.  0.99E-05    0.0     0.00006283       -11.9398091993 -5.95E-09
+     4 DIIS/Diag.  0.28E-05    0.0     0.00000403       -11.9398092108 -1.15E-08
+     5 DIIS/Diag.  0.18E-05    0.0     0.00000755       -11.9398092109 -3.27E-11
+     6 DIIS/Diag.  0.26E-05    0.0     0.00000505       -11.9398092109 -1.10E-11
+     7 DIIS/Diag.  0.29E-05    0.0     0.00000308       -11.9398092109  5.89E-12
+     8 DIIS/Diag.  0.15E-06    0.0     0.00000026       -11.9398092109 -1.55E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.14861360897328
+  Core Hamiltonian energy [eV]:                              -534.17726062991585
+  Two-electron integral energy [eV]:                          120.25983081932867
+  Electronic energy [eV]:                                    -474.04734522025149
+
+  Total energy [eV]:                                         -324.89873161127821
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.23407677284852
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939809210879194
+
+ MD| ***************************************************************************
+ MD| Step number                                                              20
+ MD| Time [fs]                                                         10.000000
+ MD| Conserved quantity [hartree]                            -0.119381948809E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016679             0.025938
+ MD| Energy drift per atom [K]          -0.949258021136E-01   0.224741711097E-01
+ MD| Potential energy [hartree]         -0.119398092109E+02  -0.119396495676E+02
+ MD| Kinetic energy [hartree]            0.161432994726E-02   0.145578261029E-02
+ MD| Temperature [K]                             339.842980           306.466161
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           21 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00009947       -11.9398792354 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00007131       -11.9398792450 -9.61E-09
+     3 DIIS/Diag.  0.94E-05    0.0     0.00007188       -11.9398792519 -6.91E-09
+     4 DIIS/Diag.  0.28E-05    0.0     0.00000506       -11.9398792654 -1.35E-08
+     5 DIIS/Diag.  0.44E-05    0.0     0.00001305       -11.9398792653  7.61E-11
+     6 DIIS/Diag.  0.96E-06    0.0     0.00000325       -11.9398792654 -1.32E-10
+     7 DIIS/Diag.  0.22E-06    0.0     0.00000024       -11.9398792654 -5.21E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.32958555144012
+  Core Hamiltonian energy [eV]:                              -534.10210704567589
+  Two-electron integral energy [eV]:                          119.74376720418593
+  Electronic energy [eV]:                                    -474.23022344358299
+
+  Total energy [eV]:                                         -324.90063789214287
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.27803665739209
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939879265415035
+
+ MD| ***************************************************************************
+ MD| Step number                                                              21
+ MD| Time [fs]                                                         10.500000
+ MD| Conserved quantity [hartree]                            -0.119381953636E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015904             0.025461
+ MD| Energy drift per atom [K]          -0.145729832942E+00   0.144644566311E-01
+ MD| Potential energy [hartree]         -0.119398792654E+02  -0.119396605056E+02
+ MD| Kinetic energy [hartree]            0.168390182215E-02   0.146664542990E-02
+ MD| Temperature [K]                             354.489003           308.752963
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           22 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00011888       -11.9399225165 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00008482       -11.9399225267 -1.02E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00008455       -11.9399225341 -7.34E-09
+     4 DIIS/Diag.  0.29E-05    0.0     0.00000507       -11.9399225484 -1.43E-08
+     5 DIIS/Diag.  0.48E-05    0.0     0.00001309       -11.9399225483  8.11E-11
+     6 DIIS/Diag.  0.95E-06    0.0     0.00000327       -11.9399225484 -1.41E-10
+     7 DIIS/Diag.  0.23E-06    0.0     0.00000026       -11.9399225485 -5.65E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.51188434689774
+  Core Hamiltonian energy [eV]:                              -534.02249233430462
+  Two-electron integral energy [eV]:                          119.21758460770236
+  Electronic energy [eV]:                                    -474.41370003045353
+
+  Total energy [eV]:                                         -324.90181568355570
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.30519717475553
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939922548454945
+
+ MD| ***************************************************************************
+ MD| Step number                                                              22
+ MD| Time [fs]                                                         11.000000
+ MD| Conserved quantity [hartree]                            -0.119381956491E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015373             0.025002
+ MD| Energy drift per atom [K]          -0.175780625107E+00   0.581695291573E-02
+ MD| Potential energy [hartree]         -0.119399225485E+02  -0.119396724166E+02
+ MD| Kinetic energy [hartree]            0.172689936613E-02   0.147847515428E-02
+ MD| Temperature [K]                             363.540693           311.243314
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           23 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00012029       -11.9399338663 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00008546       -11.9399338759 -9.52E-09
+     3 DIIS/Diag.  0.13E-04    0.0     0.00008413       -11.9399338827 -6.81E-09
+     4 DIIS/Diag.  0.28E-05    0.0     0.00000476       -11.9399338958 -1.32E-08
+     5 DIIS/Diag.  0.47E-05    0.0     0.00001234       -11.9399338958  7.35E-11
+     6 DIIS/Diag.  0.91E-06    0.0     0.00000319       -11.9399338959 -1.29E-10
+     7 DIIS/Diag.  0.22E-06    0.0     0.00000025       -11.9399338959 -5.58E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.66572217239369
+  Core Hamiltonian energy [eV]:                              -533.93434550305687
+  Two-electron integral energy [eV]:                          118.73299773448997
+  Electronic energy [eV]:                                    -474.56784663581186
+
+  Total energy [eV]:                                         -324.90212446341815
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.31231780810743
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939933895906602
+
+ MD| ***************************************************************************
+ MD| Step number                                                              23
+ MD| Time [fs]                                                         11.500000
+ MD| Conserved quantity [hartree]                            -0.119381957779E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015068             0.024570
+ MD| Energy drift per atom [K]          -0.189342898211E+00  -0.266825800281E-02
+ MD| Potential energy [hartree]         -0.119399338959E+02  -0.119396837853E+02
+ MD| Kinetic energy [hartree]            0.173811797014E-02   0.148976397236E-02
+ MD| Temperature [K]                             365.902393           313.619796
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           24 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00010198       -11.9399107888 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00007196       -11.9399107965 -7.67E-09
+     3 DIIS/Diag.  0.12E-04    0.0     0.00006943       -11.9399108019 -5.45E-09
+     4 DIIS/Diag.  0.25E-05    0.0     0.00000376       -11.9399108124 -1.04E-08
+     5 DIIS/Diag.  0.17E-05    0.0     0.00000669       -11.9399108124 -3.09E-11
+     6 DIIS/Diag.  0.31E-05    0.0     0.00000602       -11.9399108124 -1.27E-11
+     7 DIIS/Diag.  0.35E-05    0.0     0.00000332       -11.9399108124  6.11E-12
+     8 DIIS/Diag.  0.15E-06    0.0     0.00000030       -11.9399108124 -1.45E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.76592419796174
+  Core Hamiltonian energy [eV]:                              -533.83479738681081
+  Two-electron integral energy [eV]:                          118.33475371899389
+  Electronic energy [eV]:                                    -474.66742052731382
+
+  Total energy [eV]:                                         -324.90149632935209
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.29783269128419
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939910812403378
+
+ MD| ***************************************************************************
+ MD| Step number                                                              24
+ MD| Time [fs]                                                         12.000000
+ MD| Conserved quantity [hartree]                            -0.119381957699E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016555             0.024236
+ MD| Energy drift per atom [K]          -0.188499629222E+00  -0.104112318036E-01
+ MD| Potential energy [hartree]         -0.119399108124E+02  -0.119396932448E+02
+ MD| Kinetic energy [hartree]            0.171504247835E-02   0.149915057677E-02
+ MD| Temperature [K]                             361.044623           315.595830
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           25 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00007943       -11.9398532954 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00005512       -11.9398533012 -5.74E-09
+     3 DIIS/Diag.  0.90E-05    0.0     0.00005074       -11.9398533052 -4.06E-09
+     4 DIIS/Diag.  0.24E-05    0.0     0.00000340       -11.9398533129 -7.69E-09
+     5 DIIS/Diag.  0.17E-05    0.0     0.00000627       -11.9398533129 -2.43E-11
+     6 DIIS/Diag.  0.26E-05    0.0     0.00000425       -11.9398533130 -1.11E-11
+     7 DIIS/Diag.  0.29E-05    0.0     0.00000262       -11.9398533129  5.69E-12
+     8 DIIS/Diag.  0.12E-06    0.0     0.00000023       -11.9398533130 -1.22E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.79554969436577
+  Core Hamiltonian energy [eV]:                              -533.72294599709892
+  Two-electron integral energy [eV]:                          118.05492922559002
+  Electronic energy [eV]:                                    -474.69548138430395
+
+  Total energy [eV]:                                         -324.89993168993811
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.26175124637999
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939853312960363
+
+ MD| ***************************************************************************
+ MD| Step number                                                              25
+ MD| Time [fs]                                                         12.500000
+ MD| Conserved quantity [hartree]                            -0.119381955826E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.017602             0.023971
+ MD| Energy drift per atom [K]          -0.168777847305E+00  -0.167458964237E-01
+ MD| Potential energy [hartree]         -0.119398533130E+02  -0.119396996475E+02
+ MD| Kinetic energy [hartree]            0.165773040106E-02   0.150549376975E-02
+ MD| Temperature [K]                             348.979489           316.931177
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           26 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00006599       -11.9397645710 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00004517       -11.9397645760 -5.06E-09
+     3 DIIS/Diag.  0.86E-05    0.0     0.00004012       -11.9397645796 -3.61E-09
+     4 DIIS/Diag.  0.25E-05    0.0     0.00000310       -11.9397645866 -6.99E-09
+     5 DIIS/Diag.  0.18E-05    0.0     0.00000643       -11.9397645866 -2.71E-11
+     6 DIIS/Diag.  0.30E-05    0.0     0.00000653       -11.9397645867 -9.46E-12
+     7 DIIS/Diag.  0.32E-05    0.0     0.00000373       -11.9397645866  6.84E-12
+     8 DIIS/Diag.  0.15E-06    0.0     0.00000025       -11.9397645867 -1.69E-11
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.74817244302116
+  Core Hamiltonian energy [eV]:                              -533.60023480797940
+  Two-electron integral energy [eV]:                          117.90909008055671
+  Electronic energy [eV]:                                    -474.64568976770107
+
+  Total energy [eV]:                                         -324.89751732467994
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.20607465644847
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939764586665868
+
+ MD| ***************************************************************************
+ MD| Step number                                                              26
+ MD| Time [fs]                                                         13.000000
+ MD| Conserved quantity [hartree]                            -0.119381951521E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.018007             0.023742
+ MD| Energy drift per atom [K]          -0.123466424548E+00  -0.208505321207E-01
+ MD| Potential energy [hartree]         -0.119397645867E+02  -0.119397021452E+02
+ MD| Kinetic energy [hartree]            0.156943458529E-02   0.150795303188E-02
+ MD| Temperature [K]                             330.391769           317.448892
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           27 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00006801       -11.9396518729 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00004746       -11.9396518793 -6.32E-09
+     3 DIIS/Diag.  0.97E-05    0.0     0.00005425       -11.9396518839 -4.62E-09
+     4 DIIS/Diag.  0.32E-05    0.0     0.00000485       -11.9396518933 -9.43E-09
+     5 DIIS/Diag.  0.55E-05    0.0     0.00001074       -11.9396518932  9.21E-11
+     6 DIIS/Diag.  0.80E-06    0.0     0.00000201       -11.9396518934 -1.54E-10
+     7 DIIS/Diag.  0.19E-06    0.0     0.00000019       -11.9396518934 -4.27E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.62856854344562
+  Core Hamiltonian energy [eV]:                              -533.47053948147868
+  Two-electron integral energy [eV]:                          117.89504030800366
+  Electronic energy [eV]:                                    -474.52301932747685
+
+  Total energy [eV]:                                         -324.89445078403128
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.13535854353854
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939651893365740
+
+ MD| ***************************************************************************
+ MD| Step number                                                              27
+ MD| Time [fs]                                                         13.500000
+ MD| Conserved quantity [hartree]                            -0.119381944673E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015142             0.023423
+ MD| Energy drift per atom [K]          -0.513837937655E-01  -0.219813936631E-01
+ MD| Potential energy [hartree]         -0.119396518934E+02  -0.119397002840E+02
+ MD| Kinetic energy [hartree]            0.145742610231E-02   0.150608166412E-02
+ MD| Temperature [K]                             306.812143           317.054938
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           28 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00008990       -11.9395266093 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00006703       -11.9395266186 -9.27E-09
+     3 DIIS/Diag.  0.93E-05    0.0     0.00008653       -11.9395266255 -6.92E-09
+     4 DIIS/Diag.  0.42E-05    0.0     0.00000693       -11.9395266403 -1.48E-08
+     5 DIIS/Diag.  0.72E-05    0.0     0.00001498       -11.9395266401  1.58E-10
+     6 DIIS/Diag.  0.76E-06    0.0     0.00000184       -11.9395266404 -2.52E-10
+     7 DIIS/Diag.  0.19E-06    0.0     0.00000017       -11.9395266404 -4.31E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.45182897130027
+  Core Hamiltonian energy [eV]:                              -533.33987539433554
+  Two-electron integral energy [eV]:                          117.99400789210839
+  Electronic energy [eV]:                                    -474.34287144828136
+
+  Total energy [eV]:                                         -324.89104247698111
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.05676110955515
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939526640380876
+
+ MD| ***************************************************************************
+ MD| Step number                                                              28
+ MD| Time [fs]                                                         14.000000
+ MD| Conserved quantity [hartree]                            -0.119381936014E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015957             0.023156
+ MD| Energy drift per atom [K]           0.397579412348E-01  -0.197764174168E-01
+ MD| Potential energy [hartree]         -0.119395266404E+02  -0.119396940824E+02
+ MD| Kinetic energy [hartree]            0.133303900458E-02   0.149990156914E-02
+ MD| Temperature [K]                             280.626615           315.753927
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           29 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00013494       -11.9394031349 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00009965       -11.9394031480 -1.31E-08
+     3 DIIS/Diag.  0.11E-04    0.0     0.00011668       -11.9394031579 -9.88E-09
+     4 DIIS/Diag.  0.48E-05    0.0     0.00000853       -11.9394031796 -2.18E-08
+     5 DIIS/Diag.  0.84E-05    0.0     0.00001836       -11.9394031794  2.38E-10
+     6 DIIS/Diag.  0.71E-06    0.0     0.00000195       -11.9394031798 -3.68E-10
+     7 DIIS/Diag.  0.17E-06    0.0     0.00000014       -11.9394031798 -4.24E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.24111534199702
+  Core Hamiltonian energy [eV]:                              -533.21584858591530
+  Two-electron integral energy [eV]:                          118.17410060193841
+  Electronic energy [eV]:                                    -474.12879828494607
+
+  Total energy [eV]:                                         -324.88768294294908
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.97928840817926
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939403179771505
+
+ MD| ***************************************************************************
+ MD| Step number                                                              29
+ MD| Time [fs]                                                         14.500000
+ MD| Conserved quantity [hartree]                            -0.119381926838E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015811             0.022903
+ MD| Energy drift per atom [K]           0.136335157108E+00  -0.143932596745E-01
+ MD| Potential energy [hartree]         -0.119394031798E+02  -0.119396840513E+02
+ MD| Kinetic energy [hartree]            0.121049592183E-02   0.148992206406E-02
+ MD| Temperature [K]                             254.829282           313.653077
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           30 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00016757       -11.9392966537 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00012336       -11.9392966705 -1.68E-08
+     3 DIIS/Diag.  0.14E-04    0.0     0.00014167       -11.9392966834 -1.28E-08
+     4 DIIS/Diag.  0.60E-05    0.0     0.00001014       -11.9392967123 -2.90E-08
+     5 DIIS/Diag.  0.10E-04    0.0     0.00002231       -11.9392967120  3.18E-10
+     6 DIIS/Diag.  0.86E-06    0.0     0.00000217       -11.9392967125 -4.80E-10
+     7 DIIS/Diag.  0.14E-06    0.0     0.00000011       -11.9392967125 -4.07E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.02440882539804
+  Core Hamiltonian energy [eV]:                              -533.10687860367523
+  Two-electron integral energy [eV]:                          118.39536791558363
+  Electronic energy [eV]:                                    -473.90919464588342
+
+  Total energy [eV]:                                         -324.88478582048532
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.91247917173515
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939296712475322
+
+ MD| ***************************************************************************
+ MD| Step number                                                              30
+ MD| Time [fs]                                                         15.000000
+ MD| Conserved quantity [hartree]                            -0.119381918558E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014258             0.022615
+ MD| Energy drift per atom [K]           0.223493151667E+00  -0.646371262983E-02
+ MD| Potential energy [hartree]         -0.119392967125E+02  -0.119396711400E+02
+ MD| Kinetic energy [hartree]            0.110485666547E-02   0.147708655077E-02
+ MD| Temperature [K]                             232.590483           310.950990
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           31 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00018495       -11.9392208653 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00013610       -11.9392208850 -1.98E-08
+     3 DIIS/Diag.  0.16E-04    0.0     0.00016009       -11.9392209003 -1.52E-08
+     4 DIIS/Diag.  0.71E-05    0.0     0.00001214       -11.9392209353 -3.50E-08
+     5 DIIS/Diag.  0.12E-04    0.0     0.00002618       -11.9392209349  3.78E-10
+     6 DIIS/Diag.  0.94E-06    0.0     0.00000223       -11.9392209354 -5.60E-10
+     7 DIIS/Diag.  0.11E-06    0.0     0.00000008       -11.9392209354 -3.60E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.83069205312060
+  Core Hamiltonian energy [eV]:                              -533.02130291985520
+  Two-electron integral energy [eV]:                          118.61577408857569
+  Electronic energy [eV]:                                    -473.71341587556736
+
+  Total energy [eV]:                                         -324.88272382244674
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.86492836356962
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939220935438399
+
+ MD| ***************************************************************************
+ MD| Step number                                                              31
+ MD| Time [fs]                                                         15.500000
+ MD| Conserved quantity [hartree]                            -0.119381912509E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014475             0.022352
+ MD| Energy drift per atom [K]           0.287165911503E+00   0.300821072930E-02
+ MD| Potential energy [hartree]         -0.119392209354E+02  -0.119396566173E+02
+ MD| Kinetic energy [hartree]            0.102968454817E-02   0.146265422811E-02
+ MD| Temperature [K]                             216.765517           307.912749
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           32 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00018581       -11.9391857145 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00013695       -11.9391857359 -2.15E-08
+     3 DIIS/Diag.  0.17E-04    0.0     0.00017041       -11.9391857526 -1.66E-08
+     4 DIIS/Diag.  0.76E-05    0.0     0.00001346       -11.9391857913 -3.87E-08
+     5 DIIS/Diag.  0.14E-04    0.0     0.00002851       -11.9391857909  4.07E-10
+     6 DIIS/Diag.  0.95E-06    0.0     0.00000216       -11.9391857915 -5.91E-10
+     7 DIIS/Diag.  0.70E-07    0.0     0.00000005       -11.9391857915 -3.00E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.68605326836294
+  Core Hamiltonian energy [eV]:                              -532.96643775714654
+  Two-electron integral energy [eV]:                          118.79723396354176
+  Electronic energy [eV]:                                    -473.56782077537576
+
+  Total energy [eV]:                                         -324.88176750701274
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.84287520401421
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939185791491315
+
+ MD| ***************************************************************************
+ MD| Step number                                                              32
+ MD| Time [fs]                                                         16.000000
+ MD| Conserved quantity [hartree]                            -0.119381909869E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014852             0.022118
+ MD| Energy drift per atom [K]           0.314952442289E+00   0.127564679655E-01
+ MD| Potential energy [hartree]         -0.119391857915E+02  -0.119396419040E+02
+ MD| Kinetic energy [hartree]            0.994804585521E-03   0.144803392678E-02
+ MD| Temperature [K]                             209.422712           304.834936
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           33 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00017027       -11.9391954635 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00012780       -11.9391954849 -2.15E-08
+     3 DIIS/Diag.  0.17E-04    0.0     0.00017158       -11.9391955017 -1.67E-08
+     4 DIIS/Diag.  0.77E-05    0.0     0.00001393       -11.9391955411 -3.94E-08
+     5 DIIS/Diag.  0.14E-04    0.0     0.00002908       -11.9391955407  4.00E-10
+     6 DIIS/Diag.  0.90E-06    0.0     0.00000200       -11.9391955413 -5.73E-10
+     7 DIIS/Diag.  0.82E-07    0.0     0.00000005       -11.9391955413 -2.44E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.61019626345100
+  Core Hamiltonian energy [eV]:                              -532.94770561706252
+  Two-electron integral energy [eV]:                          118.91095308414525
+  Electronic energy [eV]:                                    -473.49222907498989
+
+  Total energy [eV]:                                         -324.88203281153898
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.84899327221569
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939195541253675
+
+ MD| ***************************************************************************
+ MD| Step number                                                              33
+ MD| Time [fs]                                                         16.500000
+ MD| Conserved quantity [hartree]                            -0.119381911357E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015349             0.021913
+ MD| Energy drift per atom [K]           0.299286512841E+00   0.214391965981E-01
+ MD| Potential energy [hartree]         -0.119391955413E+02  -0.119396283778E+02
+ MD| Kinetic energy [hartree]            0.100440551456E-02   0.143459064156E-02
+ MD| Temperature [K]                             211.443865           302.004903
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           34 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00015556       -11.9392475873 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00012075       -11.9392476072 -1.99E-08
+     3 DIIS/Diag.  0.15E-04    0.0     0.00016313       -11.9392476227 -1.55E-08
+     4 DIIS/Diag.  0.73E-05    0.0     0.00001352       -11.9392476596 -3.69E-08
+     5 DIIS/Diag.  0.13E-04    0.0     0.00002797       -11.9392476592  3.64E-10
+     6 DIIS/Diag.  0.82E-06    0.0     0.00000182       -11.9392476597 -5.18E-10
+     7 DIIS/Diag.  0.12E-06    0.0     0.00000009       -11.9392476597 -2.05E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.61377582276833
+  Core Hamiltonian energy [eV]:                              -532.96794273878857
+  Two-electron integral energy [eV]:                          118.94143177750389
+  Electronic energy [eV]:                                    -473.49722685003661
+
+  Total energy [eV]:                                         -324.88345102726834
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.88169810647058
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939247659725019
+
+ MD| ***************************************************************************
+ MD| Step number                                                              34
+ MD| Time [fs]                                                         17.000000
+ MD| Conserved quantity [hartree]                            -0.119381916717E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015363             0.021720
+ MD| Energy drift per atom [K]           0.242874524615E+00   0.279520003633E-01
+ MD| Potential energy [hartree]         -0.119392476597E+02  -0.119396171802E+02
+ MD| Kinetic energy [hartree]            0.105598804686E-02   0.142345527112E-02
+ MD| Temperature [K]                             222.302836           299.660725
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           35 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00014287       -11.9393332536 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00010715       -11.9393332708 -1.72E-08
+     3 DIIS/Diag.  0.14E-04    0.0     0.00014508       -11.9393332842 -1.34E-08
+     4 DIIS/Diag.  0.71E-05    0.0     0.00001237       -11.9393333161 -3.19E-08
+     5 DIIS/Diag.  0.13E-04    0.0     0.00002569       -11.9393333158  3.20E-10
+     6 DIIS/Diag.  0.82E-06    0.0     0.00000171       -11.9393333162 -4.57E-10
+     7 DIIS/Diag.  0.15E-06    0.0     0.00000012       -11.9393333162 -2.01E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.69687905666538
+  Core Hamiltonian energy [eV]:                              -533.02698267232108
+  Two-electron integral energy [eV]:                          118.88864351314636
+  Electronic energy [eV]:                                    -473.58266091574797
+
+  Total energy [eV]:                                         -324.88578185908261
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -52.93544836926966
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939333316221834
+
+ MD| ***************************************************************************
+ MD| Step number                                                              35
+ MD| Time [fs]                                                         17.500000
+ MD| Conserved quantity [hartree]                            -0.119381924434E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015633             0.021546
+ MD| Energy drift per atom [K]           0.161643939762E+00   0.317717700604E-01
+ MD| Potential energy [hartree]         -0.119393333162E+02  -0.119396090698E+02
+ MD| Kinetic energy [hartree]            0.114087281689E-02   0.141538148672E-02
+ MD| Temperature [K]                             240.172475           297.961060
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           36 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00014785       -11.9394397409 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00010877       -11.9394397552 -1.43E-08
+     3 DIIS/Diag.  0.13E-04    0.0     0.00012734       -11.9394397663 -1.11E-08
+     4 DIIS/Diag.  0.68E-05    0.0     0.00001080       -11.9394397922 -2.59E-08
+     5 DIIS/Diag.  0.12E-04    0.0     0.00002300       -11.9394397919  2.86E-10
+     6 DIIS/Diag.  0.87E-06    0.0     0.00000178       -11.9394397923 -4.19E-10
+     7 DIIS/Diag.  0.16E-06    0.0     0.00000013       -11.9394397923 -2.53E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            148.84886394959079
+  Core Hamiltonian energy [eV]:                              -533.12158498935082
+  Two-electron integral energy [eV]:                          118.76808363791325
+  Electronic energy [eV]:                                    -473.73754317039425
+
+  Total energy [eV]:                                         -324.88867922080345
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.00226312311366
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939439792310541
+
+ MD| ***************************************************************************
+ MD| Step number                                                              36
+ MD| Time [fs]                                                         18.000000
+ MD| Conserved quantity [hartree]                            -0.119381932200E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015224             0.021371
+ MD| Energy drift per atom [K]           0.799054024077E-01   0.331088154034E-01
+ MD| Potential energy [hartree]         -0.119394397923E+02  -0.119396043677E+02
+ MD| Kinetic energy [hartree]            0.124657235303E-02   0.141069234412E-02
+ MD| Temperature [K]                             262.423964           296.973919
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           37 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00013910       -11.9395540417 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00010201       -11.9395540538 -1.21E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00011542       -11.9395540630 -9.21E-09
+     4 DIIS/Diag.  0.61E-05    0.0     0.00000885       -11.9395540836 -2.06E-08
+     5 DIIS/Diag.  0.10E-04    0.0     0.00001964       -11.9395540834  2.50E-10
+     6 DIIS/Diag.  0.97E-06    0.0     0.00000215       -11.9395540838 -3.83E-10
+     7 DIIS/Diag.  0.16E-06    0.0     0.00000014       -11.9395540838 -3.82E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.04964810751767
+  Core Hamiltonian energy [eV]:                              -533.24573767144170
+  Two-electron integral energy [eV]:                          118.60860062849795
+  Electronic energy [eV]:                                    -473.94143735719263
+
+  Total energy [eV]:                                         -324.89178924967501
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.07398209834677
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939554083773563
+
+ MD| ***************************************************************************
+ MD| Step number                                                              37
+ MD| Time [fs]                                                         18.500000
+ MD| Conserved quantity [hartree]                            -0.119381938094E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015044             0.021200
+ MD| Energy drift per atom [K]           0.178636295607E-01   0.326967833536E-01
+ MD| Potential energy [hartree]         -0.119395540838E+02  -0.119396030087E+02
+ MD| Kinetic energy [hartree]            0.136027439154E-02   0.140932969675E-02
+ MD| Temperature [K]                             286.360111           296.687059
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           38 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00011701       -11.9396658528 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00008564       -11.9396658637 -1.09E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00009351       -11.9396658718 -8.08E-09
+     4 DIIS/Diag.  0.54E-05    0.0     0.00000721       -11.9396658887 -1.69E-08
+     5 DIIS/Diag.  0.86E-05    0.0     0.00001666       -11.9396658885  1.78E-10
+     6 DIIS/Diag.  0.11E-05    0.0     0.00000246       -11.9396658888 -2.87E-10
+     7 DIIS/Diag.  0.15E-06    0.0     0.00000014       -11.9396658888 -5.01E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.27238537644584
+  Core Hamiltonian energy [eV]:                              -533.39130973527972
+  Two-electron integral energy [eV]:                          118.44818547859519
+  Electronic energy [eV]:                                    -474.16721699598207
+
+  Total energy [eV]:                                         -324.89483161953626
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.14414081961311
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939665888813591
+
+ MD| ***************************************************************************
+ MD| Step number                                                              38
+ MD| Time [fs]                                                         19.000000
+ MD| Conserved quantity [hartree]                            -0.119381941770E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.014978             0.021036
+ MD| Energy drift per atom [K]          -0.208276880793E-01   0.312882446317E-01
+ MD| Potential energy [hartree]         -0.119396658888E+02  -0.119396046634E+02
+ MD| Kinetic energy [hartree]            0.147171184679E-02   0.141097133228E-02
+ MD| Temperature [K]                             309.819527           297.032650
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           39 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00008741       -11.9397682106 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00006094       -11.9397682209 -1.03E-08
+     3 DIIS/Diag.  0.12E-04    0.0     0.00006488       -11.9397682283 -7.42E-09
+     4 DIIS/Diag.  0.40E-05    0.0     0.00000506       -11.9397682429 -1.46E-08
+     5 DIIS/Diag.  0.61E-05    0.0     0.00001221       -11.9397682428  9.51E-11
+     6 DIIS/Diag.  0.10E-05    0.0     0.00000235       -11.9397682430 -1.59E-10
+     7 DIIS/Diag.  0.16E-06    0.0     0.00000013       -11.9397682430 -4.38E-12
+
+  *** SCF run converged in     7 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.48725281712274
+  Core Hamiltonian energy [eV]:                              -533.54897277317855
+  Two-electron integral energy [eV]:                          118.32820627637980
+  Electronic energy [eV]:                                    -474.38486963498872
+
+  Total energy [eV]:                                         -324.89761681786598
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.20836902400539
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939768242973329
+
+ MD| ***************************************************************************
+ MD| Step number                                                              39
+ MD| Time [fs]                                                         19.500000
+ MD| Conserved quantity [hartree]                            -0.119381944633E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.015228             0.020887
+ MD| Energy drift per atom [K]          -0.509637963407E-01   0.291792179401E-01
+ MD| Potential energy [hartree]         -0.119397682430E+02  -0.119396088577E+02
+ MD| Kinetic energy [hartree]            0.157377970006E-02   0.141514590581E-02
+ MD| Temperature [K]                             331.306487           297.911467
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ --------------------------
+ MD STEP:           40 / 40
+ --------------------------
+
+ Extrapolation method: ASPC
+
+ Number of electrons:                                                          8
+ Number of occupied orbitals:                                                  4
+ Number of molecular orbitals:                                                 4
+
+ Number of orbital functions:                                                  6
+ Number of independent orbital functions:                                      6
+
+
+ SCF WAVEFUNCTION OPTIMIZATION
+
+  Step     Update method      Time    Convergence         Total energy    Change
+  ------------------------------------------------------------------------------
+     1 P_Mix/Diag. 0.40E+00    0.0     0.00010561       -11.9398555403 -1.19E+01
+     2 P_Mix/Diag. 0.40E+00    0.0     0.00007375       -11.9398555498 -9.48E-09
+     3 DIIS/Diag.  0.13E-04    0.0     0.00006896       -11.9398555565 -6.74E-09
+     4 DIIS/Diag.  0.33E-05    0.0     0.00000391       -11.9398555694 -1.28E-08
+     5 DIIS/Diag.  0.15E-05    0.0     0.00000485       -11.9398555694 -2.49E-11
+     6 DIIS/Diag.  0.20E-05    0.0     0.00000321       -11.9398555694 -8.97E-12
+     7 DIIS/Diag.  0.23E-05    0.0     0.00000173       -11.9398555694  1.84E-12
+     8 DIIS/Diag.  0.13E-06    0.0     0.00000016       -11.9398555694 -5.54E-12
+
+  *** SCF run converged in     8 steps ***
+
+
+  Core-core repulsion energy [eV]:                            149.66582173867508
+  Core Hamiltonian energy [eV]:                              -533.70925617515320
+  Two-electron integral energy [eV]:                          118.28688268984541
+  Electronic energy [eV]:                                    -474.56581483023052
+
+  Total energy [eV]:                                         -324.89999309155547
+
+  Atomic reference energy [eV]:                               322.59028373991043
+  Heat of formation [kcal/mol]:                               -53.26316720142533
+
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]            -11.939855569428381
+
+ MD| ***************************************************************************
+ MD| Step number                                                              40
+ MD| Time [fs]                                                         20.000000
+ MD| Conserved quantity [hartree]                            -0.119381948635E+02
+ MD| ---------------------------------------------------------------------------
+ MD|                                          Instantaneous             Averages
+ MD| CPU time per MD step [s]                      0.016763             0.020784
+ MD| Energy drift per atom [K]          -0.930932944716E-01   0.261224051298E-01
+ MD| Potential energy [hartree]         -0.119398555694E+02  -0.119396150255E+02
+ MD| Kinetic energy [hartree]            0.166070590609E-02   0.142128490582E-02
+ MD| Temperature [K]                             349.605882           299.203827
+ MD| ***************************************************************************
+ MD| Estimated peak process memory after this step [MiB]                     289
+
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                                DBCSR STATISTICS                             -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+ COUNTER                                    TOTAL       BLAS       SMM       ACC
+ flops     1 x     1 x     4                 8304     100.0%      0.0%      0.0%     
+ flops     4 x     1 x     4                11072     100.0%      0.0%      0.0%     
+ flops     1 x     4 x     4                11072     100.0%      0.0%      0.0%     
+ flops     4 x     4 x     4                44288     100.0%      0.0%      0.0%     
+ flops inhomo. stacks                           0       0.0%      0.0%      0.0%
+ flops total                        74.736000E+03     100.0%      0.0%      0.0%
+ flops max/rank                     74.736000E+03     100.0%      0.0%      0.0%
+ matmuls inhomo. stacks                         0       0.0%      0.0%      0.0%
+ matmuls total                               2076     100.0%      0.0%      0.0%
+ number of processed stacks                  1384     100.0%      0.0%      0.0%
+ average stack size                                     1.5       0.0       0.0
+ marketing flops                    99.648000E+03
+ -------------------------------------------------------------------------------
+ # multiplications                            346
+ max memory usage/rank               1.819320E+09
+ # max total images/rank                        1
+ # max 3D layers                                1
+ # MPI messages exchanged                       0
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                      DBCSR MESSAGE PASSING PERFORMANCE                      -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+ ROUTINE             CALLS      AVE VOLUME [Bytes]
+ MP_Bcast                5                     12.
+ MP_Allreduce         2186                     35.
+ MP_Alltoall          6786                    476.
+ MP_ISend             1384                     60.
+ MP_IRecv             1384                     60.
+ -------------------------------------------------------------------------------
+
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                          OFFLOAD MEMPOOL STATISTICS                         -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+ Memory consumption                Number of allocations  Used [MiB]  Size [MiB]
+ Host                                                  1           0           0
+ -------------------------------------------------------------------------------
+
+ MEMORY| Estimated peak process memory [MiB]                                 289
+
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                         MESSAGE PASSING PERFORMANCE                         -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+
+ ROUTINE             CALLS      AVE VOLUME [Bytes]
+ MP_Group                1
+ MP_Bcast              652                     25.
+ MP_Allreduce         5708                     17.
+ MP_Sync               307
+ MP_comm_split         306
+ -------------------------------------------------------------------------------
+
+
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                           R E F E R E N C E S                               -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+ 
+ CP2K version 2026.2, the CP2K developers group (2026).
+ CP2K is freely available from https://www.cp2k.org/ .
+ 
+ M. Iannuzzi, J. Wilhelm, F. Stein, A. Bussy, H. Elgabarty, D. Golze, A. Hehn, 
+ M. Graml, S. Marek, B. Sertcan Gökmen, C. Schran, H. Forbert, R. Z. 
+ Khaliullin, A. Kozhevnikov, M. Taillefumier, R. Meli, V. V. Rybkin, M. Brehm, 
+ R. Schade, O. Schütt, J. V. Pototschnig, H. Mirhosseini, A. Knüpfer, D. Marx, 
+ M. Krack, J. Hutter, T. D. Kühne.
+ J. Phys. Chem. B 130, 1237-1310 (2026).
+ The CP2K Program Package Made Simple.
+ https://doi.org/10.1021/acs.jpcb.5c05851
+
+ T. D. Kühne, M. Iannuzzi, M. Del Ben, V. V. Rybkin, P. Seewald, F. Stein, T. 
+ Laino, R. Z. Khaliullin, O. Schütt, F. Schiffmann, D. Golze, J. Wilhelm, S. 
+ Chulkov, M. H. Bani-Hashemian, V. Weber, U. Borstnik, M. Taillefumier, A. S. 
+ Jakobovits, A. Lazzaro, H. Pabst, T. Müller, R. Schade, M. Guidon, S. 
+ Andermatt, N. Holmberg, G. K. Schenter, A. Hehn, A. Bussy, F. Belleflamme, G. 
+ Tabacchi, A. Glöß, M. Lass, I. Bethune, C. J. Mundy, C. Plessl, M. Watkins, 
+ J. VandeVondele, M. Krack, J. Hutter.
+ J. Chem. Phys. 152, 194103 (2020).
+ CP2K: An electronic structure and molecular dynamics software package - 
+ Quickstep: Efficient and accurate electronic structure calculations.
+ https://doi.org/10.1063/5.0007045
+
+ O. Schuett, P. Messmer, J. Hutter, J. VandeVondele.
+ Electronic Structure Calculations on Graphics Processing Units, 173-190 (2016).
+ GPU-Accelerated Sparse Matrix-Matrix Multiplication for Linear Scaling Density 
+ Functional Theory.
+ https://doi.org/10.1002/9781118670712.ch8
+
+ A. Heinecke, G. Henry, M. Hutchinson, H. Pabst.
+ Proceedings of Intl. Supercomputing Conference, 981-991 (2016).
+ LIBXSMM: Accelerating Small Matrix Multiplications by Runtime Code Generation.
+ https://doi.org/10.1109/SC.2016.83
+
+ U. Borstnik, J. VandeVondele, V. Weber, J. Hutter.
+ Parallel Comput. 40, 47-58 (2014).
+ Sparse matrix multiplication: The distributed block-compressed sparse row 
+ library.
+ https://doi.org/10.1016/j.parco.2014.03.012
+
+ A. Marek, V. Blum, R. Johanni, V. Havu, B. Lang, T. Auckenthaler, A. Heinecke, 
+ H. Bungartz, H. Lederer.
+ J. Phys. Condens. Matter 26, 213201 (2014).
+ The ELPA library: scalable parallel eigenvalue solutions for electronic 
+ structure theory and computational science.
+ https://doi.org/10.1088/0953-8984/26/21/213201
+
+ T. D. Kühne, M. Krack, F. R. Mohamed, M. Parrinello.
+ Phys. Rev. Lett. 98, 066401 (2007).
+ Efficient and accurate Car-Parrinello-like approach to Born-Oppenheimer 
+ molecular dynamics.
+ https://doi.org/10.1103/PhysRevLett.98.066401
+
+ M. Frigo, S. G. Johnson.
+ Proc. IEEE 93, 216-231 (2005).
+ The design and implementation of FFTW3.
+ https://doi.org/10.1109/JPROC.2004.840301
+
+ J. Kolafa.
+ J. Comput. Chem. 25, 335-342 (2004).
+ Time-reversible always stable predictor-corrector method for molecular dynamics 
+ of polarizable molecules.
+ https://doi.org/10.1002/jcc.10385
+
+ J. J. P. Stewart.
+ J. Comput. Chem. 10, 209-220 (1989).
+ Optimization of parameters for semiempirical methods I. Method.
+ https://doi.org/10.1002/jcc.540100208
+
+
+ -------------------------------------------------------------------------------
+ -                                                                             -
+ -                                T I M I N G                                  -
+ -                                                                             -
+ -------------------------------------------------------------------------------
+ SUBROUTINE                       CALLS  ASD         SELF TIME        TOTAL TIME
+                                MAXIMUM       AVERAGE  MAXIMUM  AVERAGE  MAXIMUM
+ CP2K                                 1  1.0    0.226    0.226    1.491    1.491
+ qs_mol_dyn_low                       1  2.0    0.039    0.039    1.058    1.058
+ qs_forces                           41  4.0    0.003    0.003    0.739    0.739
+ qs_energies                         41  5.0    0.005    0.005    0.687    0.687
+ scf_env_do_scf                      41  6.0    0.001    0.001    0.583    0.583
+ scf_env_do_scf_inner_loop          306  7.0    0.011    0.011    0.581    0.581
+ velocity_verlet                     40  3.0    0.005    0.005    0.546    0.546
+ qs_scf_new_mos                     306  8.0    0.003    0.003    0.473    0.473
+ diamat_all                         222  9.9    0.192    0.192    0.192    0.192
+ rot_ana                              1  3.0    0.000    0.000    0.189    0.189
+ calculate_dm_sparse                346  9.0    0.001    0.001    0.179    0.179
+ cp_dbcsr_plus_fm_fm_t              346 10.0    0.003    0.003    0.178    0.178
+ parallel_gemm_fm_cosma             870  9.7    0.166    0.166    0.166    0.166
+ qs_diis_b_step                     265  9.0    0.004    0.004    0.160    0.160
+ dbcsr_multiply_generic             346 11.0    0.011    0.011    0.135    0.135
+ eigensolver_simple                 306  9.0    0.008    0.008    0.099    0.099
+ topology_control                     1  2.0    0.037    0.037    0.094    0.094
+ cp_fm_syevd                        306 10.0    0.001    0.001    0.090    0.090
+ rebuild_ks_matrix                  347  8.6    0.001    0.001    0.086    0.086
+ build_se_fock_matrix               347  9.6    0.002    0.002    0.085    0.085
+ md_write_output                     41  4.0    0.079    0.079    0.083    0.083
+ md_output                           40  3.0    0.000    0.000    0.083    0.083
+ qs_ks_update_qs_env                306  8.0    0.001    0.001    0.077    0.077
+ build_fock_matrix_coulomb          347 10.6    0.008    0.008    0.073    0.073
+ build_se_core_matrix                82  6.0    0.002    0.002    0.071    0.071
+ make_m2s                           692 12.0    0.005    0.005    0.065    0.065
+ dbcsr_finalize                    4657 11.2    0.013    0.013    0.063    0.063
+ qs_init_subsys                       1  2.0    0.048    0.048    0.062    0.062
+ cp_fm_redistribute_start           306 11.0    0.054    0.054    0.057    0.057
+ dbcsr_complete_redistribute        652 11.0    0.022    0.022    0.056    0.056
+ copy_dbcsr_to_fm                   306  9.0    0.003    0.003    0.054    0.054
+ build_overlap_matrix_low            82  7.0    0.046    0.046    0.051    0.051
+ create_qs_kind_set                   1  2.0    0.000    0.000    0.050    0.050
+ coordinate_control                   1  3.0    0.000    0.000    0.050    0.050
+ coordinate_control_READ_COORDI       1  4.0    0.050    0.050    0.050    0.050
+ read_qs_kind                         2  3.0    0.050    0.050    0.050    0.050
+ init_scf_run                        41  6.0    0.000    0.000    0.049    0.049
+ scf_env_initial_rho_setup           41  7.0    0.001    0.001    0.049    0.049
+ wfi_extrapolate                     41  8.0    0.002    0.002    0.048    0.048
+ qs_energies_init_hamiltonians       41  6.0    0.001    0.001    0.044    0.044
+ dbcsr_merge_all                   3490 13.0    0.028    0.028    0.041    0.041
+ make_images                        692 13.0    0.008    0.008    0.037    0.037
+ copy_fm_to_dbcsr                   346 11.0    0.001    0.001    0.036    0.036
+ multiply_cannon                    346 12.0    0.016    0.016    0.030    0.030
+ -------------------------------------------------------------------------------
+
+ The number of warnings for this run is : 0
+ 
+ -------------------------------------------------------------------------------
+  **** **** ******  **  PROGRAM ENDED AT                 2026-12-28 12:58:03.190
+ ***** ** ***  *** **   PROGRAM RAN ON                                        vm
+ **    ****   ******    PROGRAM RAN BY                                      root
+ ***** **    ** ** **   PROGRAM PROCESS ID                                 30642
+  **** **  *******  **  PROGRAM STOPPED IN              /tmp/bench/qmmm_wat/run1

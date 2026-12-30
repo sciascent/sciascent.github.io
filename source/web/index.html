@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if({{OWN}})location.replace("control-center.html"+location.hash)</script>
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Install SciAscent on an iPhone or iPad from Safari. It gets its own icon, works offline and is free.">
+<title>SciAscent for iPhone and iPad</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{min-height:100%;background-color:var(--t-bg)}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--t-ink);font:17px/1.5 var(--t-font,-apple-system,system-ui,sans-serif);display:grid;align-content:center;justify-items:center}
+main{width:100%;max-width:470px;padding:calc(34px + env(safe-area-inset-top,0px)) 24px calc(34px + env(safe-area-inset-bottom,0px))}
+main>svg.mark{display:block;width:auto!important;height:62px!important;margin:0 0 24px}
+h1{margin:0;font:600 1.85rem/1.15 var(--t-display,inherit);letter-spacing:-.01em}
+.lede{margin:12px 0 0;color:var(--t-muted)}
+ol{list-style:none;margin:30px 0 0;padding:0;counter-reset:n}
+li{counter-increment:n;display:grid;grid-template-columns:34px 1fr 40px;gap:0 12px;align-items:start;padding:15px 0;border-top:1px solid var(--t-line)}
+li:last-child{border-bottom:1px solid var(--t-line)}
+li::before{content:counter(n);font:600 1.35rem/1.25 var(--t-display,inherit);color:var(--t-accent)}
+li b{font-weight:600;display:block}li small{display:block;color:var(--t-muted);font-size:.88rem;line-height:1.4;margin-top:2px}
+li svg{width:30px;height:30px;justify-self:end;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.then{margin:22px 0 0;color:var(--t-muted);font-size:.95rem}
+.warn{margin:20px 0 0;padding:13px 15px;border-radius:14px;background:var(--t-pinbg);color:var(--t-gold);font-size:.93rem;line-height:1.45}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0}
+a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:14px;text-decoration:none;font-weight:600;color:var(--t-ink);border:1.5px solid var(--t-edge)}
+a.btn.main{border-color:transparent;color:var(--t-on-grad);background:linear-gradient(90deg,var(--t-grad1),var(--t-grad2) 50%,var(--t-grad3))}
+.adr{margin:26px 0 0;font:600 1.1rem/1.4 var(--t-mono,ui-monospace,Menlo,monospace);overflow-wrap:anywhere;color:var(--t-accent)}
+.foot{margin:30px 0 0;font-size:.9rem;color:var(--t-muted)}.foot a,.then a{color:var(--t-accent2)}
+[hidden]{display:none!important}:focus-visible{outline:2px solid var(--t-accent);outline-offset:3px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+{{MARK}}
+<section id="ios" hidden>
+  <h1>SciAscent for <span data-here>iPhone</span></h1>
+  <p class="lede">Install it from Safari. It gets its own icon, opens like any other app and works offline.</p>
+  <p class="warn" id="old" hidden>This <span data-here>iPhone</span> has an older iOS. SciAscent needs iOS 16.4 or later.</p>
+  <p class="warn" id="other" hidden>This is not Safari. If its share menu has no <b>Add to Home Screen</b>, open this page in Safari.</p>
+  <ol>
+    <li><div><b>Tap Share</b><small id="where">It is behind the ••• button beside the address, or in the bar at the bottom.</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.500V3.500M8.200 7L12 3.200 15.800 7"/><path d="M8 10.500H6.500A1.500 1.500 0 0 0 5 12v7.500A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500V12a1.500 1.500 0 0 0-1.500-1.500H16"/></svg></li>
+    <li><div><b>Choose Add to Home Screen</b><small>Scroll down if it is not in sight.</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg></li>
+    <li><div><b>Tap Add</b><small>If there is a switch <b style="display:inline">Open as Web App</b>, leave it on.</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></li>
+  </ol>
+  <p class="then">Then open SciAscent from the Home Screen. The first time it needs the network for a few seconds. What you write stays on this <span data-here>iPhone</span>, inside the app.</p>
+</section>
+<section id="rest" hidden>
+  <h1>SciAscent for iPhone and iPad</h1>
+  <p class="lede">Open this address in Safari on the iPhone or iPad, and the page shows how to install it.</p>
+  <p class="adr" id="adr"></p>
+  <p class="lede" style="margin-top:30px">For other devices there is an app to download:</p>
+  <div class="go" id="get"><a class="btn" data-os="mac" href="../SciAscent.dmg">Mac</a><a class="btn" data-os="windows" href="../SciAscent-Setup.exe">Windows</a><a class="btn" data-os="android" href="../SciAscent.apk">Android</a></div>
+  <p class="foot" id="intel" hidden>A Mac with an Intel processor needs <a href="../SciAscent-Intel.dmg">this one</a>.</p>
+  <p class="foot">Only want to look? <a href="../#demo">Try the demo</a>.</p>
+</section>
+</main>
+<script>
+(function(){
+  var H=window.SuiteHost||{}, ua=navigator.userAgent, $=function(i){return document.getElementById(i)};
+  if(H.ios){
+    $("ios").hidden=false; document.querySelectorAll("[data-here]").forEach(function(e){e.textContent=H.here}); document.title="SciAscent for "+H.here;
+    if(H.here==="iPad") $("where").textContent="It is at the top right, beside the address.";
+    $("old").hidden=typeof CompressionStream==="function"; $("other").hidden=!/CriOS|FxiOS|EdgiOS|OPT\/|DuckDuckGo|GSA|Instagram|FBAN|FBAV|Line\//.test(ua);
+  }else{
+    $("rest").hidden=false; $("adr").textContent=(location.host+location.pathname).replace(/(index\.html)$/,"").replace(/\/$/,"");
+    var os=/Android/.test(ua)?"android":/Windows/.test(ua)?"windows":/Macintosh/.test(ua)?"mac":"", b=os&&document.querySelector('[data-os="'+os+'"]'); if(b){b.classList.add("main"); $("get").prepend(b)} $("intel").hidden=os!=="mac";
+  }
+})();
+</script>
+</body>
+</html>

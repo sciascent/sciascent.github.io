@@ -1,0 +1,1 @@
+{ "name": "sciascent", "productName": "SciAscent", "version": "0.0.0", "description": "SciAscent, a toolkit for research", "main": "main.js", "license": "MIT", "author": "SciAscent" }

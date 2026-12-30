@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journal selector</title>
+<meta name="theme-color" content="#5A4360">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  color-scheme:dark;
+  --paper:var(--t-bg,#000000); --surface:var(--t-surface,#131316); --sunk:var(--t-field,#0F0F12); --ink:var(--t-ink,#F2F2F4); --muted:var(--t-muted,#9D9DA5); --line:var(--t-line,#2E2E35);
+  --accent:var(--t-accent,#EBA8E4); --accent2:var(--t-accent2,#A7CBF4); --accent-soft:var(--t-accent-soft,#35263A); --ochre:var(--t-gold,#E6C170); --ochre-soft:var(--t-pinbg,#2A2413); --good:var(--t-green,#7DCB9C); --bad:var(--t-danger,#EF5A50);
+  --ocean:var(--t-field,#0F0F12); --land:var(--t-faint,#28282E); --visited:#8A6A2E; --pin:var(--t-accent,#EBA8E4);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --r-lg:14px; --r-sm:10px;
+  --sans:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono","Droid Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+img{max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:.1rem;max-width:1100px;margin:0 auto;padding:.9rem 1rem .35rem}
+.brand h1{font-size:1.35rem;font-weight:600;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:.9rem}
+nav.tabs{display:flex;gap:.25rem;max-width:1100px;margin:0 auto;padding:0 .75rem;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:.55rem .6rem .5rem;color:var(--muted);cursor:pointer;font-weight:500;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:1.25rem 1rem 3rem}
+section.tool{display:none}
+section.tool.active{display:block}
+.intro{max-width:68ch;color:var(--muted);margin:0 0 1.25rem}
+h2{font-size:1.2rem;margin:0 0 .25rem;font-weight:600}
+h3{font-size:1rem;margin:0 0 .6rem;font-weight:600}
+
+.grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.grid>*{min-width:0}
+@media (min-width:860px){.grid.two{grid-template-columns:1fr 1fr}.grid.side{grid-template-columns:minmax(0,1fr) 340px}.grid.side-l{grid-template-columns:340px minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1rem}
+.panel.flat{background:var(--sunk)}
+
+label.f{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.25rem}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);padding:.5rem .6rem;min-height:2.5rem}
+textarea{min-height:6rem;resize:vertical;font-family:var(--mono);font-size:.9rem}
+.row{display:flex;gap:.75rem;flex-wrap:wrap}
+.row>*{flex:1 1 140px;min-width:0}
+.field{margin-bottom:.8rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:.45rem .8rem;cursor:pointer;font-weight:500;min-height:2.4rem}
+@media (hover:hover){.btn:hover{border-color:var(--accent)}}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.small{padding:.25rem .55rem;min-height:2rem;font-size:.88rem}
+.btn.danger{color:var(--bad)}
+.hint{font-size:.85rem;color:var(--muted);margin:.35rem 0 0}
+.warn{font-size:.88rem;background:var(--ochre-soft);color:var(--ink);border-left:3px solid var(--ochre);padding:.5rem .7rem;border-radius:var(--r-sm);margin:.5rem 0}
+.num{font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.3rem .75rem;cursor:pointer;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.84rem}
+td.r,th.r{text-align:right}
+pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);padding:.8rem;overflow-x:auto;font-family:var(--mono);font-size:.84rem;line-height:1.45;margin:0;white-space:pre}
+.toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.5rem .9rem;border-radius:var(--r-sm);font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* converter: the energy ladder */
+.ladder{display:grid;gap:.5rem}
+.rung{display:grid;grid-template-columns:7.5rem 1fr;align-items:center;gap:.6rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:.35rem .5rem .35rem .8rem}
+.rung.src{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.rung span{font-weight:500}
+.rung input{border:0;background:transparent;font-family:var(--mono);font-size:1.05rem;text-align:right;min-height:2.2rem}
+.pop-bar{height:.55rem;background:var(--accent);border-radius:3px;min-width:1px}
+
+/* eyring */
+.big{font-size:1.9rem;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.2rem .9rem;font-size:.95rem}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+
+/* dft */
+.q{margin-bottom:1rem}
+.q>p{margin:0 0 .4rem;font-weight:500}
+.rec h4{margin:.9rem 0 .25rem;font-size:.9rem;color:var(--muted);font-weight:500}
+.rec .lvl{font-size:1.25rem;font-weight:600;margin:.1rem 0}
+.rec ul{margin:.25rem 0 0;padding-left:1.1rem}
+.rec li{margin:.2rem 0}
+
+/* journals */
+.jr td:first-child{font-weight:500}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:0 .45rem;margin:.1rem .15rem 0 0;color:var(--muted)}
+.oa-diamond{color:var(--good)}
+.oa-gold{color:var(--ochre)}
+dialog{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--ink);padding:1.1rem;width:min(520px,calc(100vw - 2rem))}
+dialog::backdrop{background:var(--t-backdrop,rgba(10,15,20,.45))}
+.findrow{display:flex;gap:.5rem}
+.findrow input{flex:1;min-width:0}
+.jhits{display:flex;flex-direction:column;gap:.35rem;margin-top:.35rem;max-height:46vh;overflow:auto}
+.jhit{display:block;width:100%;text-align:left;background:var(--sunk);color:inherit;font:inherit;border:1px solid var(--line);border-radius:var(--r-sm);padding:.5rem .65rem;cursor:pointer}
+.jhit:focus-visible{border-color:var(--accent)}@media (hover:hover){.jhit:hover{border-color:var(--accent)}}
+.jhit b{font-weight:600}
+.jhit small{display:block;color:var(--muted);font-size:.8rem;margin-top:.1rem}
+
+/* map */
+.map-shell{position:relative;background:var(--ocean);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;height:min(62vh,560px);touch-action:none}
+.map-shell svg{display:block;width:100%;height:100%}
+.country{fill:var(--land);stroke:var(--ocean);stroke-width:.4}
+.country.visited{fill:var(--visited)}
+.pin circle{fill:var(--pin);stroke:var(--surface)}
+.pin.sel circle{fill:var(--ochre)}
+.map-ctrl{position:absolute;right:.6rem;top:.6rem;display:flex;flex-direction:column;gap:.3rem}
+.map-ctrl .btn{width:2.4rem;justify-content:center;padding:0}
+.map-mode{position:absolute;left:.6rem;top:.6rem}
+.map-mode .btn[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.stat-line{display:flex;gap:1.25rem;flex-wrap:wrap;margin:.6rem 0 0;color:var(--muted);font-size:.92rem}
+.stat-line b{color:var(--ink);font-size:1.1rem}
+.place-list{list-style:none;margin:0;padding:0;max-height:380px;overflow-y:auto}
+.place-list li{padding:.5rem .4rem;border-bottom:1px solid var(--line);cursor:pointer;border-radius:var(--r-sm)}
+.place-list li.sel{background:var(--sunk)}@media (hover:hover){.place-list li:hover{background:var(--sunk)}}
+.place-list small{color:var(--muted)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:.4rem;margin:.5rem 0}
+.photos figure{margin:0;position:relative}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);display:block;cursor:zoom-in}
+.photos button{position:absolute;top:.2rem;right:.2rem;background:var(--surface);border:1px solid var(--line);border-radius:999px;width:1.6rem;height:1.6rem;cursor:pointer;line-height:1;padding:0}
+.lightbox img{max-height:75vh;margin:0 auto;display:block}
+.empty{color:var(--muted);font-size:.92rem;padding:.6rem 0}
+.sync{font-size:.8rem;color:var(--muted)}
+
+/* ---- Theme: dark with pink-to-blue accents (shared with research-log) ---- */
+body{background-color:var(--t-bg,#000);background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 90px,var(--t-head3,#15121A) 210px,var(--t-bg,#000) 320px);background-repeat:no-repeat;background-size:100% 340px}
+header.top{background:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-headbar,#2A2432) 100%);border-bottom-color:var(--t-line,#2E2E35)}
+.brand h1{font-weight:500;font-size:1.6rem;letter-spacing:0}
+nav.tabs button[aria-selected="true"]{border-bottom-color:transparent;background:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%) bottom/100% 3px no-repeat}
+.panel{border-color:var(--t-faint,#28282E)}
+input:focus,select:focus,textarea:focus{border-color:var(--t-focus,#9C8BC0);outline:none}
+.btn{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43)}
+@media (hover:hover){.btn:hover{border-color:var(--t-focus,#9C8BC0)}}
+.btn.primary,.map-mode .btn[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C)}
+.chip{background:var(--t-bg,#000);border:1.5px solid var(--t-edge,#3B3B43);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:var(--t-on-grad,#17161C);font-weight:500}
+.pop-bar{background:var(--grad)}
+.oa-diamond{color:var(--good)}
+.oa-gold{color:var(--ochre)}
+.toast{background:var(--t-raised2,#26262C);color:var(--ink)}
+dialog{background:var(--t-raised,#1D1D22);border-color:var(--t-line,#2E2E35)}
+dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
+.sync{color:var(--t-dim,#6F6F77)}
+.hbtns{display:flex;align-items:center;position:relative}
+.ibtn{min-width:44px;min-height:44px;display:inline-grid;place-items:center;border:0;background:none;color:var(--t-muted);cursor:pointer;padding:0}
+.menu{position:absolute;right:0;min-width:210px;display:none;z-index:20}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:none;cursor:pointer;color:inherit}
+.menu hr{border:0;border-top:1px solid var(--t-line);margin:4px 8px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+.wrap > main{max-width:none;margin:0;padding:0}
+body{padding-bottom:0}
+.search{width:100%}
+.row .field{min-width:0}.field select{width:100%;min-width:0}
+#jr-scopes{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 8px;padding:0 28px 0 16px}
+#jr-scopes::-webkit-scrollbar{display:none}
+#jr-scopes .chip{flex:0 0 auto}
+#jr-metrics{margin:4px 4px 12px;font-size:.84rem}
+.fold > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:30px;font-weight:500}
+.fold > summary::-webkit-details-marker{display:none}
+.fold > summary::after{content:"";width:20px;height:20px;background:var(--g-caret) center/18px no-repeat;transition:transform .15s}
+.fold[open] > summary::after{transform:rotate(180deg)}
+.fold > summary span{margin-left:auto;color:var(--t-accent);font-size:.84rem;font-weight:400}
+.fold[open] > summary{margin-bottom:12px}
+@media (max-width:640px){
+  html[data-look] body main .table-wrap.panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible}
+  .jr,.jr tbody{display:block}.jr thead{display:none}
+  .jr tr[data-id]{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;padding:13px 16px 12px}
+  .jr tbody{border-radius:20px;background:var(--g-spec),var(--g-fill);border:1px solid var(--g-line);overflow:hidden}
+  .jr tr[data-id] + tr[data-id]{border-top:1px solid var(--g-hair)}
+  .jr tr[data-id] td{display:block;border:0;padding:0;text-align:left;font-size:.92rem}
+  .jr tr[data-id] td:first-child{grid-column:1/-1;font-weight:500;font-size:1rem}
+  .jr tr[data-id] td[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;color:var(--muted);font-weight:400}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Journals</h1></div><div class="hbtns"><button type="button" class="ibtn" data-about="about" data-title="Journal selector" aria-label="About this app"><i class="i i-info"></i></button>
+  <button type="button" class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
+  <div class="menu" id="menu" role="menu"><button role="menuitem" type="button" id="jr-add">Add a journal</button><button role="menuitem" type="button" id="jr-fetch">Update from OpenAlex</button><button role="menuitem" type="button" id="jr-key">OpenAlex key</button><hr><button role="menuitem" type="button" id="jr-reset">Reset my edits</button></div></div></header>
+<main>
+<section class="tool active" id="tool-journals" role="tabpanel">
+  <input id="jr-q" class="search" type="search" placeholder="Search name or publisher" aria-label="Search journals">
+  <div class="chips" id="jr-scopes" role="group" aria-label="Scope, matches any selected"></div>
+  <p class="hint" id="jr-metrics"></p>
+  <details class="panel fold"><summary>Filters and order<span id="jr-fsum"></span></summary>
+    <div class="row">
+      <div class="field"><label class="f" for="jr-if">Minimum 2-year citedness: <b id="jr-if-v">0</b></label><input id="jr-if" type="range" min="0" max="30" step="0.5" value="0" style="width:100%"></div>
+      <div class="field"><label class="f" for="jr-weeks">Max weeks to first decision: <b id="jr-weeks-v">any</b></label><input id="jr-weeks" type="range" min="1" max="12" step="1" value="12" style="width:100%"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label class="f" for="jr-oa">Access model</label><select id="jr-oa"><option value="any">Any</option><option value="oa">Fully open access only</option><option value="free">No mandatory fee (hybrid or diamond)</option></select></div>
+      <div class="field"><label class="f" for="jr-apc">Max APC if publishing OA (USD)</label><input id="jr-apc" type="number" placeholder="no limit" min="0" step="100"></div>
+    </div>
+    <div class="row" style="align-items:center">
+      <div class="field" style="flex:0 1 220px"><label class="f" for="jr-sort">Sort by</label><select id="jr-sort"><option value="if">Citation impact</option><option value="apc">APC (low first)</option><option value="weeks">Speed</option><option value="name">Name</option></select></div>
+    </div>
+  </details>
+  <p class="hint" id="jr-count" style="margin:14px 4px 8px"></p>
+  <div class="table-wrap panel" style="padding:.3rem .6rem"><table class="jr" id="jr-table"></table><button type="button" class="gmo" id="jr-all" hidden></button></div>
+  <dialog id="jr-dlg">
+    <form method="dialog" id="jr-form">
+      <h3 id="jr-dlg-title">Edit journal</h3>
+      <div class="field"><label class="f" for="jf-find">Find it in OpenAlex</label>
+        <div class="findrow"><input id="jf-find" type="search" placeholder="name or ISSN, for example ACS Catalysis" autocomplete="off"><button class="btn small" type="button" id="jf-findbtn">Search</button></div>
+        <div id="jf-hits" class="jhits" aria-live="polite"></div></div>
+      <div class="field"><label class="f" for="jf-name">Name</label><input id="jf-name" type="text" required></div>
+      <div class="row">
+        <div class="field"><label class="f" for="jf-pub">Publisher</label><input id="jf-pub" type="text"></div>
+        <div class="field"><label class="f" for="jf-issn">ISSN (for OpenAlex)</label><input id="jf-issn" type="text" placeholder="0000-0000" autocapitalize="characters"></div>
+        <div class="field"><label class="f" for="jf-if">Your impact factor (optional)</label><input id="jf-if" type="number" step="0.1"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="f" for="jf-model">Model</label><select id="jf-model"><option value="hybrid">Hybrid</option><option value="gold">Gold OA</option><option value="diamond">Diamond OA (free)</option></select></div>
+        <div class="field"><label class="f" for="jf-apc">APC (USD)</label><input id="jf-apc" type="number" step="50"></div>
+        <div class="field"><label class="f" for="jf-weeks">Weeks to decision</label><input id="jf-weeks" type="number" step="0.5"></div>
+      </div>
+      <div class="field"><label class="f" for="jf-scope">Scopes (comma separated)</label><input id="jf-scope" type="text"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn danger" id="jf-del" type="button" style="flex:0 0 auto">Delete</button>
+        <button class="btn" value="cancel" style="flex:0 0 auto">Cancel</button>
+        <button class="btn primary" id="jf-save" value="save" style="flex:0 0 auto">Save</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+</main>
+<p class="sync" id="jr-sync" style="text-align:center"></p>
+</div>
+<template id="about"><p>Filter by scope, citation impact, open access cost and speed. Tap a journal to edit any value; your edits are kept.</p>
+<p>Citation impact is the <b style="color:var(--ink)">2-year mean citedness</b> from <a href="https://openalex.org" target="_blank" rel="noopener" style="color:var(--t-accent2)">OpenAlex</a>: citations last year to the journal's papers from the two years before. It is close to the Journal Impact Factor, but not the same.</p>
+<p>APCs are approximate list prices in USD, replaced by the price OpenAlex reports from DOAJ where there is one. Turnaround is a rough estimate of weeks to first decision. Check the journal's own pages before relying on either.</p></template>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function fmt(x, sig=6){
+  if(!isFinite(x)) return "";
+  if(x===0) return "0";
+  const a=Math.abs(x);
+  if(a>=1e-3 && a<1e7) return String(parseFloat(x.toPrecision(sig)));
+  return x.toExponential(Math.max(0,sig-1)).replace(/\.?0+e/,"e");
+}
+function parseNum(s){ if(s==null) return NaN; s=String(s).trim().replace(/,/g,".").replace(/×10\^?/i,"e").replace(/x10\^?/i,"e"); return s===""?NaN:Number(s); }
+function humanTime(sec){
+  if(!isFinite(sec)) return "∞";
+  const u=[["years",31557600],["days",86400],["h",3600],["min",60],["s",1],["ms",1e-3],["µs",1e-6],["ns",1e-9],["ps",1e-12],["fs",1e-15]];
+  for(const [n,v] of u){ if(sec>=v) return fmt(sec/v,3)+" "+n; }
+  return fmt(sec,3)+" s";
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); toast("Copied"); }
+  catch{ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");toast("Copied");}catch{toast("Select the text to copy");} ta.remove(); }
+}
+
+
+/* Storage: this browser (keys start with "bench.") */
+const Store = {
+  async get(key, fb){ return SuiteData.load("bench."+key)??fb; },
+  async set(key, v){ try{ SuiteData.save("bench."+key,v); }catch(e){ console.warn("local storage full or blocked",e); } },
+  label(){ return "Saved on this device."; }
+};
+const arr = v => Array.isArray(v) ? v : [];
+const numOr = v => { const n = typeof v === "number" ? v : parseFloat(v); return isFinite(n) ? n : null; };
+
+const SCOPES = ["catalysis","comp chem","physical chem","biochem","mol bio","analytical","materials","polymers","nano","sustainability","general"];
+/* name, publisher, print or linking ISSN, access model, approximate APC (USD list price), rough weeks to first decision, scopes.
+   No impact factors are shipped: citation impact comes live from OpenAlex (CC0 data). */
+const J0 = [
+ ["Journal of the American Chemical Society","ACS","0002-7863","hybrid",5000,6,"general,catalysis"],
+ ["Angewandte Chemie International Edition","Wiley","1433-7851","hybrid",5900,5,"general,catalysis"],
+ ["ACS Catalysis","ACS","2155-5435","hybrid",5000,6,"catalysis,biochem"],
+ ["Nature Catalysis","Springer Nature","2520-1158","hybrid",12690,8,"catalysis"],
+ ["Nature Chemistry","Springer Nature","1755-4330","hybrid",12690,8,"general"],
+ ["Nature Communications","Springer Nature","2041-1723","gold",6790,8,"general,materials,biochem"],
+ ["Nature Materials","Springer Nature","1476-1122","hybrid",12690,8,"materials,polymers"],
+ ["Science Advances","AAAS","2375-2548","gold",4950,8,"general,materials"],
+ ["PNAS","NAS","0027-8424","hybrid",4950,8,"general,biochem"],
+ ["Chemical Science","RSC","2041-6520","diamond",0,5,"general,catalysis,comp chem"],
+ ["Journal of Chemical Theory and Computation","ACS","1549-9618","hybrid",5000,7,"comp chem"],
+ ["Journal of Chemical Information and Modeling","ACS","1549-9596","hybrid",5000,6,"comp chem,biochem"],
+ ["The Journal of Physical Chemistry Letters","ACS","1948-7185","hybrid",5000,4,"physical chem,comp chem"],
+ ["The Journal of Physical Chemistry B","ACS","1520-6106","hybrid",5000,6,"physical chem,comp chem,biochem,polymers"],
+ ["The Journal of Physical Chemistry C","ACS","1932-7447","hybrid",5000,6,"physical chem,materials,nano"],
+ ["The Journal of Physical Chemistry A","ACS","1089-5639","hybrid",5000,6,"physical chem,comp chem"],
+ ["The Journal of Chemical Physics","AIP","0021-9606","hybrid",3900,7,"physical chem,comp chem"],
+ ["Physical Chemistry Chemical Physics","RSC","1463-9076","hybrid",3600,5,"physical chem,comp chem"],
+ ["Journal of Computational Chemistry","Wiley","0192-8651","hybrid",4250,7,"comp chem"],
+ ["WIREs Computational Molecular Science","Wiley","1759-0876","hybrid",4700,8,"comp chem"],
+ ["JACS Au","ACS","2691-3704","gold",4000,6,"general,catalysis"],
+ ["ACS Central Science","ACS","2374-7943","diamond",0,6,"general"],
+ ["Biochemistry","ACS","0006-2960","hybrid",5000,6,"biochem"],
+ ["ChemBioChem","Wiley","1439-4227","hybrid",5300,5,"biochem,catalysis"],
+ ["Protein Science","Wiley","0961-8368","hybrid",4400,7,"biochem"],
+ ["FEBS Journal","Wiley","1742-464X","hybrid",4700,6,"biochem"],
+ ["ACS Sustainable Chemistry & Engineering","ACS","2168-0485","hybrid",5000,6,"sustainability,polymers,catalysis"],
+ ["Green Chemistry","RSC","1463-9262","hybrid",3600,5,"sustainability,catalysis"],
+ ["ChemSusChem","Wiley","1864-5631","hybrid",5900,5,"sustainability,catalysis"],
+ ["Environmental Science & Technology","ACS","0013-936X","hybrid",5000,7,"sustainability"],
+ ["Journal of Hazardous Materials","Elsevier","0304-3894","hybrid",4200,6,"sustainability,materials"],
+ ["Macromolecules","ACS","0024-9297","hybrid",5000,6,"polymers,materials"],
+ ["Polymer","Elsevier","0032-3861","hybrid",3500,6,"polymers"],
+ ["ACS Nano","ACS","1936-0851","hybrid",5000,6,"nano,materials"],
+ ["Nanoscale","RSC","2040-3364","hybrid",3600,5,"nano,materials"],
+ ["Carbon","Elsevier","0008-6223","hybrid",4400,7,"nano,materials"],
+ ["ACS Applied Materials & Interfaces","ACS","1944-8244","hybrid",5000,6,"materials,nano"],
+ /* added in 2.0 for experimental (bio)chemistry; new entries go at the end so earlier ids stay the same */
+ ["Journal of Biological Chemistry","ASBMB / Elsevier","0021-9258","gold",2900,5,"biochem,mol bio"],
+ ["Nucleic Acids Research","Oxford University Press","0305-1048","gold",4150,6,"mol bio,biochem"],
+ ["Analytical Chemistry","ACS","0003-2700","hybrid",5000,5,"analytical"],
+ ["Analyst","RSC","0003-2654","hybrid",3600,5,"analytical"],
+ ["ACS Chemical Biology","ACS","1554-8929","hybrid",5000,6,"biochem"],
+ ["Nature Chemical Biology","Springer Nature","1552-4450","hybrid",12690,8,"biochem,general"],
+ ["ACS Synthetic Biology","ACS","2161-5063","hybrid",5000,6,"mol bio"],
+ ["Journal of Molecular Biology","Elsevier","0022-2836","hybrid",3950,6,"biochem,mol bio"],
+ ["Structure","Cell Press","0969-2126","hybrid",9900,7,"biochem,comp chem"],
+ ["Protein Engineering, Design and Selection","Oxford University Press","1741-0126","hybrid",3600,7,"biochem"],
+ ["Biotechnology and Bioengineering","Wiley","0006-3592","hybrid",4850,7,"biochem,sustainability"],
+ ["Enzyme and Microbial Technology","Elsevier","0141-0229","hybrid",3790,6,"biochem,catalysis"],
+ ["Applied and Environmental Microbiology","ASM","0099-2240","hybrid",3700,6,"mol bio,sustainability"],
+ ["Microbial Biotechnology","Wiley","1751-7915","gold",3410,6,"mol bio,sustainability"],
+ ["eLife","eLife Sciences","2050-084X","gold",3000,6,"general,biochem,mol bio"],
+].map((r,i)=>({id:"j"+i,name:r[0],pub:r[1],issn:r[2],model:r[3],apc:r[4],weeks:r[5],scope:r[6].split(","),if:null}));
+
+/* ---------- citation impact from OpenAlex (cached here, refreshed monthly, not backed up) ---------- */
+const normIssn = s => String(s||"").toUpperCase().replace(/[^0-9X]/g,"");
+const fmtIssn = s => { const n=normIssn(s); return n.length===8 ? n.slice(0,4)+"-"+n.slice(4) : ""; };
+const normName = s => String(s||"").toLowerCase().replace(/^the\s+/,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+const MAILTO = () => { try{ return localStorage.getItem("net.mailto")||""; }catch{ return ""; } };
+/* OpenAlex has asked for a free API key on every request since February 2026 (set with "OpenAlex key"
+   here, in the literature apps' menus or in Main's Settings; shared by every app here) */
+const OAKEY = () => { try{ return (localStorage.getItem("net.openalexKey")||"").trim(); }catch{ return ""; } };
+function setOAKey(){
+  const v=prompt("OpenAlex asks for a free API key since February 2026. Sign in at openalex.org/settings/api, copy your key and paste it here. It stays on this device and is used by every app here.",OAKEY());
+  if(v===null) return false;
+  try{ v.trim()?localStorage.setItem("net.openalexKey",v.trim()):localStorage.removeItem("net.openalexKey"); }catch{}
+  toast(v.trim()?"Key saved":"Key removed"); return true;
+}
+async function getJSON(url){
+  const m=MAILTO(), k=OAKEY(), add=(x,p)=>x+(x.includes("?")?"&":"?")+p;
+  let u=url; if(m) u=add(u,"mailto="+encodeURIComponent(m)); if(k) u=add(u,"api_key="+encodeURIComponent(k));
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+  let r;
+  try{ r=await fetch(u,{signal:c.signal,headers:{Accept:"application/json"}}); }
+  catch(e){ throw new Error(e&&e.name==="AbortError"?"OpenAlex did not answer in time":"no connection to OpenAlex"); }
+  finally{ clearTimeout(t); }
+  if(!r.ok){
+    const keyish=r.status===401||r.status===403||r.status===429;
+    const e=new Error(keyish&&!k?"OpenAlex now asks for a free API key (button: OpenAlex key)":keyish&&r.status!==429?"OpenAlex did not accept your API key":keyish?"OpenAlex's daily allowance for your key is used up":"OpenAlex answered HTTP "+r.status);
+    e.status=r.status; throw e;
+  }
+  return await r.json();
+}
+/* Journal search in the add/edit dialog: several OpenAlex matches to pick from */
+const Finder = {
+  q:"", page:0, total:0, items:[], busy:false,
+  FIELDS:"id,display_name,issn_l,issn,host_organization_name,summary_stats,apc_usd,is_oa,is_in_doaj,works_count,type",
+  init(){
+    $("#jf-findbtn").addEventListener("click",()=>this.run(false));
+    // Enter would submit the dialog form (its first button is Cancel)
+    $("#jf-find").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); this.run(false); } });
+    $("#jf-hits").addEventListener("click",e=>{
+      if(e.target.closest("#jf-more")){ this.run(true); return; }
+      const b=e.target.closest("[data-k]"); if(!b) return;
+      this.pick(this.items[+b.dataset.k]);
+    });
+  },
+  async query(q,page){
+    const issn=fmtIssn(q);
+    const base=issn?`https://api.openalex.org/sources?filter=issn:${issn}`:`https://api.openalex.org/sources?search=${encodeURIComponent(q)}&filter=type:journal`;
+    const url=`${base}&per-page=10&page=${page}`;
+    let r;
+    try{ r=await getJSON(url+"&select="+this.FIELDS); }
+    catch(e){ if(e.status===400) r=await getJSON(url); else throw e; }      // a field OpenAlex no longer offers
+    return {total:+((r.meta||{}).count)||0,items:arr(r.results)};
+  },
+  card(s,k){
+    const st=s.summary_stats||{}, cited=numOr(st["2yr_mean_citedness"]), h=numOr(st.h_index), apc=numOr(s.apc_usd);
+    const access=s.is_oa?(apc===0?"Diamond OA":"Fully open access")+(s.is_in_doaj?" (DOAJ)":""):"Subscription or hybrid";
+    const facts=[cited!=null?`${cited.toFixed(1)} cites/paper (2 y)`:"",h!=null?`h-index ${h}`:"",s.works_count?`${Number(s.works_count).toLocaleString("en-GB")} works`:"",access,apc?`APC $${Number(apc).toLocaleString("en-US")}`:""].filter(Boolean).join(" · ");
+    return `<button type="button" class="jhit" data-k="${k}"><b>${esc(s.display_name||"Unnamed source")}</b><small>${esc([s.host_organization_name,s.issn_l?"ISSN "+s.issn_l:""].filter(Boolean).join(", "))}</small>${facts?`<small>${esc(facts)}</small>`:""}</button>`;
+  },
+  paint(note){
+    const n=this.items.length, all=Math.max(this.total,n);
+    $("#jf-hits").innerHTML=`<p class="hint" style="margin:.2rem 0 .4rem">${all>n?`${n} of ${all.toLocaleString("en-GB")} matches`:`${n} match${n===1?"":"es"}`}. Tap one to fill in the fields.</p>`
+      +this.items.map((s,k)=>this.card(s,k)).join("")+(note||"")
+      +(all>n&&n<60?`<button type="button" class="btn small" id="jf-more" style="width:100%;justify-content:center">Show ${Math.min(10,all-n)} more</button>`:"");
+  },
+  async run(more){
+    if(this.busy) return;
+    const q=more?this.q:$("#jf-find").value.trim();
+    if(!q){ $("#jf-find").focus(); return; }
+    this.busy=true;
+    if(more){ const b=$("#jf-more"); if(b){ b.disabled=true; b.textContent="Loading more..."; } }
+    else { this.q=q; this.page=0; this.items=[]; this.total=0; $("#jf-hits").innerHTML=`<p class="hint">Searching OpenAlex...</p>`; }
+    try{
+      const r=await this.query(q,this.page+1); this.page++;
+      const have=new Set(this.items.map(s=>s.id));
+      this.items=this.items.concat(r.items.filter(s=>!have.has(s.id))); this.total=r.total;
+      if(!this.items.length){ $("#jf-hits").innerHTML=`<p class="hint">No journal in OpenAlex matches "${esc(q)}". Fill in the fields by hand.</p>`; return; }
+      this.paint();
+    }catch(e){
+      const msg=`<p class="hint" style="color:var(--bad)">${esc(e.message||String(e))}</p>`;
+      if(more&&this.items.length) this.paint(msg); else $("#jf-hits").innerHTML=msg;
+    }finally{ this.busy=false; }
+  },
+  pick(s){
+    if(!s) return;
+    const apc=numOr(s.apc_usd);
+    $("#jf-name").value=s.display_name||$("#jf-name").value;
+    if(s.host_organization_name) $("#jf-pub").value=s.host_organization_name;
+    const issn=s.issn_l||arr(s.issn)[0]; if(issn) $("#jf-issn").value=fmtIssn(issn)||issn;
+    if(apc!=null) $("#jf-apc").value=apc;
+    $("#jf-model").value=s.is_oa?(apc===0?"diamond":"gold"):"hybrid";
+    $("#jf-hits").innerHTML=`<p class="hint">Filled in from OpenAlex. Check the fields, add scopes and your decision time, then save.</p>`;
+  }
+};
+const Metrics = {
+  KEY:"bench.journalMetrics", MONTH:30*864e5, data:{at:0,by:{}}, busy:false, err:"",
+  load(){ try{ const v=JSON.parse(localStorage.getItem(this.KEY)||"null"); if(v&&typeof v==="object"&&v.by) this.data=v; }catch{} },
+  save(){ try{ localStorage.setItem(this.KEY,JSON.stringify(this.data)); }catch{} },
+  of(j){ return this.data.by[j.id]||null; },
+  stale(){ return !this.data.at || Date.now()-this.data.at>this.MONTH; },
+  async fetch(list){
+    if(this.busy) return; this.busy=true; this.err=""; paintMetrics();
+    const FIELDS="id,display_name,issn_l,issn,summary_stats,apc_usd,is_oa,is_in_doaj";
+    const by={}, done=new Set();
+    const take=(j,s)=>{ const st=s.summary_stats||{};
+      by[j.id]={src:s.id||"",name:s.display_name||"",issnl:s.issn_l||"",cited:numOr(st["2yr_mean_citedness"]),h:numOr(st.h_index),apc:numOr(s.apc_usd),oa:!!s.is_oa,doaj:!!s.is_in_doaj};
+      done.add(j.id); };
+    try{
+      const withIssn=list.filter(j=>fmtIssn(j.issn));
+      for(let i=0;i<withIssn.length;i+=50){
+        const chunk=withIssn.slice(i,i+50);
+        const r=await getJSON(`https://api.openalex.org/sources?filter=issn:${chunk.map(j=>fmtIssn(j.issn)).join("|")}&select=${FIELDS}&per-page=200`);
+        const res=arr(r.results);
+        for(const j of chunk){
+          const n=normIssn(j.issn);
+          const hits=res.filter(s=>normIssn(s.issn_l)===n||arr(s.issn).some(x=>normIssn(x)===n))
+            .sort((a,b)=>(numOr((b.summary_stats||{}).h_index)||0)-(numOr((a.summary_stats||{}).h_index)||0));
+          if(hits[0]) take(j,hits[0]);
+        }
+      }
+      // journals without an ISSN, or whose ISSN OpenAlex does not know: look them up by exact name
+      for(const j of list.filter(j=>!done.has(j.id)).slice(0,25)){
+        const r=await getJSON(`https://api.openalex.org/sources?search=${encodeURIComponent(j.name)}&select=${FIELDS}&per-page=8`);
+        const s=arr(r.results).find(x=>normName(x.display_name)===normName(j.name));
+        if(s) take(j,s);
+      }
+      this.data={at:Date.now(),by}; this.save();
+    }catch(e){ this.err=String(e&&e.message||e); }
+    finally{ this.busy=false; paintMetrics(); Journals.render(); }
+  }
+};
+function ago(t){ const d=Math.floor((Date.now()-t)/864e5); return d<1?"today":d===1?"yesterday":d+" days ago"; }
+function paintMetrics(){
+  const el=$("#jr-metrics"), n=Object.keys(Metrics.data.by).length;
+  if(Metrics.busy){ el.textContent="Asking OpenAlex for citation impact..."; return; }
+  const base=Metrics.data.at?`Citation impact for ${n} journal${n===1?"":"s"} from OpenAlex, updated ${ago(Metrics.data.at)}.`:"Citation impact has not been fetched yet.";
+  el.textContent=base+(Metrics.err?` Last try failed: ${Metrics.err}.`:"");
+}
+
+const Journals = {
+  over:{}, added:[], deleted:[], scopes:new Set(), editing:null,
+  async init(){
+    $("#jr-scopes").innerHTML = SCOPES.map(s=>`<button class="chip" data-s="${s}" aria-pressed="false">${s}</button>`).join("");
+    $("#jr-scopes").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const s=b.dataset.s;this.scopes.has(s)?this.scopes.delete(s):this.scopes.add(s);b.setAttribute("aria-pressed",this.scopes.has(s));this.render();});
+    ["#jr-if","#jr-weeks","#jr-oa","#jr-apc","#jr-q","#jr-sort"].forEach(s=>$(s).addEventListener("input",()=>this.render()));
+    $("#jr-table").addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(tr)this.edit(tr.dataset.id);});
+    $("#jr-table").addEventListener("keydown",e=>{if(e.key==="Enter"){const tr=e.target.closest("tr[data-id]");if(tr)this.edit(tr.dataset.id);}});
+    $("#jr-add").addEventListener("click",()=>this.edit(null));
+    $("#jr-fetch").addEventListener("click",()=>Metrics.fetch(this.list()));
+    $("#jr-key").addEventListener("click",()=>{ if(setOAKey()&&OAKEY()) Metrics.fetch(this.list()); });
+    Finder.init();
+    $("#jr-all").addEventListener("click",()=>{this.whole=!this.whole;this.render()});
+    $("#jr-reset").addEventListener("click",async()=>{ if(!confirm("Remove all your edits, additions and deletions?"))return; this.over={};this.added=[];this.deleted=[];await this.save();this.render();toast("Back to defaults"); });
+    $("#jr-form").addEventListener("submit",e=>{ if(e.submitter && e.submitter.value==="save"){ e.preventDefault(); this.commit(); } });
+    $("#jf-del").addEventListener("click",()=>this.remove());
+    Metrics.load(); paintMetrics();
+    this.render();
+    const saved = await Store.get("journals",{over:{},added:[],deleted:[]});
+    const sv=saved&&typeof saved==="object"?saved:{};
+    this.over=sv.over&&typeof sv.over==="object"&&!Array.isArray(sv.over)?sv.over:{};
+    this.added=Array.isArray(sv.added)?sv.added.filter(j=>j&&typeof j==="object"&&j.id&&j.name):[];
+    this.deleted=Array.isArray(sv.deleted)?sv.deleted:[];
+    $("#jr-sync").textContent = Store.label();
+    this.render();
+    if(Metrics.stale() && navigator.onLine!==false) Metrics.fetch(this.list());
+  },
+  list(){ return [...J0.filter(j=>!this.deleted.includes(j.id)).map(j=>this.over[j.id]?{...j,...this.over[j.id],edited:true}:j), ...this.added.map(j=>({...j,edited:true}))]
+    .map(j=>({...j,scope:arr(j.scope)})); },
+  impact(j){ const m=Metrics.of(j); return m&&m.cited!=null ? m.cited : (j.if>0 ? j.if : null); },
+  apcOf(j){ if(j.model==="diamond") return {v:0,src:""}; const m=Metrics.of(j);
+    if(!j.edited && m && m.apc!=null && m.apc>0) return {v:m.apc,src:"OpenAlex (DOAJ)"};
+    return {v:j.apc||0,src:j.edited?"your value":"approximate list price"}; },
+  async save(){ await Store.set("journals",{over:this.over,added:this.added,deleted:this.deleted}); },
+  render(){
+    const minIF=+$("#jr-if").value, wk=+$("#jr-weeks").value, oa=$("#jr-oa").value, apc=parseNum($("#jr-apc").value), q=$("#jr-q").value.trim().toLowerCase(), sort=$("#jr-sort").value;
+    const nf=(minIF>0)+(wk<12)+(oa!=="any")+(isFinite(apc)?1:0); $("#jr-fsum").textContent=nf?nf+" on":"";
+    $("#jr-if-v").textContent=minIF; $("#jr-weeks-v").textContent= wk>=12?"any":wk;
+    const imp=j=>this.impact(j);
+    let L=this.list().filter(j=>{
+      if(this.scopes.size && !j.scope.some(s=>this.scopes.has(s))) return false;
+      if(minIF>0 && (imp(j)??-1)<minIF) return false;
+      if(wk<12 && (j.weeks||99)>wk) return false;
+      if(oa==="oa" && j.model==="hybrid") return false;
+      if(oa==="free" && j.model==="gold") return false;
+      if(isFinite(apc) && j.model!=="diamond" && this.apcOf(j).v>apc && oa!=="free") return false;
+      if(q && !(j.name.toLowerCase().includes(q)||(j.pub||"").toLowerCase().includes(q))) return false;
+      return true;
+    });
+    L.sort((a,b)=> sort==="if"? (imp(b)??-1)-(imp(a)??-1) : sort==="apc"? this.apcOf(a).v-this.apcOf(b).v : sort==="weeks"? (a.weeks||99)-(b.weeks||99) : a.name.localeCompare(b.name));
+    $("#jr-count").textContent = `${L.length} journal${L.length===1?"":"s"} match.`;
+    const model = m => m==="diamond"?`<span class="oa-diamond">Diamond OA</span>`: m==="gold"?`<span class="oa-gold">Gold OA</span>`:"Hybrid";
+    const impCell = j => { const m=Metrics.of(j), own=j.if>0?`<br><small style="color:var(--muted)" title="Your own value">your IF ${fmt(j.if,3)}</small>`:"";
+      return m&&m.cited!=null ? `<span title="OpenAlex 2-year mean citedness${m.h!=null?", h-index "+m.h:""}">${m.cited.toFixed(1)}</span>${own}` : (own?own.replace(/^<br>/,""):`<span style="color:var(--muted)">-</span>`); };
+    const apcCell = j => { const a=this.apcOf(j); return j.model==="diamond"?"free":`<span title="${esc(a.src)}">$${Number(a.v||0).toLocaleString("en-US")}</span>`; };
+    $("#jr-table").innerHTML = `<thead><tr><th>Journal</th><th class="r" title="OpenAlex 2-year mean citedness">Cites/paper, 2 y</th><th>Access</th><th class="r">APC</th><th class="r">Weeks</th></tr></thead><tbody>`+
+      (L.length? L.slice(0,this.whole?1e9:15).map(j=>`<tr data-id="${j.id}" tabindex="0" style="cursor:pointer"><td>${esc(j.name)}<br><small style="color:var(--muted)">${esc(j.pub||"")}${j.issn?" · ISSN "+esc(j.issn):""}</small> ${j.scope.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</td><td class="r num" data-l="Cites/paper">${impCell(j)}</td><td data-l="Access">${model(j.model)}</td><td class="r num" data-l="APC">${apcCell(j)}</td><td class="r num" data-l="Weeks">${j.weeks?"~"+j.weeks:"-"}</td></tr>`).join("")
+       : `<tr><td colspan="5" class="empty">No journal fits every filter. Loosen the citation or speed limits.</td></tr>`)+"</tbody>";
+    const b=$("#jr-all"); b.hidden=L.length<=15; b.textContent=this.whole?"Show the first 15":`Show all ${L.length}`;
+  },
+  edit(id){
+    this.editing=id;
+    const j = id ? this.list().find(x=>x.id===id) : {name:"",pub:"",issn:"",if:"",model:"hybrid",apc:"",weeks:"",scope:[]};
+    $("#jr-dlg-title").textContent = id?"Edit journal":"Add journal";
+    $("#jf-name").value=j.name; $("#jf-pub").value=j.pub||""; $("#jf-issn").value=j.issn||""; $("#jf-if").value=j.if>0?j.if:""; $("#jf-model").value=j.model; $("#jf-apc").value=j.apc; $("#jf-weeks").value=j.weeks; $("#jf-scope").value=j.scope.join(", ");
+    $("#jf-del").style.display = id?"":"none";
+    $("#jf-find").value=""; $("#jf-hits").innerHTML="";
+    $("#jr-dlg").showModal();
+  },
+  async commit(){
+    const v={name:$("#jf-name").value.trim(),pub:$("#jf-pub").value.trim(),issn:fmtIssn($("#jf-issn").value)||$("#jf-issn").value.trim(),if:parseNum($("#jf-if").value)||null,model:$("#jf-model").value,apc:parseNum($("#jf-apc").value)||0,weeks:parseNum($("#jf-weeks").value)||null,scope:$("#jf-scope").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean)};
+    if(!v.name){ $("#jf-name").focus(); return; }
+    const id=this.editing;
+    if(!id) this.added.push({id:"u"+Date.now(),...v});
+    else if(id.startsWith("u")){ const i=this.added.findIndex(x=>x.id===id); this.added[i]={id,...v}; }
+    else this.over[id]=v;
+    $("#jr-dlg").close(); this.render(); await this.save(); toast("Saved");
+    if(!id||v.issn) { const j=this.list().find(x=>x.name===v.name); if(j&&!Metrics.of(j)&&navigator.onLine!==false) Metrics.fetch(this.list()); }
+  },
+  async remove(){
+    const id=this.editing; if(!id) return;
+    if(id.startsWith("u")) this.added=this.added.filter(x=>x.id!==id); else { this.deleted.push(id); delete this.over[id]; }
+    $("#jr-dlg").close(); this.render(); await this.save(); toast("Journal removed");
+  }
+};
+
+Journals.init();
+(()=>{const m=document.getElementById("menu"),b=document.getElementById("moreBtn");if(!m||!b)return;const shut=()=>{m.classList.remove("open");b.setAttribute("aria-expanded","false")};
+  b.addEventListener("click",e=>{e.stopPropagation();b.setAttribute("aria-expanded",m.classList.toggle("open"))});document.addEventListener("click",shut);document.addEventListener("keydown",e=>{if(e.key==="Escape")shut()})})();
+</script>
+</body>
+</html>

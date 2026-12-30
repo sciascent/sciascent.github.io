@@ -1,0 +1,5 @@
+system,atoms,qm_atoms,timestep_fs,software,version,partition,nodes,cores,gpus,mpi_ranks,omp_threads,ns_per_day,steps_per_day,date,flags,project,notes
+Lysozyme in water,35120,,2,GROMACS,2024.3,cpu,1,128,,64,2,186,,2026-12-20,-npme 16,Lysozyme folding,
+Lysozyme in water,35120,,2,GROMACS,2024.3,cpu,2,256,,128,2,297,,2026-12-20,-npme 32,Lysozyme folding,
+Lysozyme in water,35120,,2,GROMACS,2024.3,gpu,1,32,4,4,8,412,,2026-12-20,-nb gpu -pme gpu -npme 1,Lysozyme folding,mean of 3 runs
+"Lysozyme active site, QM/MM",35120,84,,CP2K,2024.1,cpu,2,256,,64,4,,3100,2026-12-21,PBE DZVP,Lysozyme folding,

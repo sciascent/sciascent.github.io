@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="suite-theme.js" data-suite-theme></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Apps for computational and experimental (bio)chemists: a lab notebook with protocols and computational pipelines, a literature hub, a workbench for HPC jobs, bench calculators, assay fitting and inventory, a structure studio and a paper kit. Your data stays in your browser.">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/control-center-192.png">
+<link rel="apple-touch-icon" href="icons/control-center-192.png">
+<title>SciAscent</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:var(--t-bg,#000000);--surface:var(--t-surface,#131316);--field:var(--t-field,#0F0F12);--ink:var(--t-ink,#F2F2F4);
+  --muted:var(--t-muted,#9D9DA5);--faint:var(--t-faint,#28282E);--edge:var(--t-edge,#3B3B43);--accent:var(--t-accent,#EBA8E4);
+  --accent2:var(--t-accent2,#A7CBF4);--on-grad:var(--t-on-grad,#17161C);
+  --grad:linear-gradient(90deg,var(--t-grad1,#F0A8DC) 0%,var(--t-grad2,#C9B6EF) 50%,var(--t-grad3,#A6CCF5) 100%);
+  --font:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;color:var(--ink);font-family:var(--font);line-height:1.5;
+  background-color:var(--bg);
+  background-image:linear-gradient(172deg,var(--t-head,#5A4360) 0%,var(--t-head2,#352C3F) 120px,var(--t-head3,#15121A) 300px,var(--t-bg,#000) 460px);
+  background-repeat:no-repeat;background-size:100% 480px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.wrap{max-width:1040px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 16px calc(48px + env(safe-area-inset-bottom,0px))}
+.hero{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin:0 0 28px}
+h1{margin:0;font-weight:500;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.1;letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:16px}.brand .mark{height:52px}.brand h1{font-weight:400!important}.brand strong{font-weight:600}
+.lede{margin:14px 0 0;color:var(--muted);max-width:60ch;font-size:1.02rem}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:12px 18px;min-height:48px;text-decoration:none;font-weight:500;border:1.5px solid var(--edge);background:var(--bg)}
+.btn.primary{background:var(--grad);border-color:transparent;color:var(--on-grad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.suite{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--faint);border-radius:20px;padding:18px;text-decoration:none;min-height:100%}
+.suite:hover{border-color:var(--edge)}
+.suite .top{display:flex;gap:14px;align-items:center}
+.suite img{width:52px;height:52px;border-radius:16px;background:var(--t-headicon,#241E2B);flex:0 0 auto}
+.suite h2{margin:0;font-size:1.2rem;font-weight:500}
+.suite p{margin:0;color:var(--muted);font-size:.92rem}
+.apps{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.apps span{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--field);border:1px solid var(--faint)}
+.suite[hidden]{display:none}
+section.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:28px}
+.note{background:var(--surface);border:1px solid var(--faint);border-radius:20px;padding:18px}
+.note h3{margin:0 0 6px;font-size:1rem;font-weight:500;color:var(--accent)}
+.note p{margin:0;color:var(--muted);font-size:.9rem}
+.note p+p{margin-top:8px}
+.note code{font-family:"Roboto Mono",ui-monospace,Menlo,monospace;font-size:.85em;color:var(--ink)}
+footer{margin-top:28px;color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px 18px}
+footer a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="brand">{{MARK}}<h1><strong>Sci</strong>Ascent</h1></div>
+      <p class="lede">Small apps for day-to-day research in computational and experimental (bio)chemistry: notes, protocols, pipelines and deadlines, literature, HPC calculations or bench work, structures, and figures. Choose the apps you want to see in Main. They run on a phone or a desktop, work offline once opened, and keep your data in your own browser.</p>
+    </div>
+    <div class="cta"><a class="btn primary" href="control-center.html">Open Main</a></div>
+  </div>
+
+  <main class="grid" id="suites">
+    <a class="suite" href="lab-notebook.html" data-suite="lab-notebook">
+      <div class="top"><img src="icons/lab-notebook-192.png" alt=""><div><h2>Lab notebook</h2><p>What you did, decided and still have to do.</p></div></div>
+      <div class="apps"><span>Research log and meetings</span><span>Idea board</span><span>Protocols with timers</span><span>Deadlines</span></div>
+    </a>
+    <a class="suite" href="literature-hub.html" data-suite="literature-hub">
+      <div class="top"><img src="icons/literature-hub-192.png" alt=""><div><h2>Literature hub</h2><p>Papers you keep, what connects them, and who cites you.</p></div></div>
+      <div class="apps"><span>Paper library (Crossref)</span><span>Topic map</span><span>Literature radar (OpenAlex)</span><span>Citation tracker</span></div>
+    </a>
+    <a class="suite" href="hpc-workbench.html" data-suite="hpc-workbench">
+      <div class="top"><img src="icons/hpc-workbench-192.png" alt=""><div><h2>Workbench</h2><p>HPC jobs on one side, the bench on the other.</p></div></div>
+      <div class="apps"><span>Calculation tracker</span><span>SLURM and PBS scripts</span><span>Benchmark log</span><span>Command vault</span><span>Calculators</span><span>Assay fitting</span><span>Inventory and freezer boxes</span></div>
+    </a>
+    <a class="suite" href="structure-studio.html" data-suite="structure-studio">
+      <div class="top"><img src="icons/structure-studio-192.png" alt=""><div><h2>Structure studio</h2><p>Look at structures, set up QM/MM, and catch new entries.</p></div></div>
+      <div class="apps"><span>3D viewer (3Dmol.js)</span><span>QM/MM region builder</span><span>Structure watcher (PDB, UniProt)</span></div>
+    </a>
+    <a class="suite" href="paper-kit.html" data-suite="paper-kit">
+      <div class="top"><img src="icons/paper-kit-192.png" alt=""><div><h2>Paper kit</h2><p>From data to figure to journal.</p></div></div>
+      <div class="apps"><span>Mechanism schemes</span><span>Python plot guide, with lab data plots</span><span>Journal selector</span></div>
+    </a>
+  </main>
+
+  <section class="more">
+    <div class="note"><h3>Your data stays with you</h3><p>Everything you enter is saved in this browser, on this device. Nothing is sent anywhere except the lookups you ask for (RCSB PDB, UniProt, AlphaFold DB, PubChem, Crossref and OpenAlex), and each page tells the browser to refuse any other address. Offline mode, per-service switches, a log of every lookup and encrypted backups are in Main under Settings, Privacy. There are no accounts, cookies or analytics.</p></div>
+    <div class="note"><h3>Back it up</h3><p>Browsers can clear site data, Safari after about a week without a visit. Download as one file from Main's Backup tab now and then; it restores on any device.</p><p>Running the suites from your own folder with <code>serve_apps.py</code> adds automatic dated backups.</p></div>
+    <div class="note"><h3>Looks</h3><p>Dark, light or matching your device, in five classic palettes, six neon ones named after things that glow, in the lab and in the sky, or a gradient of your own. Pick them in Main under Settings; every suite follows.</p></div>
+  </section>
+
+  <footer>
+    <span>Free software under the MIT licence.</span>
+    <a href="https://3dmol.org" target="_blank" rel="noopener">Structures drawn with 3Dmol.js</a>
+    <a id="source" href="#" hidden target="_blank" rel="noopener">Source code and citation</a>
+  </footer>
+</div>
+<script>
+(function(){
+  /* show optional suites only when their page is in this folder */
+  document.querySelectorAll(".suite[hidden]").forEach(a=>{
+    if(!/^https?:$/.test(location.protocol)) return;
+    fetch(a.getAttribute("href"),{method:"HEAD",cache:"no-store"}).then(r=>{if(r.ok)a.hidden=false}).catch(()=>{});
+  });
+  /* on GitHub Pages, link back to the repository */
+  const m=/^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname);
+  if(m){const repo=location.pathname.split("/").filter(Boolean)[0];const a=document.getElementById("source");
+    a.href="https://github.com/"+m[1]+"/"+(repo&&!/\.html$/.test(repo)?repo:m[1]+".github.io");a.hidden=false}
+  if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol.startsWith("http")){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("suite-sw.js").catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
