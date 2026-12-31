@@ -11,7 +11,8 @@ someone opens it. What differs from the pages in the installed apps:
   - no connection to GitHub: a demo is no place to paste a key. The other lookups work.
   - no service worker and no web manifest, so nothing old is kept after an update.
   - PDB entry 1HVR comes along, kept in the structure viewer.
-  - frame.js keeps focus and scrolling inside the frame, so that the page around the demo stays still.
+  - frame.js keeps focus and scrolling inside the frame, so that the page around the demo stays still. It also notes that somebody
+    used the demo by hand, because then the tour of the website does not start it afresh.
 
 lib/ gets the parts of the app that the figures of the home page use (steps, benchmarks, QM region) and
 the invented benchmarks they work on.
@@ -42,7 +43,7 @@ PDB = ROOT / "tools" / "data" / "1HVR.pdb"
 DEMO_JS = r"""/* The live demo of sciascent.github.io: fills the app with invented data. Written by source/tools/web_demo.py. */
 (function () {
   "use strict";
-  var W = window, MARK = "demo.filled", LIFE = 12 * 36e5, DAY = 864e5, VERSION = __VERSION__, T0 = __T0__, D0 = "__D0__", SEED = __SEED__, PDB = __PDB__;
+  var W = window, MARK = "demo.filled", HAND = "demo.touched", LIFE = 12 * 36e5, DAY = 864e5, VERSION = __VERSION__, T0 = __T0__, D0 = "__D0__", SEED = __SEED__, PDB = __PDB__;
   var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var stay = /^(suite\.theme$|demo\.|site\.)/;                    // the look, and what the website itself keeps
 
@@ -59,17 +60,19 @@ DEMO_JS = r"""/* The live demo of sciascent.github.io: fills the app with invent
   }
   /* what is off for computational work and for the bench; the app itself has a checkbox for each */
   var OFF = { comp: ["protocols", "assays", "inventory"], exp: ["pipelines", "jobs", "scripts", "bench", "commands", "qmmm"], all: [] };
-  function show(kind) { var off = {}; (OFF[kind] || []).forEach(function (id) { off[id] = 1; }); localStorage.setItem("suite.apps", JSON.stringify({ off: off, at: Date.now() })); }
+  function show(kind) { if (shown() === kind && get("suite.apps")) return; var off = {}; (OFF[kind] || []).forEach(function (id) { off[id] = 1; }); localStorage.setItem("suite.apps", JSON.stringify({ off: off, at: Date.now() })); }
   function shown() {
     var o = {}; try { o = JSON.parse(localStorage.getItem("suite.apps")).off || {}; } catch (e) { /* nothing chosen */ }
     var key = function (L) { return L.slice().sort().join(); }, now = key(Object.keys(o).filter(function (k) { return o[k]; })); return Object.keys(OFF).filter(function (k) { return key(OFF[k]) === now; })[0] || "";
   }
+  /* the same moment as last time if that was just now: then only what was changed is written, and a page that is open has little to draw again */
   function fill(kind) {
-    var now = Date.now(), d = new Date(), day = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12), days = Math.round((day - Date.parse(D0 + "T12:00Z")) / DAY), k, i, old = [];
-    for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (!stay.test(k)) old.push(k); }
+    var now = Date.now(), m = null; try { m = JSON.parse(get(MARK)); } catch (e) { /* damaged */ } if (m && m.v === VERSION && now - m.at >= 0 && now - m.at < 8 * 6e4) now = m.at;
+    var d = new Date(now), day = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12), days = Math.round((day - Date.parse(D0 + "T12:00Z")) / DAY), k, i, old = [];
+    for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (!stay.test(k) && !(k in SEED) && k !== "suite.apps") old.push(k); }
     old.forEach(function (x) { localStorage.removeItem(x); });
-    for (k in SEED) localStorage.setItem(k, typeof SEED[k] === "string" ? SEED[k] : JSON.stringify(today(SEED[k], now - T0, days)));
-    show(kind);
+    for (k in SEED) { i = typeof SEED[k] === "string" ? SEED[k] : JSON.stringify(today(SEED[k], now - T0, days)); if (get(k) !== i) localStorage.setItem(k, i); }
+    show(kind || "all"); localStorage.removeItem(HAND);
     localStorage.setItem(MARK, JSON.stringify({ at: now, v: VERSION }));
   }
   /* only an empty browser, or one that this demo filled, is filled */
@@ -80,7 +83,10 @@ DEMO_JS = r"""/* The live demo of sciascent.github.io: fills the app with invent
   }
   function check() {
     var m = null; try { m = JSON.parse(get(MARK) || "null"); } catch (e) { /* damaged */ }
-    if ((!m || m.v !== VERSION || Date.now() - m.at > LIFE) && mine()) fill();
+    if (!mine()) return;
+    if (!m || m.v !== VERSION || Date.now() - m.at > LIFE) fill();
+    /* the tour begins with fresh data and with everything in sight. What somebody changed by hand stays (frame.js notes that) */
+    else if (/[?&]fresh=1/.test(location.search)) { if (get(HAND)) show("all"); else fill(); }
   }
   try { check(); } catch (e) { /* storage is blocked: the app opens empty */ }
 
@@ -114,6 +120,9 @@ FRAME_JS = r"""/* Inside a page of the website, the app must not move that page.
 (function () {
   "use strict";
   var top = null; try { top = window.top !== window && !window.top.SuiteLink && window.top.document ? window.top : null; } catch (e) { /* framed elsewhere */ }
+  /* a real finger, mouse or key, and not the tour */
+  function hand(e) { if (e.isTrusted && !(top && top.demoTouring)) try { if (!localStorage.getItem("demo.touched")) localStorage.setItem("demo.touched", "1"); } catch (x) { /* storage is blocked */ } }
+  window.addEventListener("pointerdown", hand, true); window.addEventListener("keydown", hand, true);
   if (!top) return;
   var focus = HTMLElement.prototype.focus, into = Element.prototype.scrollIntoView;
   HTMLElement.prototype.focus = function (o) { if (top.demoTouring) return; focus.call(this, Object.assign({ preventScroll: true }, o)); };
@@ -153,8 +162,9 @@ def demo_js():
             "added": t0 - 5 * seed.DAY, "updated": t0 - 5 * seed.DAY}
     data["structlib.v1"] = {"items": [item], "preps": []}
     data["benchlog.v1"]["runs"] += benchmarks()
+    data["structviewer.prefs"] = dict(data.get("structviewer.prefs") or {}, tip=1)          # no tip about the mouse, or about two fingers, on a screen that may be either
     js = DEMO_JS
-    for k, v in {"__VERSION__": json.dumps(build.VERSION + "-1"), "__T0__": str(t0), "__D0__": d0, "__SEED__": json.dumps(data, ensure_ascii=False), "__PDB__": json.dumps(sid)}.items():
+    for k, v in {"__VERSION__": json.dumps(build.VERSION + "-2"), "__T0__": str(t0), "__D0__": d0, "__SEED__": json.dumps(data, ensure_ascii=False), "__PDB__": json.dumps(sid)}.items():
         js = js.replace(k, v, 1)
     return js
 

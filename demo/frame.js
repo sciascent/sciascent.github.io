@@ -2,6 +2,9 @@
 (function () {
   "use strict";
   var top = null; try { top = window.top !== window && !window.top.SuiteLink && window.top.document ? window.top : null; } catch (e) { /* framed elsewhere */ }
+  /* a real finger, mouse or key, and not the tour */
+  function hand(e) { if (e.isTrusted && !(top && top.demoTouring)) try { if (!localStorage.getItem("demo.touched")) localStorage.setItem("demo.touched", "1"); } catch (x) { /* storage is blocked */ } }
+  window.addEventListener("pointerdown", hand, true); window.addEventListener("keydown", hand, true);
   if (!top) return;
   var focus = HTMLElement.prototype.focus, into = Element.prototype.scrollIntoView;
   HTMLElement.prototype.focus = function (o) { if (top.demoTouring) return; focus.call(this, Object.assign({ preventScroll: true }, o)); };
