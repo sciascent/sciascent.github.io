@@ -157,7 +157,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero-line { max-width: 17em; margin: 0 0 18px; font-size: clamp(1.375rem, 2.3vw, 1.875rem); line-height: 1.25; letter-spacing: -.015em; }
 .hero-sub { max-width: 31em; margin: 0 0 30px; color: var(--muted); }
 .hero-facts { max-width: 31em; margin: 20px 0 0; color: var(--muted); font-size: .9375rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.installs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 35rem; margin: 0; padding: 0; list-style: none; }
+.installs .btn { display: grid; justify-content: start; justify-items: start; gap: 1px; padding: 9px 18px 10px; line-height: 1.3; } .installs b { font-weight: 500; } .installs span { color: var(--muted); font-size: .8125rem; font-weight: 400; } .installs .btn-main span { color: inherit; }
+@media (max-width: 519.98px) { .installs { display: grid; grid-template-columns: 1fr 1fr; } .installs .btn { padding-inline: 14px; } }
 @media (min-width: 900px) and (max-height: 700px) { .hero-in { padding-bottom: 5vh; } }
 @media (max-width: 899.98px) {
   .hero-in { align-self: start; padding-top: calc(var(--bar) + 30px); padding-bottom: 340px; }
@@ -362,6 +364,10 @@ pre { margin: 0; padding: 16px 18px; border: 1px solid var(--hair); border-radiu
 .sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; margin: 0; font-size: .875rem; } .sum span { grid-column: 1 / -1; } .sum code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 code { font-family: var(--mono); font-size: .92em; }
 .get-check { margin: 26px 0 0; color: var(--muted); } .get-check a { color: var(--accent); }
+.get-box { width: min(94vw, 35rem); max-height: 92vh; max-height: 92dvh; overflow-y: auto; padding: clamp(22px, 4vw, 34px); border: 1px solid var(--edge); border-radius: 26px; background: var(--raised); color: var(--ink); } .get-box::backdrop { background: rgba(0, 0, 0, .74); }
+.get-box h2 { margin: 0 0 12px; font-size: clamp(1.375rem, 3vw, 1.75rem); } .get-box p { margin: 0 0 16px; color: var(--muted); } .get-box .started { color: var(--ink); } .get-box a:not(.btn) { color: var(--accent); } .get-box .steps { color: var(--muted); } .get-box .steps b { color: var(--ink); font-weight: 500; }
+.scan { display: flex; align-items: center; gap: 18px; margin: 0 0 20px; } .scan img { flex: none; width: 116px; height: 116px; border-radius: 12px; } .scan p { margin: 0; } .on-phone .scan { display: none; }
+.get-end { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; } .get-end form { margin: 0 0 0 auto; }
 .get-hpc { display: grid; gap: 22px 56px; margin-top: 52px; padding-top: 34px; border-top: 1px solid var(--hair); } .get-hpc h3 { margin-bottom: 10px; } .get-hpc p { color: var(--muted); } .get-hpc a { color: var(--accent); }
 .cmds { min-width: 0; align-self: center; } .cmds p { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 0 0 10px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--field); font-size: .875rem; } .cmds code { overflow-x: auto; white-space: nowrap; color: var(--ink); scrollbar-width: none; }
 .maker { max-width: 46em; margin: 56px 0 0; color: var(--muted); } .maker a { color: var(--ink); }

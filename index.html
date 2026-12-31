@@ -11,11 +11,15 @@ scripts: [scene.js, device.js, figures.js]
       <h1 id="hero-name">{% include wordmark.html %}</h1>
       <p class="hero-line">Your calculations, bench work and papers, in one app.</p>
       <p class="hero-sub">A research app for phones and computers, made for computational and experimental chemistry and biochemistry. It works offline, needs no account and keeps your data on your own devices.</p>
-      <div class="actions">
-        <a class="btn btn-main" id="get-mine" href="#download">Download</a>
-        <a class="btn" href="#demo">Try it here</a>
-      </div>
-      <p class="hero-facts" id="get-any">Version {{ site.version }}, for <a data-os="android" href="{{ site.apk | relative_url }}" download>Android</a>, <a data-os="ios" href="{{ site.ios | relative_url }}">iPhone and iPad</a>, <a data-os="windows" href="{{ site.windows | relative_url }}">Windows</a> and <a data-os="mac" href="#get-mac">Mac</a>. Free, under the <a href="{{ site.license.url }}">{{ site.license.name }}</a>.</p>
+      <h2 class="vh">Install SciAscent</h2>
+      <ul class="installs" id="installs" role="list">
+        <li><a class="btn" data-get="android" href="{{ site.apk | relative_url }}" download><b>Android</b><span>{{ site.apk_size }}</span></a></li>
+        <li><a class="btn" data-get="ios" href="{{ site.ios | relative_url }}"><b>iPhone and iPad</b><span>from Safari</span></a></li>
+        <li><a class="btn" data-get="windows" href="{{ site.windows | relative_url }}" download><b>Windows</b><span>{{ site.windows_size }}</span></a></li>
+        <li><a class="btn" data-get="mac" href="{{ site.mac | relative_url }}" download><b>Mac, Apple chip</b><span>{{ site.mac_size }}</span></a></li>
+        <li><a class="btn" data-get="intel" href="{{ site.mac_intel | relative_url }}" download><b>Mac, Intel</b><span>{{ site.mac_intel_size }}</span></a></li>
+      </ul>
+      <p class="hero-facts">Version {{ site.version }}, free, under the <a href="{{ site.license.url }}">{{ site.license.name }}</a>. Or <a href="#demo">try it on this page</a> first.</p>
     </div>
   </section>
 
@@ -203,25 +207,25 @@ scripts: [scene.js, device.js, figures.js]
         <div class="get-one" id="get-android">
           <h3>Android</h3>
           <p>Android 8.0 or newer, {{ site.apk_size }}. It asks for Internet access, for the lookups, and on Android 9 and older for leave to save files. Nothing else.</p>
-          <a class="btn btn-main" href="{{ site.apk | relative_url }}" download>Download for Android</a>
+          <a class="btn btn-main" data-get="android" href="{{ site.apk | relative_url }}" download>Download for Android</a>
           <p>Open the file on the phone and allow the install. Android warns about every app that does not come from the Play Store. <a href="{{ '/guide/#warnings' | relative_url }}">Why it is not there</a>.</p>
         </div>
         <div class="get-one" id="get-ios">
           <h3>iPhone and iPad</h3>
           <p>iOS 16.4 or newer, about 10 MB. It is installed from Safari instead of the App Store, and works offline like the others.</p>
-          <a class="btn btn-main" href="{{ site.ios | relative_url }}">Install on iPhone or iPad</a>
+          <a class="btn btn-main" data-get="ios" href="{{ site.ios | relative_url }}">Install on iPhone or iPad</a>
           <p>Open this page in Safari on the device; the button shows the three steps. If you delete the app, your data and its backups go with it, so <a href="{{ '/guide/#iphone-copy' | relative_url }}">keep a copy elsewhere</a>.</p>
         </div>
         <div class="get-one" id="get-windows">
           <h3>Windows</h3>
           <p>Windows 10 or 11, 64-bit, {{ site.windows_size }}. It installs for you only, so no administrator is needed.</p>
-          <a class="btn btn-main" href="{{ site.windows | relative_url }}">Download for Windows</a>
+          <a class="btn btn-main" data-get="windows" href="{{ site.windows | relative_url }}" download>Download for Windows</a>
           <p>The installer has no paid certificate, so Windows may say that it protected your PC. <a href="{{ '/guide/#antivirus' | relative_url }}">What to do then</a>.</p>
         </div>
         <div class="get-one" id="get-mac">
           <h3>Mac</h3>
           <p>macOS 13 or newer. There is a file for Macs with an Apple chip ({{ site.mac_size }}) and one for Intel ({{ site.mac_intel_size }}); About This Mac says which you have.</p>
-          <div class="pair"><a class="btn btn-main" href="{{ site.mac | relative_url }}">Download for Apple chip</a> <a class="btn" href="{{ site.mac_intel | relative_url }}">For Intel</a></div>
+          <div class="pair"><a class="btn btn-main" data-get="mac" href="{{ site.mac | relative_url }}" download>Download for Apple chip</a> <a class="btn" data-get="intel" href="{{ site.mac_intel | relative_url }}" download>For Intel</a></div>
           <p>Apple has not checked the app, because that takes a paid membership, so macOS stops it the first time. <a href="{{ '/guide/#gatekeeper' | relative_url }}">How to open it then</a>.</p>
         </div>
       </div>
@@ -240,4 +244,5 @@ scripts: [scene.js, device.js, figures.js]
       <p class="maker">SciAscent is made by <a href="{{ site.author_url }}">{{ site.author }}</a>, a computational chemist. The code is on <a href="{{ site.repo_url }}">GitHub</a>, and so is the place to <a href="{{ site.repo_url }}/issues">report a problem or ask for something</a>.</p>
     </section>
   </div>
+  {% include install.html %}
 </main>

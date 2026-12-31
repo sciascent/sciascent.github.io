@@ -50,8 +50,20 @@
   };
   D.addEventListener("click", function (e) { var b = e.target.closest("[data-copy]"); if (b) window.copyText(b.dataset.copy, b); });
 
-  /* the big button gets the file for this device. An iPad says that it is a Mac, but no Mac has a touch screen */
-  var ua = navigator.userAgent, pad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), os = /Android/i.test(ua) ? "android" : pad || /iPhone|iPod/.test(ua) ? "ios" : /Windows/i.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : "";
-  var mine = D.getElementById("get-mine"), its = os && D.querySelector('#get-any [data-os="' + os + '"]');
-  if (mine && its) { mine.textContent = os === "ios" ? "Install on " + (pad ? "iPad" : "iPhone") : "Download for " + its.textContent; mine.href = its.href; if (its.hasAttribute("download")) mine.setAttribute("download", ""); }
+  /* the button of this device stands out. An iPad says that it is a Mac, but no Mac has a touch screen */
+  var ua = navigator.userAgent, os = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Windows/i.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : "";
+  $$('#installs [data-get="' + os + '"]').forEach(function (a) { a.classList.add("btn-main"); });
+
+  /* a download: the browser gets the file, and this window shows what to do with it */
+  var box = D.getElementById("get-box");
+  if (box && box.showModal) {
+    if (os === "android") box.classList.add("on-phone");
+    D.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-get]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; var k = a.dataset.get;
+      if (k === "ios") { if (os === "ios") return; e.preventDefault(); }          /* on the device itself: the page that installs it, with its own steps */
+      $$("[data-for]", box).forEach(function (s) { s.hidden = s.dataset.for !== k; }); $$("[data-not]", box).forEach(function (s) { s.hidden = s.dataset.not === k; });
+      if (!box.open) box.showModal(); box.scrollTop = 0;
+    });
+    box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
+  }
 })();
