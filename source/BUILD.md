@@ -43,6 +43,7 @@ SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.
 | `android/` | the Java classes added to the Android side: `OneApp` (Main and the suites as screens of one task, and where Back leads), `ShareActivity` (the entry in the share menu), `Inbox` (keeps a share until the page has taken it) and `Camera`; `hooks.py` fits them into the disassembled app. `android/wrapper/` has the other classes of the app, read back from the APK, so that all of it can be read |
 | `build.py` | builds `dist/site` |
 | `tools/apk.py` | swaps the new site, icons and version into a released SciAscent APK and writes an unsigned, aligned APK |
+| `tools/release.sh` | makes the release on GitHub with the four apps and then sends the site |
 | `tools/finish.py` | the last step of a release where the key is: signs the unsigned app with it and writes the checksums |
 | `tools/sign_apk.py` | signs the APK (v2) with a passwordless key pair, or creates one |
 | `src/lib/suite-marks.json`, `tools/marks.py` | the five suite marks: each suite's object as the snow-capped summit of the logo's range, with the range's colours. Used by the launcher icons, the Apps sheet and Main's Apps view (`SuiteLink.mark(id)`). `marks.py` draws them and the ascent line of every mountain, the ones on the project map and in the backdrop included (needs shapely) |
@@ -85,7 +86,7 @@ Some launchers keep the name and icon they stored for an entry after an update. 
 
 The launcher icons are transparent since 3.1.1. Android's adaptive format needs an opaque background, so they are ordinary icons: some launchers show them as they are, others put them on a white plate, and themed (tinted) icons are not available. To go back to icons on a dark field, which look the same on every launcher, draw them with `tools/icons.py --out build/icons` and package them with `--icons build/icons/android --icon-style adaptive`.
 
-The file is always called `SciAscent.apk`, so the guide's download link does not change between versions; the version is in Main's Settings and in the `_config.yml` of the website.
+The file is always called `SciAscent.apk`, so the download link, which leads to the newest release on GitHub, does not change between versions; the version is in Main's Settings.
 
 ## The Windows app
 
@@ -104,7 +105,7 @@ To try it without packaging, run `electron build/desktop/app` on any system (`--
 
 The installer is for one user and needs no administrator. The data is in `%APPDATA%\SciAscent`, the automatic backups in `Documents\SciAscent`. Uninstalling asks before it removes the data, and never touches the backups.
 
-`SciAscent-Setup.exe` must stay under 100 MiB, the most that GitHub takes for one file of a repository. Two things that no page uses are left out for that: the WebGPU compiler and the recordings for three-dimensional sound. If a later Electron makes it larger, attach it to a release instead, and change the address in the guide's `_config.yml` and `README.md`. After each build, write the sums of all of them next to them: `(grep "^#" SHA256SUMS.txt; sha256sum SciAscent.apk SciAscent-Setup.exe SciAscent.dmg SciAscent-Intel.dmg) > sums && mv sums SHA256SUMS.txt` (its first two lines explain it to people who open it).
+Two things that no page uses are left out to keep the installer small: the WebGPU compiler and the recordings for three-dimensional sound. It is a file of a release, not of the repository, so the 100 MiB that GitHub takes for one file of a repository do not count; one of a release may have 2 GiB. The sums in `SHA256SUMS.txt` are written by `tools/release.sh`.
 
 ### Antivirus programs
 
@@ -143,7 +144,9 @@ python desktop/mac/check.py build/desktop/mac-arm64/SciAscent.app --image dist/S
 python desktop/mac/check.py build/desktop/mac-x64/SciAscent.app --image dist/SciAscent-Intel.dmg
 ```
 
-`SciAscent.dmg` is for Macs with an Apple chip, `SciAscent-Intel.dmg` for the others. One image for both would be twice as large, over the 100 MiB that GitHub takes; the Intel one is close to it already (Electron grows by a little with each version). When it no longer fits, attach the images to a release and change `mac` and `mac_intel` in the guide's `_config.yml`.
+`SciAscent.dmg` is for Macs with an Apple chip, `SciAscent-Intel.dmg` for the others. One image for both would be twice as large to download.
+
+**3D graphics.** On a Mac with an Apple chip Chromium draws only with Graphite, so `main.js` must not switch `SkiaGraphite` off there, as it does on Windows; and `libvk_swiftshader.dylib`, which draws without the graphics processor, has to stay in the package. 5.8.0 had neither, so WebGL was missing and the structure viewer and QM/MM did not work. That is why the Mac app has a version of its own, 5.8.1 (`ONLY_MAC` in `desktop/stage.py`; it no longer applies once `VERSION` in `build.py` is higher). Where there is no WebGL all the same, `without3D()` in `molstage.js` keeps the pages working and says so; `tests/test_no3d.py` looks at that.
 
 What `main.js` does differently on a Mac stands behind `MAC` there: its own menus with Command, the three buttons on the left, the menu of the icon in the Dock, files dropped on that icon, a program that stays when its last window is closed, and quitting, which waits for the pages like closing a window does. The data is in `~/Library/Application Support/SciAscent`, the automatic backups in `Documents/SciAscent`, the key for GitHub is encrypted with the Keychain.
 
@@ -176,7 +179,14 @@ python tools/web_demo.py                  # writes ../demo; ../demo/index.html, 
 
 `web_demo.py` stops with a message if a line it adapts is no longer in the source. The demo keeps its data in the browser under the address of the website, in the same places as the app. That is why `../app` runs only when it is installed (see above), and why no other copy of the app for real work may be put on sciascent.github.io.
 
-For a new release: replace the four apps, the numbers in `SHA256SUMS.txt`, `app/` and the pictures in `../screenshots` that changed (only the ones that the guide and the README show are kept there), set the version and the sizes in `_config.yml`, and run `web_demo.py`. The four apps add about 300 MB to the history each time. GitHub asks to keep a repository under 1 GB, so attach them to a release before that and put the addresses of the release in `_config.yml`.
+## Release
+
+The four apps are files of a release on GitHub, so the repository does not grow by 300 MB with every version. The buttons of the site, the QR code and the README lead to `releases/latest/download/`, which is always the newest release.
+
+1. Put what is new into an up-to-date clone: `app/`, `source/`, the pictures in `../screenshots` that changed (only the ones that the guide and the README show are kept there), and run `web_demo.py`. The apps do not go into the clone.
+2. `bash source/tools/release.sh v5.9.0 FOLDER_WITH_THE_NEW_APPS`, in the clone. It writes the sizes in `_config.yml` and the numbers in `SHA256SUMS.txt`, makes the release, downloads every file again to compare it, and only then sends the site. An app that is not in the folder stays as it is in the release before. With [gh](https://cli.github.com) signed in it needs no hands; without it, it says what to do on the page of GitHub. `--dry-run` shows what it would do.
+
+Every release holds all four files, because the links lead to the newest release only. The old addresses, such as sciascent.github.io/SciAscent.apk, are passed on by `404.html`.
 
 ## Sign
 
@@ -187,7 +197,7 @@ python tools/sign_apk.py --in dist/SciAscent-unsigned.apk --out dist/SciAscent.a
     --key key.pk8 --cert key.x509.pem
 ```
 
-When the packages were made on another computer than the one with the key, put `SciAscent-unsigned.apk` in the folder of the guide and run `python source/tools/finish.py --key key.pk8 --cert key.x509.pem` there: it checks that this is the key of the earlier releases, signs the app and writes the checksums.
+When the packages were made on another computer than the one with the key, put `SciAscent-unsigned.apk` in the folder of the guide and run `python source/tools/finish.py --key key.pk8 --cert key.x509.pem` there: it checks that this is the key of the earlier releases, signs the app and writes the checksums. `release.sh` finds the signed app there.
 
 `--genkey` creates a new pair (only for a fresh start; an app signed with a new key has to be uninstalled and reinstalled once). `apksigner sign --key key.pk8 --cert key.x509.pem ...` from the Android SDK works with the same files.
 

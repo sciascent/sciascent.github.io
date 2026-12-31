@@ -5,20 +5,18 @@ url: https://sciascent.github.io
 lang: en
 image: /assets/img/sciascent.png
 
-# The apps. The files keep their names; change the version, the sizes and SHA256SUMS.txt when a new release is made.
-version: 5.8.0
+# The apps are the files of the newest release on GitHub. They keep their names, so these links lead to the newest one by themselves.
+# source/tools/release.sh makes a release and writes the sizes here and the numbers in SHA256SUMS.txt.
+downloads: https://github.com/sciascent/sciascent.github.io/releases/latest/download/
 apk: SciAscent.apk
 apk_size: 8.7 MB
-# The Windows installer is just under the 100 MiB that GitHub takes for one file, and every new one stays in the history of the
-# repository. To keep the repository small, attach it to a release instead and write its address here:
-# https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent-Setup.exe
 windows: SciAscent-Setup.exe
 windows_size: 102 MB
-# The disk images for Macs, with an Apple chip and with an Intel processor. The same limit holds for them.
+# The disk images for Macs, with an Apple chip and with an Intel processor.
 mac: SciAscent.dmg
-mac_size: 89 MB
+mac_size: 93 MB
 mac_intel: SciAscent-Intel.dmg
-mac_intel_size: 103 MB
+mac_intel_size: 104 MB
 # iPhone and iPad: the folder with the web app (source/web/stage.py). Once people have installed it, this address must not change.
 ios: app/
 
@@ -28,7 +26,7 @@ bench_script: sciascent_bench.py
 
 repo_url: https://github.com/sciascent/sciascent.github.io
 
-# Who makes it: one sentence above the footer, and a link in it.
+# Who makes it: a link in the footer.
 author: Alexandre V. Pinto
 author_url: https://arvpinto.github.io/
 author_label: Other tools by the author

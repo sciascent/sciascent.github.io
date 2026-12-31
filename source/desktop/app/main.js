@@ -30,7 +30,7 @@ app.enableSandbox();
    whatever may be left cannot find anybody: only the hosts of the pages' own list (CONNECT in build.py) have an address here. */
 for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "disable-sync", "no-pings"]) app.commandLine.appendSwitch(s);
 app.commandLine.appendSwitch("component-updater", "url-source=https://127.0.0.1:9/");
-app.commandLine.appendSwitch("disable-features", "OptimizationHints,MediaRouter,DialMediaRouteProvider,AutofillServerCommunication,LiveCaption,OnDeviceWebSpeechAvailable,OnDeviceSpeechRecognition,SpeechRecognition,SkiaGraphite,WebGPUService");
+app.commandLine.appendSwitch("disable-features", "OptimizationHints,MediaRouter,DialMediaRouteProvider,AutofillServerCommunication,LiveCaption,OnDeviceWebSpeechAvailable,OnDeviceSpeechRecognition,SpeechRecognition" + (MAC ? "" : ",SkiaGraphite,WebGPUService"));      // a Mac has no other way to draw than Graphite: without it there is no 3D, and no structure
 /* structures are drawn without a graphics card too (a remote desktop, a virtual machine); the only pages here are our own */
 app.commandLine.appendSwitch("enable-unsafe-swiftshader");
 const HOSTS = [...new Set((/connect-src ([^;"]+)/.exec(fs.readFileSync(path.join(SITE, "control-center.html"), "utf8")) || ["", ""])[1].match(/https:\/\/[a-z0-9.-]+/g) || [])].map(u => u.slice(8));

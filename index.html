@@ -13,13 +13,13 @@ scripts: [scene.js, device.js, figures.js]
       <p class="hero-sub">A research app for phones and computers, made for computational and experimental chemistry and biochemistry. It works offline, needs no account and keeps your data on your own devices.</p>
       <h2 class="vh">Install SciAscent</h2>
       <ul class="installs" id="installs" role="list">
-        <li><a class="btn" data-get="android" href="{{ site.apk | relative_url }}" download><b>Android</b><span>{{ site.apk_size }}</span></a></li>
+        <li><a class="btn" data-get="android" href="{{ site.apk | prepend: site.downloads }}" download><b>Android</b><span>{{ site.apk_size }}</span></a></li>
         <li><a class="btn" data-get="ios" href="{{ site.ios | relative_url }}"><b>iPhone and iPad</b><span>from Safari</span></a></li>
-        <li><a class="btn" data-get="windows" href="{{ site.windows | relative_url }}" download><b>Windows</b><span>{{ site.windows_size }}</span></a></li>
-        <li><a class="btn" data-get="mac" href="{{ site.mac | relative_url }}" download><b>Mac, Apple chip</b><span>{{ site.mac_size }}</span></a></li>
-        <li><a class="btn" data-get="intel" href="{{ site.mac_intel | relative_url }}" download><b>Mac, Intel</b><span>{{ site.mac_intel_size }}</span></a></li>
+        <li><a class="btn" data-get="windows" href="{{ site.windows | prepend: site.downloads }}" download><b>Windows</b><span>{{ site.windows_size }}</span></a></li>
+        <li><a class="btn" data-get="mac" href="{{ site.mac | prepend: site.downloads }}" download><b>Mac, Apple chip</b><span>{{ site.mac_size }}</span></a></li>
+        <li><a class="btn" data-get="intel" href="{{ site.mac_intel | prepend: site.downloads }}" download><b>Mac, Intel</b><span>{{ site.mac_intel_size }}</span></a></li>
       </ul>
-      <p class="hero-facts">Version {{ site.version }}, free, under the <a href="{{ site.license.url }}">{{ site.license.name }}</a>. Or <a href="#demo">try it on this page</a> first.</p>
+      <p class="hero-facts">Free, under the <a href="{{ site.license.url }}">{{ site.license.name }}</a>. Or <a href="#demo">try it on this page</a> first.</p>
     </div>
   </section>
 
@@ -38,9 +38,11 @@ scripts: [scene.js, device.js, figures.js]
         <div class="stage">
           <div class="device" id="device">
             <div class="winbar" aria-hidden="true"><span>SciAscent</span><i></i><i></i><i></i></div>
-            <div class="screen" id="screen">
-              <iframe id="app" title="SciAscent, live demo" data-src="{{ '/demo/' | relative_url }}" loading="lazy" allow="clipboard-write"></iframe>
-              <div class="finger" id="finger" aria-hidden="true"></div>
+            <div class="screen" id="screen" data-src="{{ '/demo/' | relative_url }}">
+              <div class="splash" aria-hidden="true">{% include mark.html id="splash" %}</div>
+              <iframe title="SciAscent, live demo" tabindex="-1" allow="clipboard-write"></iframe>
+              <iframe title="SciAscent, live demo" tabindex="-1" allow="clipboard-write"></iframe>
+              <div class="finger" id="finger" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 2.2V19.4L8.6 15.2L11.6 22L14.9 20.6L11.9 13.9H18.2Z"/></svg></div>
               <button type="button" class="take" id="take" aria-label="Use the app yourself"></button>
             </div>
           </div>
@@ -200,14 +202,14 @@ scripts: [scene.js, device.js, figures.js]
 
     <section class="get wrap" id="download" aria-labelledby="get-title">
       <div class="lead">
-        <h2 id="get-title">Get SciAscent {{ site.version }}</h2>
+        <h2 id="get-title">Get SciAscent</h2>
         <p>It is the same app everywhere, with every suite and every function. A new version installs over the old one and your data stays.</p>
       </div>
       <div class="get-two">
         <div class="get-one" id="get-android">
           <h3>Android</h3>
           <p>Android 8.0 or newer, {{ site.apk_size }}. It asks for Internet access, for the lookups, and on Android 9 and older for leave to save files. Nothing else.</p>
-          <a class="btn btn-main" data-get="android" href="{{ site.apk | relative_url }}" download>Download for Android</a>
+          <a class="btn btn-main" data-get="android" href="{{ site.apk | prepend: site.downloads }}" download>Download for Android</a>
           <p>Open the file on the phone and allow the install. Android warns about every app that does not come from the Play Store. <a href="{{ '/guide/#warnings' | relative_url }}">Why it is not there</a>.</p>
         </div>
         <div class="get-one" id="get-ios">
@@ -219,13 +221,13 @@ scripts: [scene.js, device.js, figures.js]
         <div class="get-one" id="get-windows">
           <h3>Windows</h3>
           <p>Windows 10 or 11, 64-bit, {{ site.windows_size }}. It installs for you only, so no administrator is needed.</p>
-          <a class="btn btn-main" data-get="windows" href="{{ site.windows | relative_url }}" download>Download for Windows</a>
+          <a class="btn btn-main" data-get="windows" href="{{ site.windows | prepend: site.downloads }}" download>Download for Windows</a>
           <p>The installer has no paid certificate, so Windows may say that it protected your PC. <a href="{{ '/guide/#antivirus' | relative_url }}">What to do then</a>.</p>
         </div>
         <div class="get-one" id="get-mac">
           <h3>Mac</h3>
           <p>macOS 13 or newer. There is a file for Macs with an Apple chip ({{ site.mac_size }}) and one for Intel ({{ site.mac_intel_size }}); About This Mac says which you have.</p>
-          <div class="pair"><a class="btn btn-main" data-get="mac" href="{{ site.mac | relative_url }}" download>Download for Apple chip</a> <a class="btn" data-get="intel" href="{{ site.mac_intel | relative_url }}" download>For Intel</a></div>
+          <div class="pair"><a class="btn btn-main" data-get="mac" href="{{ site.mac | prepend: site.downloads }}" download>Download for Apple chip</a> <a class="btn" data-get="intel" href="{{ site.mac_intel | prepend: site.downloads }}" download>For Intel</a></div>
           <p>Apple has not checked the app, because that takes a paid membership, so macOS stops it the first time. <a href="{{ '/guide/#gatekeeper' | relative_url }}">How to open it then</a>.</p>
         </div>
       </div>
@@ -241,7 +243,6 @@ scripts: [scene.js, device.js, figures.js]
           <p><code>{{ c2 }}</code><button type="button" class="link" data-copy="{{ c2 }}">Copy</button></p>
         </div>
       </div>
-      <p class="maker">SciAscent is made by <a href="{{ site.author_url }}">{{ site.author }}</a>, a computational chemist. The code is on <a href="{{ site.repo_url }}">GitHub</a>, and so is the place to <a href="{{ site.repo_url }}/issues">report a problem or ask for something</a>.</p>
     </section>
   </div>
   {% include install.html %}

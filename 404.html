@@ -6,9 +6,21 @@ permalink: /404.html
 ---
 <main id="content">
   {% include foot-land.html %}
-  <div class="wrap">
+  <div class="wrap" id="moved" hidden>
+    <h1>The download starts now</h1>
+    <p>The apps moved to the releases on GitHub, and this address leads there. If nothing happens, <a id="moved-to" href="{{ site.repo_url }}/releases/latest">get the file here</a>.</p>
+    <p><a class="btn" href="{{ '/' | relative_url }}">Go to the start</a> <a class="btn" href="{{ '/guide/' | relative_url }}#installation">How to install it</a></p>
+  </div>
+  <div class="wrap" id="lost">
     <h1>No path leads here</h1>
     <p>This address does not exist, or it moved when SciAscent got a site of its own.</p>
     <p><a class="btn btn-main" href="{{ '/' | relative_url }}">Go to the start</a> <a class="btn" href="{{ '/guide/' | relative_url }}">Open the guide</a></p>
   </div>
 </main>
+<script>
+/* the old addresses of the apps, such as /SciAscent.apk */
+(function () {
+  var m = /\/(SciAscent(?:\.apk|-Setup\.exe|\.dmg|-Intel\.dmg))$/.exec(location.pathname); if (!m) return; var to = "{{ site.downloads }}" + m[1];
+  document.getElementById("lost").hidden = true; document.getElementById("moved").hidden = false; document.getElementById("moved-to").href = to; document.title = "SciAscent"; location.replace(to);
+})();
+</script>

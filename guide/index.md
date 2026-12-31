@@ -29,7 +29,7 @@ permalink: /guide/
   <section id="android">
     <h3>Android</h3>
     <ol>
-      <li>Download <a href="{{ site.apk | relative_url }}" download>{{ site.apk }}</a> on the phone.</li>
+      <li>Download <a href="{{ site.apk | prepend: site.downloads }}" download>{{ site.apk }}</a> on the phone.</li>
       <li>Open it and allow the install.</li>
     </ol>
     <p>Android 8.0 or newer. It warns about every app that does not come from the Play Store; <a href="#warnings">why SciAscent is not there</a>.</p>
@@ -45,7 +45,7 @@ permalink: /guide/
   <section id="windows">
     <h3>Windows</h3>
     <ol>
-      <li>Download <a href="{{ site.windows | relative_url }}">{{ site.windows }}</a>.</li>
+      <li>Download <a href="{{ site.windows | prepend: site.downloads }}">{{ site.windows }}</a>.</li>
       <li>Open it. No administrator is needed.</li>
     </ol>
     <p>Windows 10 or 11, 64-bit.</p>
@@ -53,7 +53,7 @@ permalink: /guide/
   <section id="mac">
     <h3>Mac</h3>
     <ol>
-      <li>Download the file for an <a href="{{ site.mac | relative_url }}">Apple chip</a> or for <a href="{{ site.mac_intel | relative_url }}">Intel</a>. About This Mac says which you have.</li>
+      <li>Download the file for an <a href="{{ site.mac | prepend: site.downloads }}">Apple chip</a> or for <a href="{{ site.mac_intel | prepend: site.downloads }}">Intel</a>. About This Mac says which you have.</li>
       <li>Open it and drag SciAscent onto Applications.</li>
     </ol>
     <p>macOS 13 or newer.</p>
@@ -82,8 +82,8 @@ permalink: /guide/
   <p>On a Mac: <code>shasum -a 256 {{ site.mac }}</code></p>
 </details>
 <details>
-  <summary>Updating from version 1.0 on Android</summary>
-  <p>Version 1.0 has another signature and has to be uninstalled, which deletes its data. First save a backup with Main, Backup, Download everything as one file. Then uninstall it, install the new version and restore that file from Backup.</p>
+  <summary>Updating from the first Android release</summary>
+  <p>The very first release has another signature and has to be uninstalled, which deletes its data. First save a backup with Main, Backup, Download everything as one file. Then uninstall it, install the new version and restore that file from Backup.</p>
 </details>
 
 <a id="computational-experimental-or-both"></a><a id="control-center"></a><a id="groups"></a>

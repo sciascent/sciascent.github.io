@@ -2,7 +2,7 @@
 <dialog class="get-box" id="get-box" aria-label="How to install SciAscent">
   <section data-for="android" hidden>
     <h2>SciAscent for Android</h2>
-    <p class="started">The download has started. If not, <a href="{{ site.apk | relative_url }}" download>get the file here</a>.</p>
+    <p class="started">The download has started. If not, <a href="{{ site.apk | prepend: site.downloads }}" download>get the file here</a>.</p>
     <div class="scan"><img src="{{ '/assets/img/qr-apk.svg' | relative_url }}" width="132" height="132" alt="QR code with the address of the Android file"><p>Not on your phone now? Scan this with its camera to download it there.</p></div>
     <ol class="steps">
       <li>If the browser warns about the file, choose to keep it. Then open <b>{{ site.apk }}</b> on the phone.</li>
@@ -24,7 +24,7 @@
   </section>
   <section data-for="windows" hidden>
     <h2>SciAscent for Windows</h2>
-    <p class="started">The download has started. If not, <a href="{{ site.windows | relative_url }}" download>get the file here</a>.</p>
+    <p class="started">The download has started. If not, <a href="{{ site.windows | prepend: site.downloads }}" download>get the file here</a>.</p>
     <ol class="steps">
       <li>If the browser warns about the file, choose to keep it. Then open <b>{{ site.windows }}</b>.</li>
       <li>If Windows says that it protected your PC, click <b>More info</b> and <b>Run anyway</b>.</li>
@@ -34,25 +34,25 @@
   </section>
   <section data-for="mac" hidden>
     <h2>SciAscent for Mac, Apple chip</h2>
-    <p class="started">The download has started. If not, <a href="{{ site.mac | relative_url }}" download>get the file here</a>.</p>
+    <p class="started">The download has started. If not, <a href="{{ site.mac | prepend: site.downloads }}" download>get the file here</a>.</p>
     <ol class="steps">
       <li>Open <b>{{ site.mac }}</b> and drag SciAscent onto Applications.</li>
       <li>Open SciAscent. macOS says that it could not verify it: choose <b>Done</b>.</li>
       <li>Open System Settings, <b>Privacy &amp; Security</b>, scroll down to Security and click <b>Open Anyway</b>.</li>
       <li>Confirm with your password. This is only needed the first time.</li>
     </ol>
-    <p>You need macOS 13 or newer. This file is for an M1 or later. About This Mac says which chip you have; <a href="{{ site.mac_intel | relative_url }}" data-get="intel" download>this is the one for Intel</a>.</p>
+    <p>You need macOS 13 or newer. This file is for an M1 or later. About This Mac says which chip you have; <a href="{{ site.mac_intel | prepend: site.downloads }}" data-get="intel" download>this is the one for Intel</a>.</p>
   </section>
   <section data-for="intel" hidden>
     <h2>SciAscent for Mac, Intel</h2>
-    <p class="started">The download has started. If not, <a href="{{ site.mac_intel | relative_url }}" download>get the file here</a>.</p>
+    <p class="started">The download has started. If not, <a href="{{ site.mac_intel | prepend: site.downloads }}" download>get the file here</a>.</p>
     <ol class="steps">
       <li>Open <b>{{ site.mac_intel }}</b> and drag SciAscent onto Applications.</li>
       <li>Open SciAscent. macOS says that it could not verify it: choose <b>Done</b>.</li>
       <li>Open System Settings, <b>Privacy &amp; Security</b>, scroll down to Security and click <b>Open Anyway</b>.</li>
       <li>Confirm with your password. This is only needed the first time.</li>
     </ol>
-    <p>You need macOS 13 or newer. This file is for Intel processors. About This Mac says which chip you have; <a href="{{ site.mac | relative_url }}" data-get="mac" download>this is the one for an Apple chip</a>.</p>
+    <p>You need macOS 13 or newer. This file is for Intel processors. About This Mac says which chip you have; <a href="{{ site.mac | prepend: site.downloads }}" data-get="mac" download>this is the one for an Apple chip</a>.</p>
   </section>
   <div class="get-end"><a href="{{ '/guide/#warnings' | relative_url }}" data-not="ios">Why there are warnings</a><form method="dialog"><button class="btn">Close</button></form></div>
 </dialog>

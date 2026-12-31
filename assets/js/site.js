@@ -4,14 +4,8 @@
   var D = document, root = D.documentElement, T = window.SiteTheme;
   var $ = function (s, b) { return (b || D).querySelector(s); }, $$ = function (s, b) { return Array.prototype.slice.call((b || D).querySelectorAll(s)); };
 
-  /* the mark in the bar is climbed as the page is read */
-  var bar = $(".topbar"), climb = $(".topbar .climb"), wait = false;
-  function scrolled() {
-    wait = false;
-    var y = window.scrollY, all = root.scrollHeight - innerHeight;
-    if (bar) bar.classList.toggle("on", y > 24);
-    if (climb) climb.style.setProperty("--left", all > 60 ? Math.max(0, 1 - y / all).toFixed(4) : 0);
-  }
+  var bar = $(".topbar"), wait = false;
+  function scrolled() { wait = false; if (bar) bar.classList.toggle("on", window.scrollY > 24); }
   window.addEventListener("scroll", function () { if (!wait) { wait = true; requestAnimationFrame(scrolled); } }, { passive: true });
   window.addEventListener("resize", scrolled); scrolled();
 

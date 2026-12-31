@@ -13,12 +13,28 @@ const PAL=["#B9C0CC","#4FD8EB","#5FE08A","#F2D64B","#FF8AC2","#FFA45B","#B79BFF"
 const ELEM={H:"#E8E8EC",D:"#E8E8EC",C:"#B9C0CC",N:"#6C8CFF",O:"#FF5D52",S:"#FFCB3D",P:"#FF9A3D",F:"#7BE07B",CL:"#5FD98A",BR:"#C26A4A",I:"#B06ACF",SE:"#FFB347",MG:"#8CE05F",CA:"#7FD6A0",ZN:"#9AA6D9",FE:"#E8883A",MN:"#B58CE0",CU:"#E0935A",NA:"#A98CFF",K:"#9C7BE8",CO:"#F090A0",NI:"#6FD07A",LI:"#CC80FF"};
 const STYLES=[["cartoon","Cartoon"],["trace","Tube"],["stick","Sticks"],["ball","Ball and stick"],["line","Lines"],["sphere","Spheres"],["surface","Surface"]];
 const COLORS=[["element","Element"],["ss","Helix and strand"],["spectrum","N to C"],["chain","Chain"],["model","Structure"],["b","B-factor"],["plddt","Confidence (pLDDT)"],["type","Kind of residue"],["one","One colour"]];
+/* No 3D graphics (WebGL) in this browser: 3Dmol would stop halfway and leave every button of the page dead. It gets a context that draws
+   nothing instead, so files open, and the sequence, what is picked and the measures are there; the stage says why there is no picture.
+   False if there are 3D graphics after all, and something else is wrong */
+function without3D(box){
+  const c=document.createElement("canvas"), get=HTMLCanvasElement.prototype.getContext; let why=""; c.addEventListener("webglcontextcreationerror",e=>{why=e.statusMessage||""});
+  if(get.call(c,"webgl2")||get.call(c,"webgl")) return false;
+  const G=window.WebGL2RenderingContext||window.WebGLRenderingContext||{}, tell={getParameter:k=>k===7938?"WebGL 2.0":4096,getShaderParameter:()=>true,getProgramParameter:()=>true,getShaderInfoLog:()=>"",getProgramInfoLog:()=>"",getAttribLocation:()=>0,getError:()=>0,isContextLost:()=>false,checkFramebufferStatus:()=>36053};
+  const blank=canvas=>new Proxy({canvas,drawingBufferWidth:300,drawingBufferHeight:150,...tell},{get:(t,k)=>k in t?t[k]:typeof k!=="string"?undefined:/^[A-Z][A-Z0-9_]*$/.test(k)?G[k]??0:/^(create|get)/.test(k)?()=>({}):()=>{}});
+  const swap=(P,first)=>{const was=P.getContext; P.getContext=function(k,...a){if(!/webgl/.test(k)) return was.call(this,k,...a); if(!this._blank){if(first) was.call(this,first); this._blank=blank(this)} return this._blank}};
+  swap(HTMLCanvasElement.prototype); if(window.OffscreenCanvas) swap(OffscreenCanvas.prototype,"2d");          // 3Dmol draws on one of these, and copies the empty picture from it
+  box.querySelectorAll("canvas").forEach(x=>x.remove()); box.classList.add("flat");
+  const p=document.createElement("p"); p.className="noglass"; p.setAttribute("role","note"); p.innerHTML="<b>No 3D graphics here</b>The browser cannot use WebGL on this device, so the structure is not drawn. The rest works: the sequence, what is picked, the measures."; if(why){const s=document.createElement("small"); s.textContent=why; p.append(s)}
+  box.append(p); return true;
+}
 function MolStage(box,opt){
   "use strict";
   opt=opt||{}; const K=MolKit, css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(), num=h=>parseInt(String(h).slice(1),16);
   const bg=()=>st.back||css("--t-viewer")||"#000000";
   const st={M:null,models:[],frames:1,frame:0,back:"",viewer:null,hyd:"polar"};
-  const v=st.viewer=$3Dmol.createViewer(box,{backgroundColor:bg(),antialias:true,disableFog:false,nomouse:true}); v.setBackgroundColor(bg());
+  const make=()=>$3Dmol.createViewer(box,{backgroundColor:bg(),antialias:true,disableFog:false,nomouse:true}); let v;
+  try{v=make()}catch(e){if(!without3D(box)) throw e; st.flat=true; v=make()}
+  st.viewer=v; v.setBackgroundColor(bg());
   new MutationObserver(()=>{v.setBackgroundColor(bg()); if(st.last) st.draw(...st.last)}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-mode"]});
   /* a colour of the design as #rrggbb, whatever way it is written there */
   const cv=document.createElement("canvas").getContext("2d"); const hex=(c,fb)=>{cv.fillStyle="#010203"; cv.fillStyle=c||fb; const x=cv.fillStyle; if(/^#/.test(x)) return x; const m=(x.match(/[\d.]+/g)||[]).map(Number); return m.length>2?"#"+m.slice(0,3).map(q=>Math.round(q).toString(16).padStart(2,"0")).join(""):fb};
@@ -26,7 +42,7 @@ function MolStage(box,opt){
 
   /* ---------------------------------------------------------------- structures */
   function take(){
-    const all=[]; st.models.forEach((m,k)=>{m.off=all.length; const L=m.gl.selectedAtoms({}); L.forEach(a=>{a.model3=a.model; a.model=k; all.push(a)}); m.n=L.length}); st.M=K.model(all);
+    const all=[]; st.models.forEach((m,k)=>{m.off=all.length; const L=m.gl.selectedAtoms({}); L.forEach(a=>{a.model3=a.model; a.model=k; all.push(a)}); m.n=L.length}); st.M=K.model(all); box.classList.toggle("full",true);
     /* 3Dmol wants its own number of the model back; molkit goes by ours */
     all.forEach(a=>{a.model=a.model3; delete a.model3}); st.where=new Map(st.models.map((m,k)=>[m.gl.getID(),k])); return st.M;
   }
@@ -36,7 +52,7 @@ function MolStage(box,opt){
     st.models=[{gl,name,fmt}]; st.frames=Math.max(1,v.getNumFrames?v.getNumFrames():1); st.frame=0; take(); return st.M;
   };
   /* nothing on the stage any more */
-  st.clear=()=>{round++; cancelAnimationFrame(going); v.spin(false); v.removeAllLabels(); v.removeAllSurfaces(); v.clear(); st.models=[]; st.M=null; st.last=null; st.seen=null; bands=[]; over=[]; at=null; hide=null; st.frames=1; st.frame=0; v.render()};
+  st.clear=()=>{round++; cancelAnimationFrame(going); v.spin(false); v.removeAllLabels(); v.removeAllSurfaces(); v.clear(); box.classList.remove("full"); st.models=[]; st.M=null; st.last=null; st.seen=null; bands=[]; over=[]; at=null; hide=null; st.frames=1; st.frame=0; v.render()};
   st.join=(text,name,fmt)=>{const gl=v.addModel(K.frames(text,fmt)>1&&fmt==="pdb"?text.split(/^ENDMDL/m)[0]:text,fmt,{keepH:true}); if(!gl||!gl.selectedAtoms({}).length){if(gl) v.removeModel(gl); throw new Error("There are no atoms in it")} st.models.push({gl,name,fmt}); return take()};
   st.leave=k=>{const m=st.models[k]; if(!m||st.models.length<2) return; v.removeModel(m.gl); st.models.splice(k,1); return take()};
   /* a structure put somewhere else, as a whole */
@@ -209,6 +225,7 @@ function MolStage(box,opt){
   const CRC=(()=>{const T=new Uint32Array(256); for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; T[n]=c>>>0} return b=>{let c=~0; for(const x of b) c=T[(c^x)&255]^(c>>>8); return ~c>>>0}})();
   function dpi(b,n){const a=new Uint8Array(b), p=Math.round(n/.0254), c=new Uint8Array(21), d=new DataView(c.buffer); d.setUint32(0,9); c.set([112,72,89,115],4); d.setUint32(8,p); d.setUint32(12,p); c[16]=1; d.setUint32(17,CRC(c.subarray(4,17))); const o=new Uint8Array(a.length+21); o.set(a.subarray(0,33)); o.set(c,33); o.set(a.subarray(33),54); return o}
   st.picture=async(width,clear)=>{
+    if(st.flat) throw new Error("There are no 3D graphics here to draw it with");
     const w=box.clientWidth, h=box.clientHeight, old=box.style.cssText, back=st.back, gl=box.querySelector("canvas"), can=Math.min(4096,(gl&&(gl.getContext("webgl2")||gl.getContext("webgl"))?.getParameter(3379))||4096), r=window.devicePixelRatio||1, k=Math.min(width||4016,can,can*w/h)/r/w, last=st.last; let uri="";
     try{box.style.cssText=old+`;inset:auto;left:0;top:0;width:${Math.round(w*k)}px;height:${Math.round(h*k)}px;visibility:hidden`; if(clear) v.setBackgroundColor(num(hex(bg(),"#000000")),0); v.resize();
       /* labels keep the share of the picture they have on the screen */

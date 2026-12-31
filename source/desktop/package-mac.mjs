@@ -30,8 +30,8 @@ const DIR = path.join(ROOT, "build/desktop/mac-" + cpu), APP = path.join(DIR, "S
 /* 1. Electron under our name (mac/bundle.py), without sounds that nobody hears */
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); fs.cpSync(EL, APP, { recursive: true, verbatimSymlinks: true });
 run("python3", path.join(HERE, "mac/bundle.py"), APP, "--version", version); quiet(path.join(FW, "Resources/resources.pak"));
-/* drawing in 3D without a graphics processor: every Mac that this Electron runs on has one, and nothing looks for this before that has failed */
-for (const f of ["libvk_swiftshader.dylib", "vk_swiftshader_icd.json"]) fs.rmSync(path.join(FW, "Libraries", f), { force: true });
+/* libvk_swiftshader.dylib stays: it draws the structures where the graphics processor cannot be used. 5.8.0 went without it, and without
+   SkiaGraphite (main.js), and had no 3D at all on Macs with an Apple chip */
 fs.copyFileSync(path.join(path.dirname(EL), "LICENSE"), path.join(RES, "LICENSE.electron.txt")); fs.copyFileSync(path.join(path.dirname(EL), "LICENSES.chromium.html"), path.join(RES, "LICENSES.chromium.html"));
 
 /* 2. our program in one file */

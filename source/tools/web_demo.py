@@ -94,7 +94,15 @@ DEMO_JS = r"""/* The live demo of sciascent.github.io: fills the app with invent
     }).catch(function () { return ""; });
     return structure;
   }
-  if (/structure-studio\.html$/.test(location.pathname)) ready();
+  if (/structure-studio\.html$/.test(location.pathname)) {
+    ready();
+    /* a private window of Safari keeps nothing, so there the coordinates come from the site each time they are asked for */
+    document.addEventListener("load", function (e) {
+      var S = null; try { S = e.target.tagName === "IFRAME" && e.target.contentWindow.SuiteStructures; } catch (x) { /* not one of ours */ }
+      if (!S || S.demo) return; var kept = S.text; S.demo = true;
+      S.text = function (id) { return Promise.resolve(kept(id)).catch(function () { return ""; }).then(function (t) { return t || (id === PDB ? fetch("data/1HVR.pdb").then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }) : ""); }); };
+    }, true);
+  }
   W.SciAscentDemo = { reset: function (kind) { if (mine()) { fill(kind); return true; } return false; }, show: show, shown: shown, ready: ready, structure: PDB };
 
   var css = document.createElement("style"); css.textContent = "#ghCard,[data-op=gh-connect]{display:none!important}"; (document.head || document.documentElement).appendChild(css);

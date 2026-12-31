@@ -9,10 +9,10 @@ SciAscent is a lab notebook, a literature hub, a workbench (HPC jobs on one side
 
 | Download | |
 | --- | --- |
-| [SciAscent.apk](https://sciascent.github.io/SciAscent.apk) | Android 8.0 or newer |
-| [SciAscent-Setup.exe](https://sciascent.github.io/SciAscent-Setup.exe) | Windows 10 or 11, 64-bit |
-| [SciAscent.dmg](https://sciascent.github.io/SciAscent.dmg) | macOS 13 or newer, Apple chip |
-| [SciAscent-Intel.dmg](https://sciascent.github.io/SciAscent-Intel.dmg) | macOS 13 or newer, Intel |
+| [SciAscent.apk](https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent.apk) | Android 8.0 or newer |
+| [SciAscent-Setup.exe](https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent-Setup.exe) | Windows 10 or 11, 64-bit |
+| [SciAscent.dmg](https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent.dmg) | macOS 13 or newer, Apple chip |
+| [SciAscent-Intel.dmg](https://github.com/sciascent/sciascent.github.io/releases/latest/download/SciAscent-Intel.dmg) | macOS 13 or newer, Intel |
 | [sciascent.github.io/app](https://sciascent.github.io/app/) | iPhone and iPad, iOS 16.4 or newer: open it in Safari and add it to the Home Screen |
 | [sciascent_hpc.py](sciascent_hpc.py), [sciascent_bench.py](sciascent_bench.py) | optional scripts for Slurm clusters: jobs and hours, benchmarks |
 

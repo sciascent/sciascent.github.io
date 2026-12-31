@@ -1,3 +1,7 @@
+# The apps are the files of a release (source/tools/release.sh), not of the repository
+/SciAscent*.apk
+/SciAscent*.exe
+/SciAscent*.dmg
 # The signing key of the Android app must never be here: whoever has it can publish an "update" of the app
 *.pk8
 *.pem

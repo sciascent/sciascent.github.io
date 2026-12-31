@@ -17,10 +17,7 @@
   function press(box, v) { box.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === v)); }); }
 
   /* the marks of the suites are climbed when somebody reaches them */
-  D.querySelectorAll(".range .mark").forEach(function (m, i) {
-    if (still) return; var c = m.querySelector(".climb"); c.style.setProperty("--left", 1);
-    watch(m, function () { c.style.transition = "stroke-dashoffset 1.5s cubic-bezier(.45,.05,.3,1) " + i * .22 + "s"; requestAnimationFrame(function () { c.style.setProperty("--left", 0); }); });
-  });
+  D.querySelectorAll(".range .mark").forEach(function (m, i) { watch(m, window.climbMark(m, 1500, i * 200)); });
 
   /* ------------------------------------------------------- lab notebook: pasted steps, run with timers */
   (function () {
@@ -287,9 +284,9 @@
     var net = $("net"); if (!net) return; var svg = $("net-svg"), nodes = $("net-nodes"), say = $("net-say"), off = $("offline"), sel = null;
     var N = [["Crossref", 128, 62, "Receives the DOI or the title words that you type, and answers with the reference."], ["OpenAlex", 92, 206, "Receives the topics you follow, your author name for the citations page, and your own free key. It answers with papers, citation counts and journal figures."], ["PubChem", 128, 350, "Receives a compound's name or CAS number, and answers with its formula, molar mass and structure."],
       ["RCSB PDB", 772, 62, "Receives an entry code, search words or a sequence, and answers with structures."], ["UniProt", 808, 206, "Receives an accession or search words, and answers with protein sequences."], ["AlphaFold DB", 772, 350, "Receives a UniProt accession, and answers with the predicted model."], ["Your private GitHub repository", 450, 392, "Receives your backups, and your work as files if you ask for that, but only once you connect it. The repository is yours, and SciAscent stops sending if it is ever made public."]];
-    var you = D.createElement("div"); you.className = "you"; you.appendChild(D.querySelector(".brand .mark").cloneNode(true)); you.querySelector(".climb").style.setProperty("--left", 0); nodes.appendChild(you); you.style.left = "50%"; you.style.top = "44%";
+    var you = D.createElement("div"); you.className = "you"; you.appendChild(D.querySelector(".brand .mark").cloneNode(true)); nodes.appendChild(you); you.style.left = "50%"; you.style.top = "44%";
     N.forEach(function (n) {
-      var gh = n[1] === 450, x0 = 450, y0 = 190, d = gh ? "M450 262V368" : "M" + x0 + " " + y0 + "C" + (x0 + (n[1] - x0) * .5) + " " + y0 + " " + (x0 + (n[1] - x0) * .55) + " " + n[2] + " " + n[1] + " " + n[2];
+      var gh = n[1] === 450, x0 = 450, y0 = 190, d = gh ? "M450 190V368" : "M" + x0 + " " + y0 + "C" + (x0 + (n[1] - x0) * .5) + " " + y0 + " " + (x0 + (n[1] - x0) * .55) + " " + n[2] + " " + n[1] + " " + n[2];
       n.wire = el("path", { class: "wire" + (gh ? " own" : ""), d: d }, svg); n.b = D.createElement("button"); n.b.type = "button"; n.b.textContent = n[0]; if (gh) n.b.className = "gh"; n.b.style.left = n[1] / 9 + "%"; n.b.style.top = n[2] / 4.2 + "%"; n.b.setAttribute("aria-pressed", "false"); nodes.appendChild(n.b); n.b.addEventListener("click", function () { pick(n); });
     });
     var dot = el("circle", { class: "pulse", r: 5, opacity: 0 }, svg), run = 0;

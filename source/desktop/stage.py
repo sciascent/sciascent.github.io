@@ -32,8 +32,13 @@ MAC = [
 ]
 
 
-def version():
-    return re.search(r'^VERSION = "([\d.]+)"', (ROOT / "build.py").read_text(encoding="utf-8"), re.M).group(1)
+# a version that only the Mac app had, after the one of all: 5.8.1 brought back its 3D graphics
+ONLY_MAC = {"5.8.0": "5.8.1"}
+
+
+def version(mac=False):
+    v = re.search(r'^VERSION = "([\d.]+)"', (ROOT / "build.py").read_text(encoding="utf-8"), re.M).group(1)
+    return ONLY_MAC.get(v, v) if mac else v
 
 
 def icons(out):
@@ -54,10 +59,10 @@ def stage(site, out, mac=False):
     shutil.copytree(ROOT / "desktop/app", out)
     shutil.copytree(site, out / "site", ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith(".webmanifest")])
     if mac:          # its icon is in the bundle (package_mac.py)
-        fit(out / "site", MAC, ROOT / "desktop/mac/pages.js")
+        fit(out / "site", MAC + [("control-center.html", f"Version {version()}<", f"Version {version(True)}<")], ROOT / "desktop/mac/pages.js")
     else:
         icons(out / "icons")
-    p = out / "package.json"; j = json.loads(p.read_text()); j["version"] = version(); p.write_text(json.dumps(j, indent=1) + "\n")
+    p = out / "package.json"; j = json.loads(p.read_text()); j["version"] = version(mac); p.write_text(json.dumps(j, indent=1) + "\n")
     return out
 
 
