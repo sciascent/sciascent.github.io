@@ -185,7 +185,7 @@ const ICON_HUB={{HUB_GLYPH}};
       has("#search")?{icon:"search",label:"Search in it",run:()=>inside(a.id,x=>{const q=x.querySelector(".q-find"); if(q&&q.getAttribute("aria-expanded")!=="true") q.click(); x.getElementById("search").focus()})}:null,
       window.suiteBackup&&BACKUP_APPS.some(x=>x.id===a.id)?{icon:"backup",label:"Back up now",run:()=>window.suiteBackup.sweep(true)}:null]};
   });
-  window.SuiteLink.press("#nav .hub",()=>({title:"SciAscent",items:[["home","Today","today"],["folder","Projects","projects"],["search","Search everything","search"],["backup","Backup","backup"]].map(([i,l,v])=>({icon:i,label:l,run:()=>window.SuiteLink.go(v)}))}));
+  window.SuiteLink.press("#nav .hub",()=>({title:"SciAscent",items:[["home","Today","today"],["folder","Projects","projects"],["search","Search everything","search"],["backup","Backup","backup"]].map(([i,l,v])=>({icon:i,label:l,run:()=>window.SuiteLink.go(v)})).concat({icon:"info",label:"Report a problem",run:()=>window.SuiteLink.report({app:current?current.id:""})})}));
   window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
   P.onChange(()=>{const vis=visible(); if(!current||(vis.length&&!vis.some(a=>a.id===current.id))) show((vis[0]||APPS[0]).id); else paintNav();});
   /* Main asks which apps to show; whoever starts in a suite is asked here */

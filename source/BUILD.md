@@ -1,6 +1,6 @@
-# SciAscent 5.8.0, source
+# SciAscent 5.9.0, source
 
-SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.2.0. This folder rebuilds the pages of SciAscent 5.8.0 and packages them into the Android app, the Windows app, the Mac app and the web app for iPhone and iPad. All show the same pages; only what lies under them differs. The pages of Android and Windows are exactly those of `build.py`; those of the Mac and the iPhone are the same with a few sentences changed and a script added, when they are packaged (`tools/fit.py`). The Android side (the WebView wrapper, the local backup server and the backup store) is taken from the released APK (`SciAscent.apk`, in the guide repository; its Android code is the one of 2.0.0 with the names of the app and its launcher activities changed and, since 3.5.0, the classes in `android/`), so no Android SDK or Gradle is needed; only Python with `cryptography` for signing.
+SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.2.0. This folder rebuilds the pages of SciAscent 5.9.0 and packages them into the Android app, the Windows app, the Mac app and the web app for iPhone and iPad. All show the same pages; only what lies under them differs. The pages of Android and Windows are exactly those of `build.py`; those of the Mac and the iPhone are the same with a few sentences changed and a script added, when they are packaged (`tools/fit.py`). The Android side (the WebView wrapper, the local backup server and the backup store) is taken from the released APK (`SciAscent.apk`, in the guide repository; its Android code is the one of 2.0.0 with the names of the app and its launcher activities changed and, since 3.5.0, the classes in `android/`), so no Android SDK or Gradle is needed; only Python with `cryptography` for signing.
 
 ## Layout
 
@@ -14,6 +14,7 @@ SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.
 | `src/lib/store.js` | storage without the 5 MB that browsers allow for `localStorage` (first part of `suite-theme.js`, so it runs before anything reads what is stored). The apps go on using `localStorage`; when it is half full, the largest texts move to IndexedDB (`suite-text`), a note stays behind under the same key, and a page with moved texts reads them into memory before its scripts run. The comment at the top says how a change survives the app being closed in that moment. Before anything that must not run ahead of the data (a sync that says it has it, a restore that says it is done): `await SuiteStore.settled()` |
 | `src/lib/sync.js` | keeping devices in step through GitHub (part of `suite-github.js`): `once()` reads `Sync/` in the repository, merges it with what is here against the version both last agreed on (kept in IndexedDB `suite-sync`), and sends the rest in one commit on exactly the commit it read; if another device was faster it starts again. `HERE_ONLY` in `build.py` lists what belongs to one device and is never sent |
 | `src/lib/desk.js` | what only the computer app has in the pages (part of `suite-theme.js`): the strip at the top of the window, dropping and pasting into Import, prompts, the message after a download |
+| `src/lib/report.js`, `relay/` | *Report a problem*: the form (part of `suite-link.js`), and the relay that opens an issue in a private repository, a Cloudflare Worker in one file. The app has no key; it knows only the address of the relay, `REPORTS` in `build.py`. How to set it up: `relay/README.md` |
 | `desktop/app/` | the computer app itself, for Windows and macOS, on Electron: `main.js` (windows, the pages under `app://sciascent`, menus, permissions, single instance), `backups.js` and `inbox.js` (the same small API the Android side offers), `preload.js` (the bridge to the pages), `ask.js` (prompt and confirm) |
 | `desktop/stage.py`, `package.mjs`, `quiet.mjs`, `installer.nsi`, `art.py` | put the program folder together, make `SciAscent.exe` out of Electron, leave out parts of it that nothing here uses, and make the installer with its pictures |
 | `desktop/package-mac.mjs`, `desktop/mac/` | the same for the Mac: `bundle.py` (names, icon, what macOS asks for and why), `dmg.py` (the disk image and its picture), `check.py` (is the signature whole, and is everything in the image?), `pages.js` (what the pages have on a Mac only) |
@@ -68,11 +69,11 @@ python tools/marks.py                                        # only if you chang
 python tools/icons.py --out build/icons-clear --transparent  # only if you change the icons or the logo, then copy
                                                              # build/icons-clear/web/ to src/static/icons/
 python tools/brand.py --out brand                            # only if you change the logo (needs fonttools and brotli)
-python tools/apk.py --base SciAscent.apk --site dist/site --version 5.8.0 --code 50800 \
+python tools/apk.py --base SciAscent.apk --site dist/site --version 5.9.0 --code 50900 \
     --out dist/SciAscent-unsigned.apk      # with new icons, add: --icons build/icons-clear/android
 ```
 
-Raise `--version` and `--code` for every release (the code must be above the installed one). 5.8.0 is code 50800. The version of all apps is `VERSION` in `build.py`. For a release, make all four, so that every device has the same: this one, the [Windows app](#the-windows-app), the [Mac app](#the-mac-app) and the [web app](#the-web-app-for-iphone-and-ipad).
+Raise `--version` and `--code` for every release (the code must be above the installed one). 5.9.0 is code 50900. The version of all apps is `VERSION` in `build.py`. For a release, make all four, so that every device has the same: this one, the [Windows app](#the-windows-app), the [Mac app](#the-mac-app) and the [web app](#the-web-app-for-iphone-and-ipad).
 
 The Android code (`classes.dex`) comes with the base APK. To change a string in it, disassemble it with Apktool (`apktool d -r`), edit the `.smali` files, reassemble (`apktool b`) and pass the new `classes.dex` with `--dex`.
 
@@ -125,7 +126,7 @@ A certificate that you make yourself does not help. A wrong detection can be rep
 
 It is one program: one entry in the Start menu and one window under the icon of SciAscent, whatever it shows. A suite asked for from outside (the taskbar's menu, the Dock, a file from "Send to") opens in that window (`show()` in `main.js`); only while something is being written in it, it gets a second one. Ctrl+N opens another when somebody wants two. The installer removes the entries that earlier versions made for each suite.
 
-The GitHub key is kept encrypted by Windows (DPAPI), outside the pages. The program contacts nothing by itself; the pages may only reach the hosts in `CONNECT`, which `main.js` enforces once more.
+The GitHub key is kept encrypted by Windows (DPAPI), outside the pages. The program contacts nothing by itself, and a problem report leaves only when somebody presses Send; the pages may only reach the hosts in `CONNECT`, which `main.js` enforces once more.
 
 ## The Mac app
 
@@ -184,7 +185,7 @@ python tools/web_demo.py                  # writes ../demo; ../demo/index.html, 
 The four apps are files of a release on GitHub, so the repository does not grow by 300 MB with every version. The buttons of the site, the QR code and the README lead to `releases/latest/download/`, which is always the newest release.
 
 1. Put what is new into an up-to-date clone: `app/`, `source/`, the pictures in `../screenshots` that changed (only the ones that the guide and the README show are kept there), and run `web_demo.py`. The apps do not go into the clone.
-2. `bash source/tools/release.sh v5.9.0 FOLDER_WITH_THE_NEW_APPS`, in the clone. It writes the sizes in `_config.yml` and the numbers in `SHA256SUMS.txt`, makes the release, downloads every file again to compare it, and only then sends the site. An app that is not in the folder stays as it is in the release before. With [gh](https://cli.github.com) signed in it needs no hands; without it, it says what to do on the page of GitHub. `--dry-run` shows what it would do.
+2. `bash source/tools/release.sh v5.10.0 FOLDER_WITH_THE_NEW_APPS`, in the clone. It writes the sizes in `_config.yml` and the numbers in `SHA256SUMS.txt`, makes the release, downloads every file again to compare it, and only then sends the site. An app that is not in the folder stays as it is in the release before. With [gh](https://cli.github.com) signed in it needs no hands; without it, it says what to do on the page of GitHub. `--dry-run` shows what it would do.
 
 Every release holds all four files, because the links lead to the newest release only. The old addresses, such as sciascent.github.io/SciAscent.apk, are passed on by `404.html`.
 
@@ -217,6 +218,7 @@ python tests/test_protocols.py
 python tests/test_pipelines.py           # pipelines: a pasted script becomes stages, a run follows the tracker, the log entry
 python tests/test_inventory.py
 python tests/test_privacy.py
+python tests/test_report.py               # reporting a problem: the form, what it sends, no network, and the issue it becomes (needs node); node relay/test.mjs tests the relay alone
 python tests/test_backup.py               # encryption and automatic backups from Main
 python tests/test_store.py                # storage beyond 5 MB: random steps against a plain list, frames, two windows, a full device, and the browser killed while it writes
 python tests/test_links.py                # Connect, projects, search and hand-offs between apps

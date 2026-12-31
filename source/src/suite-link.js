@@ -14,12 +14,13 @@
                                  an idea or a deadline, and see what else belongs with it
    SuiteLink.hub(opt)            the way around, behind the first button of the dock: a search over everything,
                                  Main and the suites; a suite opens with the app that was open last
+   SuiteLink.report({app})       the form that tells the maker about a problem (lib/report.js)
    SuiteLink.menu(title, items)  a short list of actions in a sheet
    SuiteLink.press(css, fn)      what holding a finger on something (or a right-click) offers: fn(element, target, [x, y]) gives the actions
    SuiteLink.pop(x, y, title, items)  the same list in a small window at a point, for what is drawn on a canvas
    tidy (at the end)             keeps the screens quiet: an item's icon buttons go into one menu, and
                                  search, sorting and filters open from the magnifier in the title bar
-   Everything here reads and writes this device's storage only; nothing goes online. */
+   Everything here reads and writes this device's storage only. Nothing goes online but a report, when somebody presses Send. */
 /*@include merge.js*/
 (function () {
   "use strict";
@@ -270,6 +271,8 @@
     "@media (hover:hover){.lk-app:hover,.lk-six button:not([aria-current]):hover{background:color-mix(in srgb,var(--c,var(--t-accent)) 11%,transparent)!important}}" +
     /* on a computer: next to the bar */
     "@media (min-width:900px){.lk-hub{position:fixed;inset:0 auto 0 116px;margin:auto 0;height:max-content;width:min(720px,calc(100vw - 140px));max-width:none}.lk-hub .lk-in{padding:20px 22px;gap:16px}.lk-six{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}.lk-six button{min-height:104px}}" +
+    /* the report */
+    ".lk-report .lk-f{gap:12px}.lk-report .lk-tick{flex-direction:row;color:var(--t-ink);min-height:44px;padding:0 4px}.lk-report .lk-tick input{width:22px;min-height:0;height:22px;padding:0}.lk-pre{margin:-6px 0 0;padding:11px 14px;border-radius:14px;background:var(--g-clear);color:var(--t-muted);font:.78rem/1.5 var(--t-mono,monospace);white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}.lk-pre[hidden],.lk-bad[hidden],.lk-r [hidden]{display:none!important}.lk-bad{color:var(--t-red)!important}" +
     /* choosing the apps */
     ".lk-suites{display:flex;flex-direction:column;gap:16px}.lk-suites fieldset{border:0;margin:0;padding:0;min-width:0}.lk-suites legend{display:flex;align-items:center;gap:9px;padding:0 4px 4px;font-size:.84rem;color:var(--t-muted)}.lk-suites legend .smark{width:27px;height:auto;color:var(--t-ink)}" +
     ".lk-tick{display:flex;align-items:center;gap:12px;min-height:50px;padding:5px 4px;cursor:pointer;border-radius:14px}.lk-tick + .lk-tick{border-top:1px solid var(--g-hair);border-radius:0}.lk-tick svg{width:22px;height:22px;flex:none;color:var(--c)}.lk-tick span{flex:1;min-width:0}.lk-tick b{display:block;font-weight:500;font-size:.94rem}.lk-tick small{display:block;color:var(--t-muted);font-size:.79rem;line-height:1.3}.lk-tick em{font-style:normal;font-size:.74rem;color:var(--t-muted);white-space:nowrap}.lk-tick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--t-accent)}.lk-tick:has(:disabled){cursor:default}.lk-tick:has(:disabled) input{opacity:.55}.lk-tick:not(:has(:checked)) :is(svg,span){opacity:.55}" +
@@ -638,6 +641,7 @@
   }
 
   /* ---------------------------------------------------------------- lists in groups */
+/*@include report.js*/
 /*@include groups.js*/
   W.Groups = Groups;
   /* how to group a list, and what the heading of a group offers when it is held */
@@ -663,7 +667,7 @@
   });
 
   W.SuiteLink = { menu: menu, press: press, pop: pop, held: function () { return !!popped; }, copy: copy, plainText: plainText, undo: undo, mark: suiteMark, SUITES: REG, APPS: APPS, app: function (id) { return APPS[id]; }, url: url, go: go, index: index, search: search, projects: projects, hpcKeys: hpcKeys, projOptions: projOptions, wireProj: wireProj,
-    dialog: dialog, focus: focus, setFocus: setFocus, addLog: addLog, addIdea: addIdea, addDeadline: addDeadline, addJob: addJob, connect: connect, hub: hub, openProject: openProject, openHit: openHit,
+    dialog: dialog, focus: focus, setFocus: setFocus, addLog: addLog, addIdea: addIdea, addDeadline: addDeadline, addJob: addJob, connect: connect, hub: hub, report: report, openProject: openProject, openHit: openHit,
     refChip: function (r) { r = obj(r); var a = APPS[r.app]; return a && r.title ? '<button type="button" class="refchip" data-ref="' + esc(JSON.stringify({ app: r.app, find: S(r.find), pick: S(r.pick) })) + '" style="--c:var(' + a.color + ')">' + a.icon + "<span>" + esc(clip(r.title, 60)) + "</span></button>" : ""; } };
   /* what you are working on is a project of yours; one chosen before it was known to be hours on a cluster is let go */
   if (focus()) try { if (index().hpc[norm(focus())]) setFocus(""); } catch (e) { /* unreadable data */ }

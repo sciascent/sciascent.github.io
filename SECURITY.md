@@ -10,4 +10,5 @@ Only the newest version is looked after. It is the one on [sciascent.github.io](
 - Backups are plain files unless you set a passphrase in Settings, Privacy. Then they are encrypted with AES-256-GCM.
 - The key for GitHub, if you connect it, stays on the device, outside every backup. A key for the one repository SciAscent_Data is enough.
 - On a phone the pages come from a small server inside the app that listens on 127.0.0.1 only and answers only to the app itself.
+- A problem report is sent only when you press Send. The form shows all of it. It goes through a relay ([source/relay](source/relay/worker.js), a Cloudflare Worker that stores no reports) to a private repository on GitHub that only I read. The key for that repository is in the relay and not in the app.
 - The two scripts for clusters read what Slurm and your log files say, and write to your own repository. They never start a job.

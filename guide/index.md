@@ -142,7 +142,8 @@ permalink: /guide/
 <p>In the same place, Write it as files, by project puts your notes, papers and tables in the repository as Markdown, BibTeX and CSV, for you and for the people you work with.</p>
 
 <h2 id="privacy">Privacy and colours</h2>
-<p>There is no account, no server and no tracking. The app goes online when you look something up, when you open the radar, the citations or the watcher and they check for news, and when you connect GitHub. In Settings, Privacy you can switch off each service or all of them, and see every request that was made.</p>
+<p>There is no account and no tracking, and your work never goes to a server of mine. The app goes online when you look something up, when you open the radar, the citations or the watcher and they check for news, when you connect GitHub, and when you send a report. In Settings, Privacy you can switch off each service or all of them, and see every request that was made.</p>
+<p id="reports"><b>Report a problem</b> is at the end of Settings, and in the menu that opens when you hold the button with four dots. The form shows everything it sends: what you wrote, your email if you want an answer, and, if you leave the tick, the version, the system and the last errors of the app. It passes a small relay at Cloudflare, which stores no reports, and ends in a private list on GitHub that only I read. To have a report deleted, <a href="{{ site.author_url }}">write to me</a>.</p>
 <p><b>Android's own backup</b>, if you use it, may keep a copy of the app's data in your Google account, as it does for other apps. You can switch it off in the settings of the phone.</p>
 <p><b>A passphrase</b> encrypts the backups and what your devices share. Write it down: without it, nobody can open them on a new device. Work written as files stays readable.</p>
 <p><b>The radar and the citations</b> use OpenAlex, which needs a free key. Copy it from <a href="https://openalex.org/settings/api">openalex.org/settings/api</a> and paste it in Settings.</p>
@@ -161,7 +162,7 @@ python3 {{ site.hpc_script }} setup --repo YOUR_GITHUB_LOGIN</code></pre>
 python3 {{ site.bench_script }} ~/benchmarks</code></pre>
 <p>Which key they need, how to connect jobs to projects, and every option: <a href="{{ '/guide/clusters/' | relative_url }}">the cluster scripts in detail</a>.</p>
 
-<p class="guide-end">Something missing or wrong? <a href="{{ site.repo_url }}/issues">Tell me on GitHub</a>. SciAscent is free software under the {{ site.license.name }}; the parts it is built on are in <a href="{{ site.repo_url }}/blob/main/source/src/static/THIRD_PARTY_NOTICES.md">the notices</a>.</p>
+<p class="guide-end">Something missing or wrong? Press <a href="#reports">Report a problem</a> in the app, or <a href="{{ site.repo_url }}/issues">tell me on GitHub</a>, where everybody can read it. SciAscent is free software under the {{ site.license.name }}; the parts it is built on are in <a href="{{ site.repo_url }}/blob/main/source/src/static/THIRD_PARTY_NOTICES.md">the notices</a>.</p>
 </article>
 </div>
 <dialog class="lightbox" id="lightbox" aria-label="Screenshot"><img alt=""><p></p><button type="button" class="btn btn-sm">Close</button></dialog>

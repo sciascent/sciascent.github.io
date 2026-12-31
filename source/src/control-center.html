@@ -484,7 +484,7 @@ function watchLink(h){
 
 /* ---------------- browser storage ---------------- */
 /* kept on this device only, never written into backup files */
-const PRIVATE_KEYS=new Set(["net.openalexKey","privacy.log","suite.lock","suite.github","suite.github.key","suite.github.work","suite.sync.log"]);
+const PRIVATE_KEYS=new Set(["net.openalexKey","privacy.log","suite.lock","suite.github","suite.github.key","suite.github.work","suite.sync.log","privacy.faults","privacy.report"]);
 const LS={
   keys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)out.push(k)}}catch(_){}return out},
   get(k){try{return localStorage.getItem(k)}catch(_){return null}},
@@ -2863,6 +2863,9 @@ function openSettings(){
     <h4>Storage</h4>
     <p class="note" id="persistNote">Checking whether this browser keeps your data...</p>
     <div class="btnrow"><button type="button" class="btn" id="persistBtn" style="border:1.5px solid var(--edge)">Ask the browser to keep the data</button></div>
+    <h4 data-report-box>Something wrong, or missing?</h4>
+    <p class="note" data-report-box>Tell me what happened, or what would help you. No account is needed.</p>
+    <div class="btnrow" data-report-box><button type="button" class="btn" id="stReport">Report a problem</button></div>
     <div class="brandline" style="margin-top:14px">{{MARK}}<div><b><strong>Sci</strong>Ascent</b>Version __VERSION__</div></div>
     <div class="sbar"><span></span><button type="button" class="btn primary" data-close>Done</button></div>`);
   /* apps */
@@ -2900,6 +2903,7 @@ function openSettings(){
   const leave=()=>{saveName();saveNet()};
   dlg.addEventListener("close",leave,{once:true});
   $("#stGh").addEventListener("click",()=>{leave();if(GH.state()){dlg.close();ghShow()}else openGitHub()});
+  $("#stReport").addEventListener("click",()=>{leave();SuiteLink.report({app:""})});
   /* privacy */
   if(PV){
     const save=()=>{const p=PV.read();p.offline=$("#pvOff").checked;p.log=$("#pvLog").checked;p.off={};

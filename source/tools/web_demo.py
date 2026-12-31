@@ -9,6 +9,7 @@ someone opens it. What differs from the pages in the installed apps:
     (see `mine` in demo.js).
   - a page inside a frame of the website stays in that frame.
   - no connection to GitHub: a demo is no place to paste a key. The other lookups work.
+  - no problem reports: they are for people who use the app, and the demo has a link to the issues of the repository.
   - no service worker and no web manifest, so nothing old is kept after an update.
   - PDB entry 1HVR comes along, kept in the structure viewer.
   - frame.js keeps focus and scrolling inside the frame, so that the page around the demo stays still. It also notes that somebody
@@ -111,7 +112,7 @@ DEMO_JS = r"""/* The live demo of sciascent.github.io: fills the app with invent
   }
   W.SciAscentDemo = { reset: function (kind) { if (mine()) { fill(kind); return true; } return false; }, show: show, shown: shown, ready: ready, structure: PDB };
 
-  var css = document.createElement("style"); css.textContent = "#ghCard,[data-op=gh-connect]{display:none!important}"; (document.head || document.documentElement).appendChild(css);
+  var css = document.createElement("style"); css.textContent = "#ghCard,[data-op=gh-connect],[data-report-box]{display:none!important}"; (document.head || document.documentElement).appendChild(css);
 })();
 """
 
@@ -174,7 +175,7 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT.parent / "demo", help="folder of the demo (default ../demo)")
     a = ap.parse_args()
     build.LINK_TAG += '<script src="frame.js"></script>'          # in every app, next to the script that ties them together
-    build.CSP_META = build.CSP_META.replace(" https://api.github.com", "")
+    build.CSP_META = build.CSP_META.replace(" https://api.github.com", "").replace(" " + build.REPORTS, "")
     with tempfile.TemporaryDirectory() as tmp:
         site = build.build(Path(tmp) / "site")
         for f in ["index.html", "structure-watcher.html", "suite-sw.js"] + [p.name for p in site.glob("*.webmanifest")]:
@@ -203,6 +204,8 @@ def main():
             t = re.sub(r'<link rel="manifest"[^>]*>\n?', "", t)
             t = swap(t, 'if("serviceWorker" in navigator&&', 'if(false&&', f"the service worker in {p}.html")
             t = t.replace("window.top.location.href=url", "window.parent.location.href=url")          # the watcher, inside its suite
+            if p != "control-center":
+                t = swap(t, '''.concat({icon:"info",label:"Report a problem",run:()=>window.SuiteLink.report({app:current?current.id:""})})''', "", f"the report in the menu of the Apps button of {p}.html")
             if p == "control-center":                    # the tour of the website walks on the project map, and the Backup tab says where it is
                 t = swap(t, '"Hosted copy: back up by downloading"', '"Demo: nothing is backed up here"', "the title of the Backup tab")
                 t = swap(t, 'This is a hosted copy without the backup server. Use <b>Download as one file</b> regularly; it restores here or on any other device. To get automatic dated backups, run the suites from a folder with <code class="mono" style="font-size:.82rem">serve_apps.py</code>.',
@@ -210,6 +213,8 @@ def main():
                 t = swap(t, 'let MAP=null, MAPGEN="";', 'let MAP=null, MAPGEN=""; window.demoMap=()=>MAP;', "the project map in control-center.html")
             if "api.github.com" in re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', t).group(1):
                 raise SystemExit(f"{p}.html may still reach GitHub")
+            if build.REPORTS in re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', t).group(1):
+                raise SystemExit(f"{p}.html may still send reports")
             f.write_text(t, encoding="utf-8")
         keep = a.out / "index.html"                      # the page around the demo belongs to the website
         old = keep.read_bytes() if keep.exists() else None

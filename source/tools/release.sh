@@ -35,7 +35,10 @@ done
 [ -n "$tag" ] || die "which version? For example: bash source/tools/release.sh v5.9.0 ~/Downloads/new-apps"
 command -v curl >/dev/null || die "curl is not installed"
 
-cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && git rev-parse --show-toplevel)"
+top="$(cd "$(dirname "${BASH_SOURCE[0]}")" && git rev-parse --show-toplevel 2>/dev/null)" || die "this folder is a copy of the site and not a clone, so it cannot send anything. Make one with
+  git clone $(sed -n 's/^repo_url: *//p' "$(dirname "${BASH_SOURCE[0]}")/../../_config.yml").git
+copy what is new into it, and start this script there. Nothing was changed."
+cd "$top"
 repo="$(sed -n 's/^repo_url: *//p' _config.yml)"; slug="${repo#https://github.com/}"; page="${RELEASE_PAGE:-$repo}"          # RELEASE_PAGE: for tests
 git fetch --quiet origin main
 git merge-base --is-ancestor FETCH_HEAD HEAD || die "this clone is behind the site. Run git pull first."
@@ -62,6 +65,12 @@ for n in $APPS; do
   [ -z "$from" ] || [ "$from" -ef "$up/$n" ] || cp "$from" "$up/$n"
   echo "    $n, $(in_mb "$(size "$up/$n")"), $say"
 done
+# the form for problem reports in the apps needs its relay (source/relay). It says itself whether it works
+relay="$(sed -n 's/^REPORTS = "\(.*\)"$/\1/p' source/build.py)"
+if [ -n "$relay" ]; then
+  said="$(curl -fsSL -m 20 "$relay" 2>/dev/null || echo "Not ready: nobody answers at $relay.")"
+  case "$said" in Ready*) info "problem reports: $said" ;; *) info "WARNING, problem reports from the apps will not arrive. $said See source/relay/README.md" ;; esac
+fi
 if [ "$dry" -eq 1 ]; then
   if command -v gh >/dev/null && gh auth status --hostname github.com >/dev/null 2>&1; then info "gh is here and signed in, so the release will make itself"
   else info "gh is not here or not signed in, so you will be asked to put the files on the page of GitHub"; fi

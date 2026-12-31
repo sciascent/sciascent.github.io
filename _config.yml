@@ -9,7 +9,7 @@ image: /assets/img/sciascent.png
 # source/tools/release.sh makes a release and writes the sizes here and the numbers in SHA256SUMS.txt.
 downloads: https://github.com/sciascent/sciascent.github.io/releases/latest/download/
 apk: SciAscent.apk
-apk_size: 8.7 MB
+apk_size: 8.8 MB
 windows: SciAscent-Setup.exe
 windows_size: 102 MB
 # The disk images for Macs, with an Apple chip and with an Intel processor.

@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import mollight  # noqa: E402  the light on the structures
 
 SRC = ROOT / "src"
-VERSION = "5.8.0"
+VERSION = "5.9.0"
 
 ICONS = json.loads((SRC / "nav-icons.json").read_text(encoding="utf-8"))
 ICONS.update({
@@ -85,12 +85,17 @@ PICKS = {
     "pipelines": {"runs": '#tabs [data-tab="runs"]'},
 }
 
+# Where a problem report goes (src/lib/report.js): the relay of relay/worker.js, which keeps the key for the private repository.
+# NAME.ACCOUNT.workers.dev, as Cloudflare calls the Worker. This is the only place that has the address.
+REPORTS = "https://report.sciascent.workers.dev"
+
 # Hosts the apps may contact. The Content-Security-Policy below lets the browser itself refuse
 # everything else, whatever the code tries; suite-theme.js adds the switches and the log.
 CONNECT = ["https://api.crossref.org", "https://api.openalex.org",
            "https://search.rcsb.org", "https://data.rcsb.org", "https://files.rcsb.org", "https://models.rcsb.org",
            "https://rest.uniprot.org", "https://alphafold.ebi.ac.uk", "https://pubchem.ncbi.nlm.nih.gov",
-           "https://api.github.com"]          # only after someone connects GitHub (suite-github.js)
+           "https://api.github.com",          # only after someone connects GitHub (suite-github.js)
+           REPORTS]          # only when someone presses Send in a report
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; "
        "connect-src 'self' " + " ".join(CONNECT) + " data: blob:; worker-src 'self' blob:; "
@@ -284,6 +289,11 @@ def build(out):
     link = INCLUDE.sub(lambda m: (SRC / "lib" / m.group(1)).read_text(encoding="utf-8"), (SRC / "suite-link.js").read_text(encoding="utf-8"))
     if '/*__GLASS__*/""' not in theme or "/*__REGISTRY__*/[]" not in link:
         raise SystemExit("a placeholder is missing from suite-theme.js or suite-link.js")
+    for text, mark in ((theme, "__REPORT_HOST__"), (link, "__REPORT_URL__"), (link, "__VERSION__")):
+        if mark not in text:
+            raise SystemExit(f"the placeholder {mark} is missing from suite-theme.js or lib/report.js")
+    theme = theme.replace("__REPORT_HOST__", REPORTS.split("//")[1])
+    link = link.replace("__REPORT_URL__", REPORTS + "/").replace("__VERSION__", VERSION)
     (out / "suite-theme.js").write_text(theme.replace('/*__GLASS__*/""', json.dumps(glass_css(), ensure_ascii=False)).replace('/*__MARK__*/"none"', json.dumps(mark_mask())).replace('/*__LAND_ROUTE__*/""', json.dumps(LOGO["landRoute"])), encoding="utf-8")
     (out / "suite-link.js").write_text(link.replace("/*__REGISTRY__*/[]", json.dumps(registry(), ensure_ascii=False)).replace("/*__MARKS__*/{}", json.dumps(suite_marks())), encoding="utf-8")
     shutil.copy2(SRC / "suite-photos.js", out / "suite-photos.js")

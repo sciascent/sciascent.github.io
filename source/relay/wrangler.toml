@@ -1,0 +1,6 @@
+# Only for people who prefer the command line: npx wrangler deploy, then npx wrangler secret put GITHUB_TOKEN.
+# In the browser it takes no file but worker.js (README.md).
+name = "report"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
