@@ -16,7 +16,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.crossref.org https://api.openalex.org https://search.rcsb.org https://data.rcsb.org https://files.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://alphafold.ebi.ac.uk https://pubchem.ncbi.nlm.nih.gov data: blob:; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.crossref.org https://api.openalex.org https://search.rcsb.org https://data.rcsb.org https://files.rcsb.org https://models.rcsb.org https://rest.uniprot.org https://alphafold.ebi.ac.uk https://pubchem.ncbi.nlm.nih.gov https://sciascent.github.io data: blob:; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/paper-kit-192.png">
 <link rel="apple-touch-icon" href="icons/paper-kit-192.png">
 <title>Paper kit</title>
@@ -395,7 +395,7 @@ const BACKUP_APPS=[{"id": "schemes", "file": "mechanism-scheme-editor", "label":
 (function(){
   const SYNC={"schemes": {"keys": [], "prefixes": ["mech."]}, "journals": {"keys": ["bench.journals"], "prefixes": []}};
   const SEARCH={"journals": "jr-q"};
-  const PICKS={"jobs": {"all": "#chips [data-f=\"all\"]", "allocs": ".tab[data-view=\"allocs\"]"}, "log": {"actions": "#tabs [data-tab=\"actions\"]", "meetings": "#tabs [data-tab=\"meetings\"]"}, "ideas": {"spark": "#tabs [data-stage=\"spark\"]", "explore": "#tabs [data-stage=\"explore\"]", "doing": "#tabs [data-stage=\"doing\"]", "done": "#tabs [data-stage=\"done\"]"}, "deadlines": {"done": "#showDone"}, "inventory": {"expiring": "#chips [data-f=\"expiring\"]", "low": "#chips [data-f=\"low\"]", "boxes": "#tabs [data-tab=\"boxes\"]"}, "protocols": {"runs": "#tabs [data-tab=\"runs\"]"}, "pipelines": {"runs": "#tabs [data-tab=\"runs\"]"}};
+  const PICKS={"jobs": {"all": "#chips [data-f=\"all\"]", "allocs": ".tab[data-view=\"allocs\"]"}, "log": {"meetings": "#tabs [data-tab=\"meetings\"]"}, "ideas": {"spark": "#tabs [data-stage=\"spark\"]", "explore": "#tabs [data-stage=\"explore\"]", "doing": "#tabs [data-stage=\"doing\"]", "done": "#tabs [data-stage=\"done\"]"}, "deadlines": {"todos": "#tabs [data-tab=\"todos\"]", "dates": "#tabs [data-tab=\"dates\"]"}, "inventory": {"expiring": "#chips [data-f=\"expiring\"]", "low": "#chips [data-f=\"low\"]", "boxes": "#tabs [data-tab=\"boxes\"]"}, "protocols": {"runs": "#tabs [data-tab=\"runs\"]"}, "pipelines": {"runs": "#tabs [data-tab=\"runs\"]"}};
   const stage=document.getElementById("stage");
   if(!stage||typeof APPS==="undefined") return;
   const labelOf=id=>{const a=APPS.find(x=>x.id===id);return a?a.label:null};
@@ -480,7 +480,7 @@ const BACKUP_APPS=[{"id": "schemes", "file": "mechanism-scheme-editor", "label":
     const apply=()=>{try{
       const d=f.contentDocument; if(!d) return;
       const sel=o.pick&&PICKS[id]&&PICKS[id][o.pick];
-      if(sel){const b=d.querySelector(sel);if(b&&!(id==="deadlines"&&!/^show/i.test(b.textContent.trim())))b.click()}
+      if(sel){const b=d.querySelector(sel);if(b)b.click()}
       const box=o.find?d.getElementById(SEARCH[id]||"search"):null;
       if(box){box.value=o.find;box.dispatchEvent(new Event("input",{bubbles:true}))}
       if(o.at) f.contentWindow.Groups.reveal(o.at);

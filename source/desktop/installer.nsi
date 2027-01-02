@@ -19,6 +19,7 @@ SetCompressorDictSize 128
 !include WinVer.nsh
 
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SciAscent"
+!define IDKEY "Software\Classes\AppUserModelId\io.researchsuites.sciascent"
 Name "SciAscent"
 OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\SciAscent"
@@ -139,6 +140,9 @@ Section "SciAscent" MAIN
   WriteRegDWORD HKCU "${UNKEY}" "EstimatedSize" ${KB}
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+  ; the name and the picture that Windows puts on the reminders (the id is AUMID in main.js)
+  WriteRegStr HKCU "${IDKEY}" "DisplayName" "SciAscent"
+  WriteRegStr HKCU "${IDKEY}" "IconUri" "$INSTDIR\resources\icons\control-center.png"
 SectionEnd
 
 Section "Shortcut on the desktop" DESK
@@ -165,6 +169,7 @@ Section "Uninstall"
   Delete "$SENDTO\SciAscent.lnk"
   RMDir /r "$SMPROGRAMS\SciAscent"
   DeleteRegKey HKCU "${UNKEY}"
+  DeleteRegKey HKCU "${IDKEY}"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Delete what you entered in SciAscent on this computer too?$\r$\n$\r$\nNo keeps it for the next installation. The backups in Documents\SciAscent and what is on GitHub stay either way." /SD IDNO IDNO keep
   RMDir /r "$APPDATA\SciAscent"
   keep:

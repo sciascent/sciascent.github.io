@@ -2,7 +2,7 @@
  "id": "./lab-notebook.html",
  "name": "Lab notebook",
  "short_name": "Notebook",
- "description": "Research log, ideas, protocols with timers, computational pipelines, and deadlines.",
+ "description": "Research log, ideas, protocols with timers, computational pipelines, to-dos and deadlines.",
  "start_url": "./lab-notebook.html",
  "scope": "./lab-notebook.html",
  "display": "standalone",

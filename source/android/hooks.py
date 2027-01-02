@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fit the classes in android/src into the app's disassembled code (smali), at six places.
+"""Fit the classes in android/src into the app's disassembled code (smali), at seven places.
 
   1. LocalServer.route()                 /api/inbox is answered by Inbox and /api/keep by Keep (after the host and token checks)
   2. WebActivity$Chrome.onShowFileChooser()   "Take photo" opens the camera; a field for pictures offers only pictures
@@ -7,6 +7,7 @@
   4. SuitesApp.server()                  copies of the backups go where BackupFolder says, and the earlier ones are moved there
   5. WebActivity.onCreate()              BackupFolder.ask(): the storage permission of Android 9 and earlier
   6. WebActivity                         all suites in one task: OneApp opens them, leads back, and knows which is in front
+  7. WebActivity.configure()             the pages get window.SuitesPhone (Phone): reminders and updates
 
   python android/hooks.py path/to/smali/io/researchsuites/app
 
@@ -185,6 +186,16 @@ GO = f"""    :try_start_0
     invoke-static {{p0, v0, v2}}, {P}OneApp;->go({P}WebActivity;Landroid/webkit/WebView;Landroid/content/Intent;)V
 """
 
+PHONE = f"""    new-instance v0, {P}Phone;
+
+    invoke-direct {{v0, p0}}, {P}Phone;-><init>({P}WebActivity;)V
+
+    const-string v1, "SuitesPhone"
+
+    invoke-virtual {{p1, v0, v1}}, Landroid/webkit/WebView;->addJavascriptInterface(Ljava/lang/Object;Ljava/lang/String;)V
+
+"""
+
 
 def swap(text, old, new, what):
     if text.count(old) != 1:
@@ -254,6 +265,8 @@ def main():
         t = swap(t, START, GO, "WebActivity.route()")
         g = d / "WebActivity$2.smali"
         g.write_text(swap(g.read_text(encoding="utf-8"), OUT2, f"    invoke-static {{v0}}, {P}OneApp;->back({P}WebActivity;)V\n", "Back, after the page's answer"), encoding="utf-8")
+    if "Phone;->" not in t:
+        t = put_before(t, ".method private configure(", f"new-instance v0, {P}Bridge;", PHONE)
     f.write_text(t, encoding="utf-8")
     print("hooks in place")
 

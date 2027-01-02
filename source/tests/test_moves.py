@@ -50,7 +50,7 @@ async def main():
             # quick taps, one after the other
             await p.evaluate("for(const a of ['protocols','log','deadlines','ideas','deadlines']) document.querySelector(`#nav [data-id=${a}]`).click()"); await p.wait_for_timeout(900)
             lit = await p.evaluate("document.querySelector('#nav [aria-current=page]').dataset.id"); seen = await p.evaluate("[...document.querySelectorAll('.stage iframe')].filter(f=>getComputedStyle(f).visibility!=='hidden').map(f=>f.title+' '+f.getAnimations().length)")
-            ok(f"{way}: the last of five quick taps wins, and only that app is left in sight", lit == "deadlines" and seen == ["Deadlines 0"], (lit, seen))
+            ok(f"{way}: the last of five quick taps wins, and only that app is left in sight", lit == "deadlines" and seen == ["To do 0"], (lit, seen))
             # windows
             L = await p.evaluate(NOW, ["#nav .hub", ".lk-hub"]); ok(f"{way}: a window is there at once", len(L) == 1 and quick(L[0], calm), L); await p.wait_for_timeout(300)
             ok(f"{way}: and closed at once", not (await p.evaluate(NOW, [".lk-hub [data-lx]", ".lk-hub"]))[0]["seen"]); await p.wait_for_timeout(150); ok(f"{way}: with nothing left of it", not await p.evaluate("document.querySelectorAll('.lk-hub').length"))

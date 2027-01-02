@@ -50,6 +50,7 @@ async def main():
 
         for app, (suite, key, path, proj) in APPS.items():
             await pg.goto(f"{a.base}/{suite}.html#{app}"); await pg.wait_for_timeout(700)
+            if app == "deadlines": await f.locator("[data-tab=dates]").click()
             await connect(f); await pg.wait_for_timeout(250)
             title = await f.locator(".lk-connect .lk-h b").inner_text()
             msg = title[:40]

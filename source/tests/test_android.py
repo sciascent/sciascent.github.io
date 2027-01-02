@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The app's Android code on a computer: where backups go, moving the earlier ones, and the place for the GitHub key.
+"""The app's Android code on a computer: where backups go, moving the earlier ones, the place for the GitHub
+key, and the parts of reminders and updates that need no phone.
 
 Takes the classes from the APK itself (its classes.dex, turned into a jar with dex2jar) and runs them with stand-ins for the
 few Android classes they use (android/test). It checks the code that is in the release, not a copy of it; what it cannot
@@ -17,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-CASES = [("plain", ""), ("old-android", "28"), ("prune", ""), ("moving", ""), ("home", ""), ("home", "28"), ("downloads", ""), ("downloads", "28"), ("taken", ""), ("keep", ""), ("asking", "28"), ("asking", "")]
+CASES = [("plain", ""), ("old-android", "28"), ("prune", ""), ("moving", ""), ("home", ""), ("home", "28"), ("downloads", ""), ("downloads", "28"), ("taken", ""), ("keep", ""), ("asking", "28"), ("asking", ""), ("notices", "")]
 
 
 def build(a, tmp):

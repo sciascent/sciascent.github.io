@@ -2,7 +2,8 @@
 
    ImportKit.read(blob, tell)         reads the text in a picture on this device (ocr/worker.js); tell(0..1)
    ImportKit.look({text, subject, lines, shot})   finds what the apps can use in it: a DOI, a title, dates, a CAS number,
-                                      a job in a queue, a command, protocol steps ... and which kind of entry it looks like
+                                      a job in a queue, a command, protocol steps, what it asks somebody to do
+                                      (lib/asks.js), references (lib/refs.js) ... and which kind of entry it looks like
    ImportKit.fill(kind, found)        the fields of a form in Main, filled from that
 
    Nothing here asks the network anything. It guesses; the form that follows shows every guess for the user to check. */
@@ -145,7 +146,8 @@ const ImportKit = (() => {
     const ex = f.dates.find(d => /exp(?:iry|ires|\.)?|best before|use by|val(?:idade|\.)?|retest|cad(?:ucidad)?/.test(d.before.slice(-24))) || null, em = !ex && new RegExp("\\b(?:exp(?:iry|ires|\\.)?|val(?:idade|\\.)?)(?:\\s*date)?\\s*[:.]?\\s*(?:(\\d{1,2})[/.-](20\\d\\d)|(20\\d\\d)[/.-](\\d{1,2})(?![-/.\\d])|" + NAME + "\\s*(20\\d\\d))", "i").exec(text);
     f.exp = ex ? ex.date : em ? (() => { const y = +(em[2] || em[3] || em[6]), m = +(em[1] || em[4]) || mon(em[5] || ""); return y && m ? new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) : ""; })() : "";
 
-    f.cmds = L.map(command).filter(Boolean); f.jobs = queue(L);
+    f.cmds = L.map(command).filter(Boolean); f.jobs = queue(L); f.refs = Refs.parse(text);
+    const asks = f.refs.length ? { list: [], who: "", mail: false } : Asks.find(text, { today, dates }); f.todos = asks.list; f.who = asks.who; f.mail = asks.mail || (!!subject && !f.url);
     f.steps = L.filter(l => /^(?:step\s*\d+|\(?\d{1,2}[.)\]:]\s+\S)/i.test(l) || VERB.test(l)).length;
     /* the date that matters: the first still to come that the text calls a deadline, else the first to come */
     /* "deadline: 26 March 2007" on a page that speaks of next year: the year was misread. Same day, in the year of the others, and say so */
@@ -154,9 +156,12 @@ const ImportKit = (() => {
     const ahead = f.dates.filter(d => d.date >= today && !NOTDUE.test(d.before.slice(-60))); f.due = ahead.find(d => DUE.test(d.before)) || ahead.find(d => DUE.test(d.after)) || ahead[0] || null; if (f.due) f.due.time = clock(f.due.after + " " + f.due.before.slice(-24));
 
     /* which kind of entry it looks like: points, highest first */
-    const low = (text + " " + subject + " " + f.url).toLowerCase(), S = { log: 1, idea: .5, paper: 0, deadline: 0, job: 0, cmd: 0, item: 0, protocol: 0 }, words = low.split(/\s+/).length;
+    const low = (text + " " + subject + " " + f.url).toLowerCase(), S = { log: 1, todo: 0, idea: .5, paper: 0, deadline: 0, job: 0, cmd: 0, item: 0, protocol: 0 }, words = low.split(/\s+/).length;
     if (f.doi || f.pii) S.paper += 6; if (/\b(?:abstract|journal|et al\.?|cite this|published|volume|issue|authors?|peer.review|preprint|biorxiv|pubmed|pmid)\b/.test(low)) S.paper += 1.5; if (/pubs\.|sciencedirect|springer|wiley|nature\.com|pubmed|ncbi\.nlm|biorxiv|chemrxiv|arxiv|jstage|mdpi|frontiersin|plos|tandfonline|academic\.oup|cell\.com|science\.org|pnas\.org/.test(f.url)) S.paper += 3;
     if (f.due) { S.deadline += 1; if (DUE.test(f.due.before) || DUE.test(f.due.after)) S.deadline += 3; if (/deadline|call for|candidatura|applications?|prazo|abstract submission|registration|concurso|grant|fellowship/.test(low)) S.deadline += 2; } if (f.doi && !/deadline|prazo/.test(low)) S.deadline = Math.min(S.deadline, 2);
+    /* an email or a chat that asks for something; in a long text that is no letter "we need to" is a way of speaking */
+    if (f.todos.length) { S.todo = 3.3 + Math.min(2.4, f.todos.length * .9) + (f.mail ? .6 : 0); if (!f.mail && words > 350) S.todo *= .45; if (f.steps >= 3) S.todo *= .6; }
+    if (f.refs.length) S.paper += 9;
     if (f.jobs.length) S.job += 6; if (/\bslurm|squeue|sbatch\b/.test(low)) S.job += 1;
     if (f.cmds.length) S.cmd += 3.5 + Math.min(1.5, f.cmds.length * .5);
     if (f.cas) S.item += 4; if (f.lot) S.item += 2.5; if (f.maker) S.item += 1; if (f.ref) S.item += 1; if (f.exp) S.item += 1; if (words > 120) S.item *= .5;
@@ -170,10 +175,15 @@ const ImportKit = (() => {
   function fill(kind, f) {
     const link = f.url && !f.text.includes(f.url) ? "\n" + f.url : "", all = [f.subject && !f.text.toLowerCase().includes(f.subject.toLowerCase()) ? f.subject : "", f.text].filter(Boolean).join("\n");
     if (kind === "log") return { text: f.plain ? "" : all.slice(0, 6000) };
+    if (kind === "todo") {
+      const from = f.who ? "Email from " + f.who : f.mail ? "Email" + (f.subject && f.subject.length < 60 ? ": " + f.subject : "") : "";
+      const note = x => x.said && x.said.replace(/\W/g, "").length > x.text.replace(/\W/g, "").length + 12 ? cut(x.said, 400) : "";
+      return { from, url: f.url, todos: f.todos.length ? f.todos.map(x => ({ text: x.text, due: x.due, notes: note(x) })) : [{ text: cut(f.title || f.url, 200), due: f.due ? f.due.date : "", notes: f.text.length > 200 ? f.text.slice(0, 1500) : "" }] };
+    }
     if (kind === "idea") return { title: cut(f.title || f.url, 200), notes: (all === f.title ? "" : all).slice(0, 4000) + link };
     if (kind === "paper") return { q: f.doi || (f.pii ? "pii:" + f.pii : "") || cut(f.title, 250), alt: f.doi || f.pii ? cut(f.title, 250) : "" };
     if (kind === "deadline") {
-      const low = (f.text + " " + f.subject).toLowerCase(), k = /fellowship|bolsa|postdoc|msca|beca/.test(low) ? "fellowship" : /abstract|conference|symposium|workshop|congress|resumo/.test(low) ? "abstract" : /grant|call|funding|concurso|candidatura|financiamento/.test(low) ? "grant" : /report|relat[oó]rio|informe/.test(low) ? "report" : "other";
+      const low = (f.text + " " + f.subject).toLowerCase(), k = /fellowship|bolsa|postdoc|msca|beca/.test(low) ? "fellowship" : /manuscript|revis(?:ion|ed version|ão do artigo)|resubmi|peer.review|review(?:er)? (?:invitation|report)|artigo|galley|proofs\b/.test(low) ? "paper" : /abstract|conference|symposium|workshop|congress|resumo/.test(low) ? "abstract" : /grant|call|funding|concurso|candidatura|financiamento/.test(low) ? "grant" : /report|relat[oó]rio|informe/.test(low) ? "report" : "other";
       return { title: cut(f.title, 160), date: f.due ? f.due.date : "", time: f.due ? f.due.time : "", kind: k, url: f.url, notes: f.dates.length > 1 || f.text.length > 160 ? f.text.slice(0, 1500) : "" };
     }
     if (kind === "job") { const j = f.jobs[0] || {}; return { name: j.name || cut(f.title, 80), jobid: j.jobid || "", status: j.status || "", nodes: j.nodes || "", notes: f.jobs.length > 1 ? "Also in the picture: " + f.jobs.slice(1, 9).map(x => x.name + " (" + x.jobid + ")").join(", ") : "" }; }

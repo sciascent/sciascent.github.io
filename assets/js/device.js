@@ -141,10 +141,20 @@
      time: seconds, for the line under the title */
   var pick = function (d, sel, re) { return Array.prototype.find.call(d.querySelectorAll(sel), function (x) { return x.getClientRects().length && re.test(x.textContent.trim()); }); };
   var TOUR = [
-    { title: "See what needs you today", text: "Failed jobs, late actions and expiring reagents, on one screen.", time: 13.5, page: "control-center", hash: "today", suite: "today", run: async function (s) {
+    { title: "See what needs you today", text: "Failed jobs, late to-dos and expiring reagents, on one screen.", time: 13.5, page: "control-center", hash: "today", suite: "today", run: async function (s) {
       var row = function () { return doc().querySelector('[data-fk="cc.attention"][data-g^="Calculations"]'); };          /* asked for each time, because the list is drawn anew */
       await s.until(row); await s.wait(700); await s.tap(row()); await s.wait(2300); await s.tap(row()); await s.wait(500);
       var days = Array.prototype.filter.call(doc().querySelectorAll('[data-op="goto-day"]:not([disabled])'), function (b) { return b.offsetParent; }); if (days[2]) await s.tap(days[2]); await s.wait(2300);
+    } },
+    { title: "Get the to-dos out of an email", text: "Share or paste it. The app finds what you are asked to do, and until when.", time: 17, page: "control-center", hash: "today", suite: "today", in: async function (s) {
+      var add = doc().getElementById("fab"); if (!add) throw "not found"; await s.tap(add); await s.wait(900);
+    }, run: async function (s) {
+      var w = win(), d = doc(), q = function (x) { return d.querySelector(x); }, MAIL = "Hi Sam,\n\nthanks for the draft. Could you please send me the revised Figure 3 by Friday? We also need to upload the trajectories to Zenodo, and ask Tom\u00e1s for the plate data by Tuesday.\n\nBest,\nElena";
+      if (!q('dialog[open] [data-from="paste"]')) { w.openCapture(); await s.wait(900); }          /* chosen from the list: the way here was not walked */
+      await s.tap(q('dialog[open] [data-from="paste"]'), function () { w.openImport({ text: "", typed: true }); }); await s.wait(700);          /* without reading the clipboard of the visitor */
+      var box = await s.until(function () { return q("#imText"); }); box.value = MAIL; box.dispatchEvent(new w.Event("input", { bubbles: true })); await s.wait(2600);
+      var kind = await s.until(function () { return q('#imKinds [data-as="todo"]'); }, 4000); await s.reach(kind, .6); await s.wait(2100); await s.tap(kind); await s.wait(2300);
+      var go = await s.until(function () { return q("#capGo"); }); await s.tap(go); await s.wait(2100);
     } },
     { title: "Walk the project map", text: "Every project, with the notes, runs, papers and hours that belong to it.", time: 29, page: "control-center", hash: "map", suite: "today", in: async function (s) {
       await s.turn(doc().querySelector('nav [data-v="projects"]')); await s.wait(1100); var m = doc().querySelector('[data-op="proj"][data-key="*map"]'); if (m && m.getAttribute("aria-pressed") !== "true") await s.turn(m);
@@ -209,9 +219,9 @@
   function prepare(i, again) { var t = TOUR[i]; if (!again && back.key === keyOf(t)) return; load(t.page, t.hash, again); }
   async function bring(s, i) { prepare(i); await s.until(function () { return loaded(back); }, 25000); if (!front) await s.wait(250); swap(); mark(i, !still); }
   /* The next page is loaded while the finger rests at the start of a stop: that is work for the same processor that moves it, and it must not
-     stutter. A slow connection is not waited for. The first stop also gets the page of the third, because the second is on its own page */
+     stutter. A slow connection is not waited for. The first stop gets the page of the fourth, because the two between are on its own page */
   async function ahead(s, i) {
-    var k = (i + 1) % TOUR.length; if (TOUR[k].in && same(TOUR[i], TOUR[k])) k = (k + 1) % TOUR.length; await s.wait(560);
+    var k = (i + 1) % TOUR.length; while (k !== i && TOUR[k].in && same(TOUR[i], TOUR[k])) k = (k + 1) % TOUR.length; await s.wait(560);
     if (k === 0 || back.key !== keyOf(TOUR[k])) { prepare(k, k === 0); await s.until(function () { return loaded(back); }, 3000).catch(function (e) { if (e === "stopped") throw e; }); await s.wait(200); }
   }
 

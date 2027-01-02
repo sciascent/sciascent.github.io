@@ -497,7 +497,7 @@ $("#runBody").addEventListener("click",e=>{
   const st=e.target.closest("[data-start]");
   if(st){const s=arr(r.steps).find(z=>z.id===st.dataset.start);if(!s)return;r.timers=arr(r.timers).filter(t=>t.sid!==s.id);
     const label=s.text.length>34?s.text.slice(0,32)+"…":s.text;
-    const t={id:uid(),sid:s.id,label:`${arr(r.steps).indexOf(s)+1}. ${label}`,dur:s.dur,state:"idle",end:null,left:s.dur};setTimer(t,"run");r.timers.push(t);store.save();paintRun();tick();keepAwake(true);return}
+    const t={id:uid(),sid:s.id,label:`${arr(r.steps).indexOf(s)+1}. ${label}`,dur:s.dur,state:"idle",end:null,left:s.dur};setTimer(t,"run");r.timers.push(t);store.save();paintRun();tick();keepAwake(true);SuiteRemind.timer();return}
   const tg=e.target.closest("[data-tog]");
   if(tg){const t=arr(r.timers).find(z=>z.id===tg.dataset.tog);if(!t)return;setTimer(t,t.state==="run"?"pause":"run");store.save();paintRun();tick();return}
   const pl=e.target.closest("[data-plus]");
@@ -542,7 +542,7 @@ function tick(){
   for(const r of active()) for(const t of arr(r.timers)){
     if(t.state==="run"){any=true;if(t.end<=now){t.state="done";t.doneAt=t.end;fired.push(t.label)}}
   }
-  if(fired.length){store.save();beep(4);toast("Timer done: "+fired.join(", "));if(run())paintRun();renderTabs()}
+  if(fired.length){store.save();if(!SuiteRemind.rings())beep(4);toast("Timer done: "+fired.join(", "));if(run())paintRun();renderTabs()}
   if(run()){
     for(const t of arr(run().timers)){
       const left=timerLeft(t);

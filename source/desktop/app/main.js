@@ -8,11 +8,12 @@
    /api/relay                 for the few services that a page cannot ask directly
 
    Nothing else is contacted: requests of the pages go through the same list of hosts as on the phone (their content security
-   policy), and this file makes none of its own. There is no telemetry and no update check. */
+   policy), and this file makes none of its own. There is no telemetry. Whether there is a newer version is asked by Main
+   (src/lib/update.js); the download is the browser's, and nothing is installed from here. */
 "use strict";
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, safeStorage, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, powerMonitor, protocol, safeStorage, screen, session, shell } = require("electron");
 const fs = require("fs"), path = require("path"), os = require("os");
-const { Backups } = require("./backups"), { Inbox } = require("./inbox");
+const { Backups } = require("./backups"), { Inbox } = require("./inbox"), { Reminders } = require("./reminders");
 
 const HOST = "sciascent", ORIGIN = "app://" + HOST, SITE = path.join(__dirname, "site"), WIN = process.platform === "win32", MAC = process.platform === "darwin";
 const SUITES = { "control-center": "SciAscent", "lab-notebook": "Lab notebook", "literature-hub": "Literature hub", "hpc-workbench": "Workbench", "structure-studio": "Structure studio", "paper-kit": "Paper kit" };
@@ -163,6 +164,19 @@ input{-webkit-app-region:no-drag;font:inherit;color:inherit;background:${c("fiel
   });
 }
 
+/* ---------------------------------------------------------------- reminders (reminders.js): a notification of the system, and a tap on it opens the page it is about */
+const shown = new Set();          /* a notification that is no longer held anywhere is gone with its click */
+function tell(i) {
+  const go = () => { const m = /^([a-z-]+)\.html(.*)$/.exec(i.open || ""); return m && SUITES[m[1]] ? show(m[1], m[2]) : show("control-center"); };
+  /* where the system shows none (a Mac that has not been asked, or one that says no to a program without a developer's signature): a small window */
+  const plain = () => { if (WIN) shell.beep(); dialog.showMessageBox({ type: "info", title: "SciAscent", message: i.title, detail: i.text, buttons: ["Open", "Close"], defaultId: 0, cancelId: 1, noLink: true }).then(r => { if (r.response === 0) go(); }).catch(() => {}); };
+  if (!Notification.isSupported()) return plain();
+  const n = new Notification({ title: i.title, body: i.text, ...(MAC ? { sound: "default" } : { icon: icon() }), ...(i.kind === "timer" ? { urgency: "critical", timeoutType: "never" } : {}) }); let failed = false;
+  shown.add(n); n.on("click", () => { shown.delete(n); go(); }); n.on("close", () => shown.delete(n)); n.on("failed", () => { shown.delete(n); if (!failed) { failed = true; plain(); } });
+  n.show(); if (WIN) for (const w of windows()) if (!w.isFocused()) { w.flashFrame(true); w.once("focus", () => w.flashFrame(false)); }
+}
+const reminders = new Reminders(tell);
+
 /* ---------------------------------------------------------------- the bridge of the pages (preload.js) */
 const saved = new Map(); const from = e => { const w = BrowserWindow.fromWebContents(e.sender); return w && w.sci && ours(e.senderFrame ? e.senderFrame.url : "") ? w : null; };
 ipcMain.on("desk:bars", (e, b) => {
@@ -170,11 +184,12 @@ ipcMain.on("desk:bars", (e, b) => {
   for (const x of windows()) { x.setBackgroundColor(look.bg); try { x.setTitleBarOverlay(bar()); } catch (err) { /* a system without it */ } } try { writeSafe(home("look.json"), JSON.stringify(look)); } catch (err) { /* next time */ }
 });
 ipcMain.on("desk:ask", (e, q) => { const w = from(e); if (!w) { e.returnValue = null; return; } ask(w, q.kind, q.text, q.value, q.look).then(v => { try { e.returnValue = v; } catch (x) { /* the page is gone */ } }); });
-ipcMain.on("desk:info", e => { e.returnValue = from(e) ? { platform: process.platform, host: os.hostname(), version: app.getVersion() } : null; });
+ipcMain.on("desk:info", e => { e.returnValue = from(e) ? { platform: process.platform, arch: app.runningUnderARM64Translation ? "arm64" : process.arch, host: os.hostname(), version: app.getVersion() } : null; });
 ipcMain.on("desk:canBack", e => { const w = from(e); e.returnValue = !!w && canBack(w); });
 ipcMain.on("desk:back", e => { const w = from(e); if (w) back(w); });
 ipcMain.on("desk:left", e => { const w = from(e); if (w && w.leaving) leave(w); });
 ipcMain.on("desk:folder", e => { if (from(e)) shell.openPath(store.shown()); });
+ipcMain.on("desk:remind", (e, list) => { if (from(e)) reminders.take(list); });
 ipcMain.on("desk:show", (e, id) => { if (from(e) && saved.has(id)) shell.showItemInFolder(saved.get(id)); });
 ipcMain.handle("desk:share", (e, x) => from(e) ? inbox.add(x || {}) : "");
 
@@ -239,5 +254,6 @@ app.whenReady().then(() => {
   const may = new Set(["clipboard-read", "clipboard-sanitized-write", "media", "fullscreen", "persistent-storage"]), self = u => !!u && (ours(u) || /^about:(srcdoc|blank)$/.test(u));      /* the apps are frames inside our pages */
   ses.setPermissionRequestHandler((c, p, cb, d) => cb(may.has(p) && ours(c.getURL()) && self(d.requestingUrl || c.getURL()) && !(p === "media" && (d.mediaTypes || []).includes("audio")))); ses.setPermissionCheckHandler((c, p, origin) => may.has(p) && (c ? ours(c.getURL()) : ours(origin)));
   if (MAC) powerMonitor.on("shutdown", () => { for (const w of windows()) w.left = true; });
+  powerMonitor.on("resume", () => reminders.look());
   menu(); begun = true; const files = opened.splice(0); if (files.length) bring(files); else handle(process.argv, process.cwd());
 });

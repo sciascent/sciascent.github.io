@@ -20,6 +20,7 @@ Usage:
   --dex classes.dex             replace the app code (e.g. reassembled with smali after editing strings)
   --share                       add the entry in Android's share menu to a base APK from before 3.5.0
   --one-app                     one launcher entry, and Main and the suites in one task (base APK from before that; --dex must have OneApp)
+  --notices                     reminders and updates: what they need in a base APK from before 5.10.0 (--dex must have NoticeReceiver)
   --storage                     add the storage permission of Android 9 and earlier to a base APK from before 3.7.0
 """
 import argparse
@@ -145,6 +146,7 @@ ANDROID = "http://schemas.android.com/apk/res/android"
 ATTR = {"theme": 0x01010000, "label": 0x01010001, "icon": 0x01010002, "name": 0x01010003, "exported": 0x01010010,
         "taskAffinity": 0x01010012, "excludeFromRecents": 0x01010017, "configChanges": 0x0101001F, "mimeType": 0x01010026,
         "maxSdkVersion": 0x01010271}
+EVERY = None                          # a permission without an upper Android version
 REFERENCE, STRING, INT, HEX, BOOL = 0x01, 0x03, 0x10, 0x11, 0x12          # types of values
 TRANSLUCENT = 0x01030010              # @android:style/Theme.Translucent.NoTitleBar
 NONE = 0xFFFFFFFF
@@ -321,8 +323,33 @@ def add_permission(buf, name, max_sdk):
     """A permission asked of Android versions up to max_sdk only, unless it is there."""
     if name in read_pool(bytes(buf), 8)["strings"]:
         return bytes(buf), False
+    top = [("maxSdkVersion", INT, max_sdk)] if max_sdk is not EVERY else []
     return edit_manifest(buf, ("name", "maxSdkVersion"), lambda start, end, look: (
-        "first", start("uses-permission", [("name", STRING, name), ("maxSdkVersion", INT, max_sdk)]) + end("uses-permission"))), True
+        "first", start("uses-permission", [("name", STRING, name)] + top) + end("uses-permission"))), True
+
+
+# what reminders and updates need: to show notifications, to ring on the minute, to set the alarm again after a restart, and to hand a
+# new version to Android, which still asks the person each time
+NOTICES = [("android.permission.POST_NOTIFICATIONS", EVERY), ("android.permission.USE_EXACT_ALARM", EVERY), ("android.permission.SCHEDULE_EXACT_ALARM", 32),
+           ("android.permission.RECEIVE_BOOT_COMPLETED", EVERY), ("android.permission.REQUEST_INSTALL_PACKAGES", EVERY)]
+
+
+def add_notices(buf, receiver=".NoticeReceiver", activity=".NoticeActivity"):
+    """The receiver of alarms and of Android's own news, and the activity behind a notification, both closed to other apps."""
+    if receiver in read_pool(bytes(buf), 8)["strings"]:
+        return bytes(buf), False
+    for name, top in NOTICES:
+        buf, _ = add_permission(buf, name, top)
+
+    def make(start, end, look):
+        new = start("receiver", [("name", STRING, receiver), ("exported", BOOL, 0)]) + start("intent-filter", [])
+        for a in ("android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED"):
+            new += start("action", [("name", STRING, a)]) + end("action")
+        new += end("intent-filter") + end("receiver")
+        new += start("activity", [(k, *v) for k, v in look.items()] + [("name", STRING, activity), ("theme", REFERENCE, TRANSLUCENT), ("exported", BOOL, 0),
+                                  ("taskAffinity", STRING, ""), ("excludeFromRecents", BOOL, NONE), ("configChanges", HEX, 0x0DF0)]) + end("activity")
+        return "last", new
+    return edit_manifest(buf, ("label", "icon", "name", "theme", "exported", "taskAffinity", "excludeFromRecents", "configChanges"), make), True
 
 
 # ------------------------------------------------------------------ resources.arsc: launcher label and icon background
@@ -384,6 +411,7 @@ def main():
     ap.add_argument("--share", action="store_true", help="put SciAscent in Android's share menu, if the base APK is older than 3.5.0 (the code in --dex must have ShareActivity)")
     ap.add_argument("--one-app", action="store_true", help="one icon and one task for Main and all suites, if the base APK is older than that (the code in --dex must have OneApp)")
     ap.add_argument("--storage", action="store_true", help="ask Android 9 and earlier for permission to write backups to Documents, if the base APK is older than 3.7.0; later versions need none")
+    ap.add_argument("--notices", action="store_true", help="what reminders and updates need in the manifest, if the base APK is older than 5.10.0 (the code in --dex must have NoticeReceiver)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     dex = Path(a.dex).read_bytes() if a.dex else None
@@ -423,6 +451,9 @@ def main():
             if a.storage:
                 data, added = add_permission(data, "android.permission.WRITE_EXTERNAL_STORAGE", 28)
                 print("manifest: storage permission up to Android 9 " + ("added" if added else "already there"))
+            if a.notices:
+                data, added = add_notices(data)
+                print("manifest: reminders and updates " + ("added" if added else "already there"))
         elif n == "resources.arsc":
             data, k = patch_arsc(data, labels, icon_bg)
             stored = True

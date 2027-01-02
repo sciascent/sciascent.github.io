@@ -11,7 +11,7 @@
                                  = {off: {id: 1}, at}. Some are always there (registry: must), the others write into them.
                                  has(id), must(id), set(off), ask(opt), side() "comp" | "exp" | "hybrid", onChange(fn), check()
    SuiteLink.connect(item)       the Connect sheet: put an item in a project, turn it into a log entry,
-                                 an idea or a deadline, and see what else belongs with it
+                                 a to-do, an idea or a deadline, and see what else belongs with it
    SuiteLink.hub(opt)            the way around, behind the first button of the dock: a search over everything,
                                  Main and the suites; a suite opens with the app that was open last
    SuiteLink.report({app})       the form that tells the maker about a problem (lib/report.js)
@@ -119,7 +119,7 @@
     arr(obj(read("researchlog.v1")).entries).filter(ok).forEach(function (e) {
       if (e.kind === "meeting") {
         add("log", e.title, "Meeting, " + dm(e.date), [e.text, e.decisions, arr(e.people).join(" ")], { find: S(e.title).slice(0, 40), pick: "meetings" }, e.proj, e.updated || e.added, e.id);
-        arr(e.actions).filter(ok).forEach(function (a) { if (!a.done) add("log", a.text, "Open action" + (a.due ? ", due " + dm(a.due) : ""), [a.owner, e.title], { find: S(a.text).slice(0, 40), pick: "actions" }, e.proj, e.updated || e.added, a.id); });
+        arr(e.actions).filter(ok).forEach(function (a) { if (!a.done) add("deadlines", a.text, "To-do" + (a.due ? ", due " + dm(a.due) : ""), [a.owner, e.title], { find: S(a.text).slice(0, 40), pick: "todos" }, e.proj, e.updated || e.added, a.id); });
       } else {
         add("log", first(e.text, 140), (S(e.kind) || "note").replace(/^./, function (c) { return c.toUpperCase(); }) + ", " + dm(e.date), [e.text], { find: first(e.text, 40) }, e.proj, e.updated || e.added, e.id);
         if (e.ref && out.length) out[out.length - 1].ref = e.ref;
@@ -132,7 +132,8 @@
     var pl = obj(read("pipelines.v1"));
     arr(pl.pipelines).filter(ok).forEach(function (p) { add("pipelines", p.title, "Pipeline, " + arr(p.stages).length + " stages", [p.desc, p.env, p.inputs, arr(p.tags).join(" "), arr(p.stages).map(function (s) { return s && [s.text, s.prog, s.cmd].join(" "); }).join(" ")], null, p.proj, p.updated || p.created, p.id); });
     arr(pl.runs).filter(ok).forEach(function (r) { add("pipelines", r.name, r.ended ? "Pipeline run, " + dm(day(+r.ended || 0)) : "Pipeline run in progress", [r.title, r.notes, r.dir], { pick: "runs", at: r.id }, r.proj, r.ended || r.started, r.id); });
-    arr(obj(read("deadlines.v1")).items).filter(ok).forEach(function (i) { add("deadlines", i.title, (i.done ? "Done, " : "Deadline, ") + dm(i.date), [i.notes, i.url], { find: S(i.title).slice(0, 40), pick: i.done ? "done" : "" }, i.proj, i.updated || i.added, i.id); });
+    arr(obj(read("deadlines.v1")).items).filter(ok).forEach(function (i) { add("deadlines", i.title, (i.done ? "Done, " : "Deadline, ") + dm(i.date), [i.notes, i.url], { find: S(i.title).slice(0, 40), pick: "dates" }, i.proj, i.updated || i.added, i.id); });
+    arr(obj(read("deadlines.v1")).todos).filter(ok).forEach(function (x) { add("deadlines", x.text, "To-do" + (x.done ? ", done" : x.due ? ", due " + dm(x.due) : ""), [x.owner, x.from, x.notes, x.url], { find: S(x.text).slice(0, 40), pick: "todos" }, x.proj, x.updated || x.added, x.id); });
     var hp = obj(read("hpctracker.v1"));
     arr(hp.jobs).filter(ok).forEach(function (j) { add("jobs", j.name, "Calculation, " + (S(j.status) === "done" ? "completed" : S(j.status)), [j.cluster, j.soft, j.type, j.jobid, j.path, j.notes], { find: S(j.name).slice(0, 40), pick: "all" }, j.proj, j.updated || j.added, j.id); });
     arr(hp.allocs).filter(ok).forEach(function (a) { add("jobs", a.name, "HPC project, " + (+a.used || 0).toLocaleString("en-GB") + " of " + (+a.total || 0).toLocaleString("en-GB") + " " + S(a.unit), [a.cluster, a.notes], { pick: "allocs", at: a.id }, a.proj, a.usedAt || a.added, a.id); });
@@ -230,6 +231,7 @@
   }
   function addIdea(x) { return put("ideaboard.v1", [], function (d) { var now = Date.now(); d.push({ id: uid(), title: S(x.title).trim(), notes: S(x.notes).trim(), cat: "research", stage: "spark", tags: [], star: false, proj: S(x.proj).trim(), created: now, updated: now }); }); }
   function addDeadline(x) { return put("deadlines.v1", { items: [] }, function (d) { if (!Array.isArray(d.items)) d.items = []; var now = Date.now(); d.items.push({ id: uid(), done: false, added: now, title: S(x.title).trim(), kind: x.kind || "other", date: x.date, time: "", yearly: false, url: S(x.url), notes: S(x.notes).trim(), proj: S(x.proj).trim(), updated: now }); }); }
+  function addTodo(x) { return put("deadlines.v1", { items: [], todos: [] }, function (d) { if (!Array.isArray(d.todos)) d.todos = []; var now = Date.now(), t = { id: uid(), done: false, doneAt: null, added: now, updated: now, text: S(x.text).trim(), due: S(x.due), owner: S(x.owner).trim(), proj: S(x.proj).trim(), from: S(x.from).trim(), url: S(x.url), notes: S(x.notes).trim() }; if (x.ref) t.ref = x.ref; d.todos.push(t); }); }
   function addJob(x) {
     var made = "";
     var ok = put("hpctracker.v1", { jobs: [], allocs: [] }, function (d) {
@@ -260,7 +262,7 @@
     ".lk-f{display:flex;flex-direction:column;gap:10px}.lk-f label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:var(--t-muted)}.lk-f :is(input,textarea,select),.lk-p select,.lk-q{width:100%;padding:11px 14px;min-height:46px;font-size:1rem;color:var(--t-ink)}.lk-f textarea{min-height:104px;resize:vertical;line-height:1.4}" +
     ".lk-p{display:flex;align-items:center;gap:10px}.lk-p > .i{color:var(--t-accent)}.lk-p select{flex:1;min-width:0}" +
     ".lk-k{display:flex;gap:6px;flex-wrap:wrap}.lk-k button{padding:8px 14px!important;min-height:38px;border-radius:999px!important;font-size:.88rem!important;color:var(--c)!important;box-shadow:inset 0 0 0 1px var(--g-line)}" +
-    ".lk-r{display:flex;justify-content:flex-end;gap:8px}.lk-e{color:var(--t-muted);font-size:.88rem;margin:0;padding:2px 4px}" +
+    ".lk-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lk-2 > *{min-width:0}.lk-r{display:flex;justify-content:flex-end;gap:8px}.lk-e{color:var(--t-muted);font-size:.88rem;margin:0;padding:2px 4px}" +
     /* the hub */
     ".lk-hub .lk-in{gap:14px;padding-top:22px}.lk-top{display:flex;align-items:center;gap:6px}.lk-top .lk-q{flex:1;min-width:0}.lk-top .lk-x{margin:0 -6px 0 0!important;width:46px;height:46px}" +
     ".lk-six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lk-six button{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:96px;padding:12px 4px 10px!important;border-radius:20px!important;font-size:.88rem!important;font-weight:500;color:var(--t-ink)!important;background:var(--g-clear)!important;box-shadow:inset 0 0 0 1px var(--g-line);transition:transform .12s}" +
@@ -304,6 +306,7 @@
     box.innerHTML = '<form class="lk-f" novalidate>' + (kind === "log" ?
       '<div class="lk-k" role="radiogroup" aria-label="Kind">' + KINDS.map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (x[0] === k) + '" style="--c:var(' + x[2] + ')">' + x[1] + "</button>"; }).join("") + '</div><label>Entry<textarea data-f="text" maxlength="6000" placeholder="What happened, what you found, what you decided">' + esc(pre.text || "") + "</textarea></label>" + proj + act("Add to log")
       : kind === "idea" ? '<label>Idea<input data-f="title" maxlength="200" value="' + esc(pre.title || "") + '"></label><label>Notes<textarea data-f="notes" maxlength="4000" placeholder="Why it matters, first step">' + esc(pre.notes || "") + "</textarea></label>" + proj + act("Add idea")
+        : kind === "todo" ? '<label>What needs doing<input data-f="title" maxlength="400" value="' + esc(pre.title || "") + '"></label><div class="lk-2"><label>When (optional)<input data-f="date" type="date"></label><label>Who<input data-f="who" maxlength="80" placeholder="Me"></label></div>' + proj + act("Add to-do")
         : '<label>What<input data-f="title" maxlength="140" value="' + esc(pre.title || "") + '"></label><label>Date<input data-f="date" type="date" value="' + esc(pre.date || "") + '"></label>' + proj + act("Add deadline")) + "</form>";
     var f = box.firstChild, g = function (n) { var e = f.querySelector('[data-f="' + n + '"]'); return e ? e.value : ""; };
     wireProj(f.querySelector('[data-f="proj"]'));
@@ -316,16 +319,17 @@
       if (!g(need).trim()) { say(kind === "log" ? "Write something first" : "Give it a name first"); return; }
       if (kind === "log") ok = addLog({ text: g("text"), kind: k, proj: g("proj"), ref: pre.ref });
       else if (kind === "idea") ok = addIdea({ title: g("title"), notes: g("notes"), proj: g("proj") });
+      else if (kind === "todo") ok = addTodo({ text: g("title"), due: g("date"), owner: g("who"), proj: g("proj"), ref: pre.ref, url: pre.url });
       else { if (!g("date")) { say("Pick a date first"); return; } ok = addDeadline({ title: g("title"), date: g("date"), proj: g("proj"), url: pre.url, notes: pre.notes }); }
       if (!ok) return;
-      say(kind === "log" ? "Added to the research log" : kind === "idea" ? "Added to your ideas" : "Deadline added");
+      say(kind === "log" ? "Added to the research log" : kind === "idea" ? "Added to your ideas" : kind === "todo" ? "To-do added" : "Deadline added");
       box.innerHTML = ""; if (done) done(true);
     });
     var t = f.querySelector("textarea,input"); if (t) setTimeout(function () { t.focus({ preventScroll: true }); if (t.setSelectionRange && t.type !== "date") try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) { /* not text */ } f.scrollIntoView({ block: "nearest" }); }, 60);
   }
 
   /* ---------------------------------------------------------------- the Connect sheet
-     item: {app, title, sub, text, notes, url, proj, find, pick, id, setProj(p), extra:[{icon,label,run}]} */
+     item: {app, title, sub, text, notes, url, proj, find, pick, id, setProj(p), extra:[{icon,label,run}]}; no: "todo" or "dl", what it is already */
   /* Items tied to more than one project on Main's map: controlcenter.v1 has ties [{n: "jobs|ID", p: project key}] */
   var KIND = { entries: "log", ideas: "ideas", protocols: "protocols", pruns: "protocols", pipelines: "pipelines", pipeRuns: "pipelines", deadlines: "deadlines", jobs: "jobs", allocs: "jobs", runs: "bench", cmds: "commands", assays: "assays", items: "inventory", papers: "papers" };
   function ties() {
@@ -351,11 +355,11 @@
   function connect(item) {
     var a = APPS[item.app] || {}, proj = S(item.proj).trim();
     var ref = { app: item.app, title: clip(item.title, 120), find: S(item.find || item.title).slice(0, 40) }; if (item.pick) ref.pick = item.pick;
-    var acts = []; if (item.app !== "log") acts.push(["log", "log", "Log entry", "--t-blue"]); if (item.app !== "ideas") acts.push(["idea", "bulb", "Idea", "--t-violet"]); if (item.app !== "deadlines") acts.push(["dl", "calendar", "Deadline", "--t-gold"]);
+    var acts = []; if (item.app !== "log") acts.push(["log", "log", "Log entry", "--t-blue"]); if (item.no !== "todo") acts.push(["todo", "check", "To-do", "--t-accent"]); if (item.app !== "ideas") acts.push(["idea", "bulb", "Idea", "--t-violet"]); if (item.no !== "dl") acts.push(["dl", "calendar", "Deadline", "--t-gold"]);
     var extra = arr(item.extra).filter(Boolean), also = alsoIn(item);
     var d = dialog("lk-connect", '<div class="lk-h" style="--c:var(' + a.color + ')"><div><b>' + esc(clip(item.title, 140)) + "</b><small>" + esc([a.name, item.sub].filter(Boolean).join(" · ")) + '</small></div><button type="button" class="lk-x" data-lx aria-label="Close">' + ico("x") + "</button></div>" +
       (item.setProj ? '<div class="lk-p">' + ico("folder") + '<select aria-label="Project" data-proj>' + projOptions(proj) + "</select></div>" : "") + (also.length ? '<p class="lk-e">Also in ' + esc(also.join(", ")) + ", by the map</p>" : "") +
-      '<p class="lk-s">Turn it into</p><div class="lk-g" style="grid-template-columns:repeat(' + Math.min(4, acts.length + extra.length || 1) + ',minmax(0,1fr))">' +
+      '<p class="lk-s">Turn it into</p><div class="lk-g" style="grid-template-columns:repeat(' + (function (n) { return n < 6 ? n || 1 : Math.ceil(n / 2); })(acts.length + extra.length) + ',minmax(0,1fr))">' +
       acts.map(function (x) { return '<button type="button" data-a="' + x[0] + '" style="--c:var(' + x[3] + ')">' + ico(x[1]) + "<span>" + x[2] + "</span></button>"; }).join("") +
       extra.map(function (x, i) { return '<button type="button" data-e="' + i + '" style="--c:var(' + (x.color || "--t-accent") + ')">' + ico(x.icon) + "<span>" + esc(x.label) + "</span></button>"; }).join("") +
       '</div><div data-form></div><div data-rel style="display:flex;flex-direction:column;gap:12px"></div>');
@@ -379,6 +383,7 @@
       var end = function () { [].forEach.call(d.querySelectorAll("[data-a]"), function (q) { q.setAttribute("aria-pressed", "false"); }); paint(); };
       var p = proj || (item.setProj ? "" : focus());
       if (b.dataset.a === "log") form(box, "log", { text: item.text || item.title + ": ", kind: item.kind, proj: p, ref: ref }, end);
+      else if (b.dataset.a === "todo") form(box, "todo", { title: item.idea || (item.app === "log" ? "" : item.title), url: item.url, proj: p, ref: ref }, end);
       else if (b.dataset.a === "idea") form(box, "idea", { title: item.idea || "", notes: "From " + S(a.label).toLowerCase() + ": " + item.title + (item.url ? "\n" + item.url : ""), proj: p }, end);
       else form(box, "dl", { title: item.title, url: item.url, notes: "", proj: p }, end);
     });
@@ -642,6 +647,7 @@
 
   /* ---------------------------------------------------------------- lists in groups */
 /*@include report.js*/
+/*@include remind.js*/
 /*@include groups.js*/
   W.Groups = Groups;
   /* how to group a list, and what the heading of a group offers when it is held */
@@ -667,7 +673,7 @@
   });
 
   W.SuiteLink = { menu: menu, press: press, pop: pop, held: function () { return !!popped; }, copy: copy, plainText: plainText, undo: undo, mark: suiteMark, SUITES: REG, APPS: APPS, app: function (id) { return APPS[id]; }, url: url, go: go, index: index, search: search, projects: projects, hpcKeys: hpcKeys, projOptions: projOptions, wireProj: wireProj,
-    dialog: dialog, focus: focus, setFocus: setFocus, addLog: addLog, addIdea: addIdea, addDeadline: addDeadline, addJob: addJob, connect: connect, hub: hub, report: report, openProject: openProject, openHit: openHit,
+    dialog: dialog, focus: focus, setFocus: setFocus, addLog: addLog, addIdea: addIdea, addDeadline: addDeadline, addTodo: addTodo, addJob: addJob, connect: connect, hub: hub, report: report, openProject: openProject, openHit: openHit,
     refChip: function (r) { r = obj(r); var a = APPS[r.app]; return a && r.title ? '<button type="button" class="refchip" data-ref="' + esc(JSON.stringify({ app: r.app, find: S(r.find), pick: S(r.pick) })) + '" style="--c:var(' + a.color + ')">' + a.icon + "<span>" + esc(clip(r.title, 60)) + "</span></button>" : ""; } };
   /* what you are working on is a project of yours; one chosen before it was known to be hours on a cluster is let go */
   if (focus()) try { if (index().hpc[norm(focus())]) setFocus(""); } catch (e) { /* unreadable data */ }

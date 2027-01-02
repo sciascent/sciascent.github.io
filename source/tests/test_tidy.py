@@ -81,7 +81,7 @@ async def main():
         await f.click(f'article[data-id="{first}"] .body')
         check(await f.evaluate("document.querySelector('#dlg').open"), "a tap on an entry opens it")
         f = await app("lab-notebook", "deadlines")
-        await f.click("article .i-check")
+        await f.click("[data-tab=dates]"); await unfold(f); await f.click("article .i-check")
         await pg.wait_for_timeout(200)
         check(any(i.get("done") for i in json.loads(await pg.evaluate("localStorage.getItem('deadlines.v1')"))["items"]), "a deadline is ticked with one tap")
 

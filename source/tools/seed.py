@@ -60,7 +60,13 @@ def build(off=()):
         {"id": "d1", "title": "Internal pre-check for the project call", "kind": "grant", "date": d(-1), "time": "", "yearly": False, "url": "", "notes": "", "done": False, "added": ms(-30), "updated": ms(-30)},
         {"id": "d2", "title": "Abstract for the enzyme engineering conference", "proj": "Cutinase QM/MM", "kind": "abstract", "date": d(4), "time": "23:59", "yearly": False, "url": "", "notes": "", "done": False, "added": ms(-15), "updated": ms(-15)},
         {"id": "d3", "title": "Progress report", "kind": "report", "date": d(12), "time": "", "yearly": False, "url": "", "notes": "", "done": False, "added": ms(-15), "updated": ms(-15)},
-        {"id": "d4", "title": "Exam marking", "kind": "teaching", "date": d(26), "time": "", "yearly": True, "url": "", "notes": "", "done": False, "added": ms(-15), "updated": ms(-15)}]}
+        {"id": "d4", "title": "Exam marking", "kind": "teaching", "date": d(26), "time": "", "yearly": True, "url": "", "notes": "", "done": False, "added": ms(-15), "updated": ms(-15)}],
+        "todos": [
+        {"id": "t1", "text": "Send the protonation states to Lea", "due": d(0), "owner": "", "done": False, "proj": "Cutinase QM/MM", "from": "Email from Lea", "url": "", "notes": "", "added": ms(-1), "updated": ms(-1)},
+        {"id": "t2", "text": "Ask the plate reader service about the 405 nm filter", "due": d(2), "owner": "", "done": False, "proj": "Esterase kinetics", "from": "Conversation with Tomás", "url": "", "notes": "", "added": ms(-2), "updated": ms(-2)},
+        {"id": "t3", "text": "Read the part on the two tautomers again", "due": "", "owner": "", "done": False, "proj": "Cutinase QM/MM", "from": "", "url": "", "notes": "", "ref": {"app": "papers", "title": "Constant-pH simulations of catalytic histidines", "find": "Constant-pH simulations of catalytic hist"}, "added": ms(-3), "updated": ms(-3)},
+        {"id": "t4", "text": "Signed travel form", "due": d(6), "owner": "Ana", "done": False, "proj": "", "from": "Email to Ana", "url": "", "notes": "", "added": ms(-4), "updated": ms(-4)},
+        {"id": "t5", "text": "Book the seminar room", "due": d(-2), "owner": "", "done": True, "doneAt": ms(-2, 16), "proj": "", "from": "Conversation with Sam", "url": "", "notes": "", "added": ms(-5), "updated": ms(-2, 16)}]}
     S["hpctracker.v1"] = {"jobs": [
         {"id": "j1", "name": "Cutinase acylation, QM/MM MD window 12", "status": "running", "proj": "Cutinase QM/MM", "hpc": "National call 2026, CPU", "cluster": "Boreal", "soft": "cp2k", "type": "QM/MM MD", "jobid": "21873402",
          "nodes": 2, "cores": 224, "gpus": 0, "wall": 48, "target": 25, "unit": "ps", "rate": 14, "done": 20.5, "doneAt": NOW - 3 * 3600000, "start": NOW - 36 * 3600000, "added": ms(-2), "submitted": ms(-2), "updated": ms(0)},

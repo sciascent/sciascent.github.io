@@ -109,8 +109,8 @@ dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
 .act.done .at > div:first-child{text-decoration:line-through;color:var(--muted)}
 .overdue{color:var(--danger)!important}
 .soon{color:var(--gold)!important}
-.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.kinds button{padding:11px 4px;border-radius:12px;background:var(--surface);color:var(--cc);font-weight:500;font-size:.9rem}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{flex:1 1 30%;padding:11px 4px;border-radius:12px;background:var(--surface);color:var(--cc);font-weight:500;font-size:.9rem}
 .kinds button[aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 22%,var(--surface));outline:1px solid var(--cc)}
 .filters2{display:flex;gap:8px;margin-top:10px}
 .filters2 select{flex:1;background:var(--surface);border:0;border-radius:12px;padding:10px 12px;min-height:44px;color:var(--ink);min-width:0}
@@ -125,8 +125,6 @@ dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
 .group{margin-top:18px}
 .group:first-child{margin-top:4px}
 .ghead{font-size:.85rem;font-weight:700;margin:0 2px 8px;display:flex;justify-content:space-between;color:var(--muted)}
-.acard{background:var(--surface);border-radius:14px;padding:6px 12px}
-.acard .src{color:var(--accent);cursor:pointer}
 .linkbtn{color:var(--accent);min-height:40px;padding:0 4px;font-size:.9rem}
 /* ---- Theme: dark with pink-to-blue accents ---- */
 :root{
@@ -196,10 +194,6 @@ dialog{background:var(--raised)}
       <select id="rangeF"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 3 months</option><option value="365">Last year</option></select>
     </div>
   </div>
-  <div id="actFilters" class="hidden">
-    <div class="chips" id="ownerChips"></div>
-  </div>
-
   <div class="bar"><span id="count"></span></div>
   <div id="gby"></div>
   <main id="list" data-tap="edit"></main>
@@ -248,9 +242,9 @@ dialog{background:var(--raised)}
     <label>Notes<textarea id="mNotes" maxlength="12000" placeholder="Discussion, results shown, questions raised. #tags and `code` work here."></textarea></label>
     <div id="mPhotos"></div>
     <label>Decisions<textarea id="mDec" maxlength="4000" style="min-height:70px" placeholder="What was agreed"></textarea></label>
-    <h4>Action items</h4>
+    <h4>To-dos</h4>
     <div id="mActs" style="display:flex;flex-direction:column;gap:8px"></div>
-    <button type="button" class="btn" id="mAddAct" style="background:var(--surface);color:var(--accent)">+ Add action item</button>
+    <button type="button" class="btn" id="mAddAct" style="background:var(--surface);color:var(--accent)">+ Add a to-do</button>
     <label class="check"><input type="checkbox" id="mPin"> Pin as important</label>
     <p class="hint" id="mHint"></p>
     <div class="sbar">
@@ -325,15 +319,17 @@ function makeStore(lsKey,docName,listKeys,onChange){
 (function(){
   const KINDS=[
     {id:"note",name:"Note",c:"--muted"},{id:"result",name:"Result",c:"--green"},{id:"problem",name:"Problem",c:"--danger"},
-    {id:"fix",name:"Fix",c:"--teal"},{id:"decision",name:"Decision",c:"--gold"},{id:"idea",name:"Idea",c:"--violet"}
+    {id:"fix",name:"Fix",c:"--teal"},{id:"decision",name:"Decision",c:"--gold"}
   ];
+  /* up to 5.9 an entry could be an "Idea", which never reached the idea board. Those that there are keep their name */
+  const WAS={id:"idea",name:"Idea",c:"--violet"};
   const MEETING={id:"meeting",name:"Meeting",c:"--accent"};
   const MTYPES=[["group","Group meeting"],["supervision","Supervision"],["collab","Collaboration"],["seminar","Seminar or talk"],["oneone","One-to-one"],["other","Other"]];
-  let tab="log",proj="",kind="",range="",query="",editing=null,fKind="note",ownerF="me";
+  let tab="log",proj="",kind="",range="",query="",editing=null,fKind="note";
   let mEditing=null,mActs=[],mCarryIds=[];
   const store=makeStore("researchlog.v1","log",["entries"],render);
   const D=()=>store.data;
-  const allKinds=[...KINDS,MEETING];
+  const allKinds=[...KINDS,WAS,MEETING];
   const kc=k=>`var(${(allKinds.find(x=>x.id===k)||KINDS[0]).c})`;
   const kn=k=>(allKinds.find(x=>x.id===k)||KINDS[0]).name;
   const mtn=t=>(MTYPES.find(x=>x[0]===t)||MTYPES[MTYPES.length-1])[1];
@@ -361,9 +357,8 @@ function makeStore(lsKey,docName,listKeys,onChange){
     const soon=localDate(Date.now()+3*864e5); return a.due<=soon?"soon":"";
   }
   const dueLabel=a=>{if(!a.due)return"";const s=dueState(a);return s==="overdue"?`overdue, ${shortDate(a.due)}`:(a.due===localToday()?"due today":`due ${shortDate(a.due)}`)};
-  const allActions=()=>D().entries.filter(isM).flatMap(m=>(m.actions||[]).map(a=>({a,m})));
 
-  $("#kindF").innerHTML=`<option value="">All types</option>`+allKinds.map(k=>`<option value="${k.id}">${k.name}${k.id==="meeting"?"s":""}</option>`).join("")+`<option value="__photos">With photos</option>`;
+  $("#kindF").innerHTML=`<option value="">All types</option>`+allKinds.filter(k=>k!==WAS||D().entries.some(e=>e.kind==="idea")).map(k=>`<option value="${k.id}">${k.name}${k.id==="meeting"?"s":""}</option>`).join("")+`<option value="__photos">With photos</option>`;
   $("#mType").innerHTML=MTYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("");
 
   // ---------- filtering ----------
@@ -383,9 +378,8 @@ function makeStore(lsKey,docName,listKeys,onChange){
 
   // ---------- rendering ----------
   function renderTabs(){
-    const open=allActions().filter(x=>!x.a.done).length;
     const nm=D().entries.filter(isM).length;
-    $("#tabs").innerHTML=[["log","Log",D().entries.length],["meetings","Meetings",nm],["actions","Actions",open]]
+    $("#tabs").innerHTML=[["log","Log",D().entries.length],["meetings","Meetings",nm]]
       .map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab===id}">${n}${c?`<span class="c">${c}</span>`:""}</button>`).join("");
   }
   function refreshLists(){
@@ -404,11 +398,8 @@ function makeStore(lsKey,docName,listKeys,onChange){
     const E=D().entries;
     $("#total").textContent=E.length||"";
     renderTabs();
-    $("#logFilters").classList.toggle("hidden",tab==="actions");
-    $("#actFilters").classList.toggle("hidden",tab!=="actions");
     $("#kindF").parentElement.querySelector("#kindF").classList.toggle("hidden",tab!=="log");
     $("#fab").setAttribute("aria-label",tab==="log"?"Add":"New meeting");
-    if(tab==="actions"){renderActions();return}
     setTimeout(()=>PH.paint($("#list")),0);
     const pool=tab==="meetings"?E.filter(isM):E;
     $("#chips").innerHTML=[`<button class="chip" data-f="" aria-pressed="${!proj}">All<span class="c">${pool.length}</span></button>`,
@@ -446,11 +437,10 @@ function makeStore(lsKey,docName,listKeys,onChange){
       <div class="meta"><span class="kind">${kn(e.kind)}</span>${e.proj?`<span class="proj">${esc(e.proj)}</span>`:""}${pinEdit(e)}</div>
     </article>`;
   }
-  function actionRow(a,m,showSrc){
+  function actionRow(a,m){
     const st=dueState(a);
     return `<label class="act ${a.done?"done":""}"><input type="checkbox" data-aid="${a.id}" data-mid="${m.id}" ${a.done?"checked":""} aria-label="Done">
-      <div class="at"><div>${fmt(a.text)}</div><div class="am">${a.owner?`<span>${esc(a.owner)}</span>`:""}${a.due?`<span class="${st}">${dueLabel(a)}</span>`:""}
-      ${showSrc?`<span class="src" data-open="${m.id}">${esc(m.title)}, ${shortDate(m.date)}</span>`:""}</div></div></label>`;
+      <div class="at"><div>${fmt(a.text)}</div><div class="am">${a.owner?`<span>${esc(a.owner)}</span>`:""}${a.due?`<span class="${st}">${dueLabel(a)}</span>`:""}</div></div></label>`;
   }
   function meetingCard(m){
     const long=(m.text||"").length>320||(m.text||"").split("\n").length>5;
@@ -460,35 +450,14 @@ function makeStore(lsKey,docName,listKeys,onChange){
       ${(m.people||[]).length?`<div class="people">${m.mtype==="seminar"?"Speaker: ":""}${esc(m.people.join(", "))}</div>`:""}
       ${m.text?`<div class="msec"><span>Notes</span><div class="txt ${long?"clamp":""}">${fmt(m.text)}</div>${long?`<button class="more" data-act="more">Show more</button>`:""}</div>`:""}${PH.strip(m.photos)}
       ${m.decisions?`<div class="msec"><span>Decisions</span><div class="txt">${fmt(m.decisions)}</div></div>`:""}
-      ${acts.length?`<div class="msec"><span>Actions${open?` (${open} open)`:""}</span>${acts.map(a=>actionRow(a,m,false)).join("")}</div>`:""}
+      ${acts.length?`<div class="msec"><span>To-dos${open?` (${open} open)`:""}</span>${acts.map(a=>actionRow(a,m)).join("")}</div>`:""}
       <div class="meta"><span class="kind">${esc(mtn(m.mtype))}</span>${m.proj?`<span class="proj">${esc(m.proj)}</span>`:""}${pinEdit(m)}</div>
     </article>`;
   }
-  function renderActions(){
-    const all=allActions();
-    const owners=[...new Set(all.map(x=>x.a.owner).filter(o=>o&&!isMe(o)))].sort((a,b)=>a.localeCompare(b));
-    if(ownerF!=="me"&&ownerF!==""&&!owners.includes(ownerF)) ownerF="me";
-    const cnt=f=>all.filter(x=>!x.a.done&&f(x)).length;
-    $("#ownerChips").innerHTML=[`<button class="chip" data-o="me" aria-pressed="${ownerF==="me"}">Mine<span class="c">${cnt(x=>isMe(x.a.owner))}</span></button>`,
-      `<button class="chip" data-o="" aria-pressed="${ownerF===""}">Everyone<span class="c">${cnt(()=>true)}</span></button>`]
-      .concat(owners.map(o=>`<button class="chip" data-o="${esc(o)}" aria-pressed="${ownerF===o}">${esc(o)}<span class="c">${cnt(x=>x.a.owner===o)}</span></button>`)).join("");
-    let vis=all.filter(x=>ownerF==="me"?isMe(x.a.owner):ownerF?x.a.owner===ownerF:true)
-      .filter(x=>!query||(x.a.text+" "+(x.a.owner||"")+" "+x.m.title).toLowerCase().includes(query));
-    const openL=vis.filter(x=>!x.a.done), doneL=vis.filter(x=>x.a.done);
-    $("#count").textContent=`${openL.length} open`;
-    const L=openL.concat(doneL).sort((p,q)=>!!p.a.done-!!q.a.done||(p.a.due||"9").localeCompare(q.a.due||"9")||q.m.date.localeCompare(p.m.date));
-    $("#list").innerHTML=(openL.length||query&&L.length?"":`<div class="empty">${all.length?"Nothing open here. Nice.":"Action items from your meeting notes will collect here."}</div>`)+FACT.html(L,x=>actionRow(x.a,x.m,true),{query});
-    $("#gby").innerHTML=L.length?FACT.bar():"";
-  }
-  const DUE=["Overdue","Due in the next 3 days","Later","No date"], isDone=x=>x.a.done, dueIn=x=>dueState(x.a)==="overdue"?DUE[0]:dueState(x.a)==="soon"?DUE[1]:x.a.due?DUE[2]:DUE[3];
-  const FACT=Groups.fold("researchlog.actions",{noun:"actions",render:()=>render(),name:x=>x.a.text,body:(L,card)=>`<div class="acard">${L.map(card).join("")}</div>`,
-    ways:{due:["when they are due","",Groups.doneLast(Groups.on(dueIn,"",DUE),isDone)],meeting:["meeting","",Groups.doneLast(Groups.on(x=>x.m.title,"Untitled"),isDone)],proj:["project","The one of the meeting",Groups.doneLast(Groups.on(x=>x.m.proj,"No project"),isDone)],owner:["person","",Groups.doneLast(Groups.on(x=>x.a.owner||"Me","Me"),isDone)]}});
-
   // ---------- tabs and filters ----------
   $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;if(tab!=="log")kind="";$("#kindF").value=kind;render();window.scrollTo(0,0)});
   $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
   $("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;proj=b.dataset.f;render()});
-  $("#ownerChips").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;ownerF=b.dataset.o;render()});
   $("#kindF").addEventListener("change",e=>{kind=e.target.value;render()});
   $("#rangeF").addEventListener("change",e=>{range=num(e.target.value)||"";render()});
 
@@ -500,8 +469,6 @@ function makeStore(lsKey,docName,listKeys,onChange){
     setTimeout(render,cb.checked?350:0);
   });
   $("#list").addEventListener("click",ev=>{
-    const src=ev.target.closest("[data-open]");
-    if(src){ev.preventDefault();openMeeting(src.dataset.open);return}
     const b=ev.target.closest("[data-act]"); if(!b) return;
     const card=b.closest(".entry"); const e=card&&D().entries.find(x=>x.id===card.dataset.id); if(!e) return;
     const a=b.dataset.act;
@@ -557,13 +524,13 @@ function makeStore(lsKey,docName,listKeys,onChange){
   const mdlg=$("#mdlg");
   function renderActRows(){
     $("#mActs").innerHTML=mActs.length?mActs.map((a,i)=>`<div class="arow" data-i="${i}">
-      <input type="text" data-f="text" value="${esc(a.text)}" placeholder="What needs doing" aria-label="Action">
+      <input type="text" data-f="text" value="${esc(a.text)}" placeholder="What needs doing" aria-label="To-do">
       <div class="l2">
         <input type="text" data-f="owner" list="dlPeople" value="${esc(a.owner||"")}" placeholder="Who" aria-label="Owner">
         <input type="date" data-f="due" value="${esc(a.due||"")}" aria-label="Due date">
         <input type="checkbox" data-f="done" ${a.done?"checked":""} aria-label="Done">
-        <button type="button" class="ibtn x" data-rm aria-label="Remove action"><i class="i i-x"></i></button>
-      </div></div>`).join(""):`<p style="margin:0;font-size:.85rem;color:var(--muted)">No action items yet.</p>`;
+        <button type="button" class="ibtn x" data-rm aria-label="Remove this to-do"><i class="i i-x"></i></button>
+      </div></div>`).join(""):`<p style="margin:0;font-size:.85rem;color:var(--muted)">Who promised to do what. It is listed under To do as well.</p>`;
   }
   $("#mActs").addEventListener("input",e=>{
     const row=e.target.closest(".arow"); if(!row) return; const a=mActs[+row.dataset.i], f=e.target.dataset.f;
@@ -582,7 +549,7 @@ function makeStore(lsKey,docName,listKeys,onChange){
     const prev=D().entries.filter(x=>isM(x)&&x.id!==excludeId&&title&&x.title.trim().toLowerCase()===title.trim().toLowerCase());
     const items=prev.flatMap(m=>(m.actions||[]).filter(a=>!a.done||mCarryIds.includes(a.id)).map(a=>({a,m})));
     mCarryIds=items.map(x=>x.a.id);
-    $("#mCarry").innerHTML=items.length?`<div class="carry"><b>Open from earlier meetings</b>${items.map(x=>actionRow(x.a,x.m,false)).join("")}</div>`:"";
+    $("#mCarry").innerHTML=items.length?`<div class="carry"><b>Open from earlier meetings</b>${items.map(x=>actionRow(x.a,x.m)).join("")}</div>`:"";
   }
   $("#mCarry").addEventListener("change",ev=>{
     const cb=ev.target.closest("[data-aid]"); if(!cb) return;
@@ -627,7 +594,7 @@ function makeStore(lsKey,docName,listKeys,onChange){
   $("#mDel").addEventListener("click",()=>{
     const m=D().entries.find(x=>x.id===mEditing); if(!m) return;
     const n=(m.actions||[]).filter(a=>!a.done).length;
-    if(!confirm(`Delete "${m.title}"?${n?` Its ${n} open action item${n===1?"":"s"} will be deleted too.`:""}`)) return;
+    if(!confirm(`Delete "${m.title}"?${n?` Its ${n} open to-do${n===1?"":"s"} will be deleted too.`:""}`)) return;
     D().entries=D().entries.filter(x=>x.id!==mEditing); dropPhotos(m); store.persist(); render(); mdlg.close(); toast("Deleted");
   });
   mdlg.addEventListener("close",()=>leave(false));
@@ -641,16 +608,9 @@ function makeStore(lsKey,docName,listKeys,onChange){
     if(m.text) out.push(m.text,"");
     if(nPics(m)) out.push(`*${nPics(m)}*`,"");
     if(m.decisions) out.push("**Decisions**","",m.decisions,"");
-    if((m.actions||[]).length){out.push("**Actions**","");m.actions.forEach(a=>out.push(`- [${a.done?"x":" "}] ${a.text}${a.owner?` (${a.owner})`:""}${a.due?`, due ${a.due}`:""}`));out.push("")}
+    if((m.actions||[]).length){out.push("**To-dos**","");m.actions.forEach(a=>out.push(`- [${a.done?"x":" "}] ${a.text}${a.owner?` (${a.owner})`:""}${a.due?`, due ${a.due}`:""}`));out.push("")}
   }
   $("#mdBtn").addEventListener("click",()=>{
-    if(tab==="actions"){
-      const open=allActions().filter(x=>!x.a.done).sort((p,q)=>(p.a.due||"9").localeCompare(q.a.due||"9"));
-      if(!open.length){toast("No open actions");return}
-      const out=["# Open action items",""];
-      open.forEach(x=>out.push(`- [ ] ${x.a.text}${x.a.owner?` (${x.a.owner})`:""}${x.a.due?`, due ${x.a.due}`:""}. From ${x.m.title}, ${x.m.date}`));
-      saveFile(`actions-${stamp()}.md`,out.join("\n")+"\n"); return;
-    }
     const vis=D().entries.filter(visible).sort((a,b)=>a.date.localeCompare(b.date)||a.added-b.added);
     if(!vis.length){toast("Nothing to export");return}
     const title=proj==="__pin"?"Pinned entries":proj||(tab==="meetings"?"Meeting notes":"Research log");

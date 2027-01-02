@@ -111,6 +111,7 @@ html[data-look] .tp[aria-pressed="true"]{color:var(--accent);background:var(--g-
 @keyframes sp{to{transform:rotate(360deg)}}
 .catlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .crow{display:flex;gap:6px;align-items:center}
+.rnote{margin:0;color:var(--muted);font-size:.9rem}.rlist{display:flex;flex-direction:column;max-height:40vh;overflow:auto}.rlist div{padding:8px 2px;font-size:.92rem;line-height:1.35}.rlist div + div{border-top:1px solid var(--g-hair,var(--faint))}.rlist small{display:block;color:var(--muted);font-size:.79rem}
 .crow input{flex:1}
 /* ---- Theme: dark with pink-to-blue accents ---- */
 :root{
@@ -161,6 +162,7 @@ dialog{background:var(--raised)}
       <div class="menu" id="menu" role="menu">
         <button role="menuitem" id="collBtn">Manage collections</button>
         <button role="menuitem" id="fillBtn">Fetch missing details</button>
+        <button role="menuitem" id="refBtn">Import BibTeX or RIS</button>
         <button role="menuitem" id="bibBtn">Export BibTeX</button>
         <button role="menuitem" id="risBtn">Export RIS</button>
         <button role="menuitem" id="csvBtn">Export CSV</button>
@@ -169,6 +171,7 @@ dialog{background:var(--raised)}
         <button role="menuitem" id="mailBtn">Set contact email</button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="refFile" multiple hidden>
     </div>
   </header>
   <label class="sr" for="search">Search papers</label>
@@ -212,6 +215,18 @@ dialog{background:var(--raised)}
         <button type="submit" class="btn primary">Save</button>
       </span>
     </div>
+  </form>
+</dialog>
+
+<dialog id="rdlg">
+  <form class="sheet" id="rform" novalidate>
+    <h2 id="rTitle">Import references</h2>
+    <p class="rnote" id="rNote"></p>
+    <div class="rlist" id="rList"></div>
+    <label id="rCollL">Collection<select id="rColl"></select></label>
+    <label id="rNewL" hidden>Name of the collection<input id="rNew" maxlength="60"></label>
+    <label class="check" id="rTagL"><input type="checkbox" id="rTags"> Keep their keywords as topics</label>
+    <div class="sbar"><span></span><span style="display:flex;gap:6px;margin-left:auto"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary" id="rGo">Add</button></span></div>
   </form>
 </dialog>
 
@@ -307,6 +322,7 @@ async function getText(url){
 }
 const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and try again.":e&&e.code==="timeout"?"The service did not answer in time.":e&&e.code===404?"Not found.":"Request failed ("+((e&&e.message)||"unknown")+").";
 
+/*@include refs.js*/
 (function(){
   let filter="all",query="",sortBy="new",editing=null;
   const store=makeStore("paperlib.v1","library",["papers","collections","topics"],render);
@@ -592,6 +608,29 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
     D().collections=D().collections.filter(x=>x.id!==c.id); store.persist(); renderColls(); render();
   });
   $("#cDone").addEventListener("click",()=>cdlg.close());
+
+  // ---------- references from another program: Zotero, Mendeley, EndNote, JabRef, PubMed ----------
+  let RL=[];
+  $("#refBtn").addEventListener("click",()=>$("#refFile").click());
+  $("#refFile").addEventListener("change",async e=>{
+    const files=[...e.target.files]; e.target.value=""; if(!files.length) return; let all=[];
+    try{for(const f of files){if(f.size>60e6) throw 0; all=all.concat(Refs.parse(await f.text()))}}catch(_){toast("Couldn't read that file");return}
+    if(!all.length){toast("No references in it. Choose a .bib, .ris or .nbib file");return}
+    RL=Refs.fresh(all,D().papers); const old=all.length-RL.length, name=files.length===1?files[0].name.replace(/\.[^.]*$/,"").slice(0,60):"";
+    $("#rNote").textContent=`${all.length} reference${all.length===1?"":"s"}${old?`, ${RL.length?old:"all"} of them in your library already`:""}.`;
+    $("#rList").innerHTML=RL.slice(0,80).map(p=>`<div>${esc(p.title)}<small>${esc([p.authors.split(";")[0],p.venue,p.year].filter(Boolean).join(", "))}</small></div>`).join("")+(RL.length>80?`<div><small>and ${RL.length-80} more</small></div>`:"");
+    $("#rColl").innerHTML=`<option value="">Unsorted</option>${D().collections.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}<option value="+">New collection</option>`; $("#rNew").value=name; $("#rNewL").hidden=true;
+    $("#rTagL").hidden=!RL.some(p=>p.tags.length); $("#rTags").checked=false; $("#rCollL").hidden=!RL.length; $("#rGo").textContent=RL.length>1?`Add ${RL.length} papers`:"Add paper"; $("#rGo").hidden=!RL.length;
+    $("#rdlg").showModal();
+  });
+  $("#rColl").addEventListener("change",()=>{$("#rNewL").hidden=$("#rColl").value!=="+"});
+  $("#rform").addEventListener("submit",e=>{
+    e.preventDefault(); let coll=$("#rColl").value; const now=Date.now(), L=Refs.fresh(RL,D().papers);
+    if(coll==="+"){const n=$("#rNew").value.trim()||"Imported"; let c=D().collections.find(x=>x.name.toLowerCase()===n.toLowerCase()); if(!c){c={id:uid(),name:n};D().collections.push(c)} coll=c.id}
+    const ids=new Set(); L.forEach((p,i)=>{const id=uid()+i.toString(36); ids.add(id); D().papers.push({id,title:p.title,doi:p.doi,authors:p.authors,venue:p.venue,year:p.year,coll,tags:$("#rTags").checked?keepT(p.tags):[],star:false,added:now-i,updated:now})});
+    store.persist(); filter=coll||"all"; render(); $("#rdlg").close();
+    SuiteLink.undo(`${L.length} paper${L.length===1?"":"s"} added`,()=>{D().papers=D().papers.filter(p=>!ids.has(p.id));store.persist();render()});
+  });
 
   // ---------- exports ----------
   function bibKey(p,used){

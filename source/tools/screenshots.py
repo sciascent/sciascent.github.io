@@ -38,7 +38,7 @@ CROSSREF = [
 ]
 
 ALL = ["cc-today", "cc-bench", "cc-settings", "cc-apps", "cc-privacy", "cc-capture", "cc-capture-paper", "cc-welcome", "cc-projects", "cc-projects-all", "cc-map", "cc-map-focus", "cc-map-item", "cc-map-time", "cc-map-drag", "cc-map-connect", "cc-github", "cc-github-work", "cc-github-connect", "cc-github-restore", "cc-sync", "cc-import", "ui-apps", "ui-connect",
-       "ln-protocol-run", "ln-protocols", "ln-pipelines", "ln-pipeline-run", "ln-photos", "ln-meetings", "ln-ideas",
+       "ln-protocol-run", "ln-protocols", "ln-pipelines", "ln-pipeline-run", "ln-photos", "ln-meetings", "ln-ideas", "ln-todo",
        "lh-papers-search", "lh-topics", "lh-topics-paper", "lh-radar", "lh-radar-author", "lh-citations",
        "wb-calculators", "wb-buffer", "wb-eyring", "wb-assay", "wb-inventory", "wb-box", "hpc-tracker", "hpc-tracker-open", "cc-today-groups", "hpc-allocations", "hpc-bench-github", "hpc-scripts", "hpc-bench", "hpc-bench-plan", "ui-hold",
        "ss-viewer-pocket", "ss-viewer-look", "ss-viewer-hold", "ss-qmmm", "ss-qmmm-region", "ss-qmmm-check", "ss-qmmm-files", "ss-watcher",
@@ -299,7 +299,7 @@ async def main(a):
                 await f.click("#liveBox button"); await pg.wait_for_timeout(600)
                 await shot(pg, "ln-pipeline-run")
             await c.close()
-        if need("ln-protocol-run", "ln-protocols", "ln-photos", "ln-meetings", "ln-ideas"):
+        if need("ln-protocol-run", "ln-protocols", "ln-photos", "ln-meetings", "ln-ideas", "ln-todo"):
             c, pg = await ctx_for()
             await pg.goto(f"{a.base}/lab-notebook.html#protocols"); await pg.wait_for_timeout(1200)
             f = await frame(pg, "Protocols")
@@ -321,6 +321,8 @@ async def main(a):
             await shot(pg, "ln-meetings")
             await pg.goto(f"{a.base}/lab-notebook.html#ideas"); await pg.wait_for_timeout(1000)
             await shot(pg, "ln-ideas")
+            await pg.goto(f"{a.base}/lab-notebook.html#deadlines"); await pg.wait_for_timeout(1000)
+            await shot(pg, "ln-todo")
             await c.close()
         # literature hub
         if need("lh-papers-search", "lh-topics", "lh-topics-paper", "lh-radar", "lh-radar-author", "lh-citations"):

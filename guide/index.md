@@ -60,7 +60,7 @@ permalink: /guide/
   </section>
 </div>
 
-<p><b>To update</b>, install the newer version over the old one; your data stays. On an iPhone the app updates itself.</p>
+<p id="updates"><b>To update</b>, press Update when SciAscent tells you about a new version; it looks once a day. On Android it gets the file, and Android asks you to confirm; the first time you also allow SciAscent to install apps. On Windows and Mac the download opens in your browser, and you install it over the old one. Your data stays. On an iPhone the app updates itself. Versions before 5.10 do not look, so install 5.10 by hand once.</p>
 
 <details id="warnings">
   <summary>Why there are warnings</summary>
@@ -90,28 +90,30 @@ permalink: /guide/
 <h2 id="first-steps">First steps</h2>
 <ol class="steps">
   <li><b>Choose your apps.</b> The app starts with a list of everything it has. Untick what you don't need; you can change it later in Settings, and nothing is lost.</li>
-  <li><b>Add something.</b> The + button takes log entries, ideas, deadlines, papers, calculations and more. A paper needs only its DOI or a few words of the title.</li>
+  <li><b>Add something.</b> The + button takes log entries, ideas, to-dos, deadlines, papers, calculations and more. A paper needs only its DOI or a few words of the title.</li>
   <li><b>Give it a project.</b> Whatever has the same project belongs together, in lists, in the search and on the project map.</li>
   <li><b>Move around.</b> The bar shows the apps of the suite you are in. Its first button, four dots, leads to the other suites and searches everything.</li>
   <li><b>Hold a finger on anything</b>, or right-click it, to see what you can do with it.</li>
-  <li><b>Send things to it.</b> On Android use the share menu of any app; on a computer drop them on the window or paste them; on an iPhone copy them and press +. It reads the text in pictures too.</li>
+  <li><b>Send things to it.</b> On Android use the share menu of any app; on a computer drop them on the window or paste them; on an iPhone copy them and press +. It finds the date of a call and what an email or a chat asks you to do, shows it, and you untick what is wrong. It reads the text in pictures too.</li>
 </ol>
 <p>On a computer, <span class="keys"><kbd>Ctrl</kbd> <kbd>K</kbd></span> searches, <span class="keys"><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>6</kbd></span> open Main and the suites, and <span class="keys"><kbd>Ctrl</kbd> <kbd>N</kbd></span> opens another window. On a Mac it is <kbd>Command</kbd>.</p>
+
+<p id="reminders"><b>Reminders</b> are off until you want them, in Settings, Reminders. You get one in the morning when something is due that day, and a week and a day before a deadline. Timers of a protocol ring when a step is over. On Android this works with the app closed; on Windows and Mac only while SciAscent is open; on an iPhone not at all: a web app there gets reminders only from a server, and SciAscent has none.</p>
 
 <h2 id="the-suites">The suites</h2>
 {%- capture shot %}type="button" aria-label="Enlarge the picture"{% endcapture %}
 <ul class="parts shots-list" role="list">
   <li id="main">
     <button {{ shot }}><img src="{{ '/screenshots/cc-today.png' | relative_url }}" width="824" height="1830" loading="lazy" alt="Main, with what needs attention and the next 14 days"></button>
-    <div><h3>Main</h3><p>The screen it opens on. Today lists what needs you: failed calculations, late actions, expired stock and the next two weeks. Projects draws everything you have as a map; tap a mountain to see what belongs to it.</p></div>
+    <div><h3>Main</h3><p>The screen it opens on. Today lists what needs you: failed calculations, late to-dos, expired stock and the next two weeks. Projects draws everything you have as a map; tap a mountain to see what belongs to it.</p></div>
   </li>
   <li id="lab-notebook">
     <button {{ shot }}><img src="{{ '/screenshots/ln-pipeline-run.png' | relative_url }}" width="824" height="1830" loading="lazy" alt="A pipeline run, with the command of each stage"></button>
-    <div><h3>Lab notebook</h3><p>A log with photos and meetings, ideas, and deadlines. Protocols turn pasted steps into a checklist with timers. Pipelines do the same for calculations: write the stages once, and each run fills in the commands for its system.</p></div>
+    <div><h3>Lab notebook</h3><p>A log with photos and meetings, and ideas. To do holds what you have to do, what you wait for from others, and your deadlines; what is agreed in a meeting comes there by itself. Protocols turn pasted steps into a checklist with timers. Pipelines do the same for calculations: write the stages once, and each run fills in the commands for its system.</p></div>
   </li>
   <li id="literature-hub">
     <button {{ shot }}><img src="{{ '/screenshots/lh-topics.png' | relative_url }}" width="824" height="1830" loading="lazy" alt="The topic map, with papers between their topics"></button>
-    <div><h3>Literature hub</h3><p>Your papers, with export to BibTeX and RIS. Topics is a map of which paper is about what; drag a paper onto a topic to connect them. Radar brings new papers on your topics or by authors you follow, and Citations counts your own.</p></div>
+    <div><h3>Literature hub</h3><p>Your papers, with BibTeX and RIS in both directions: export them, or bring in the library of Zotero, Mendeley or EndNote. Topics is a map of which paper is about what; drag a paper onto a topic to connect them. Radar brings new papers on your topics or by authors you follow, and Citations counts your own.</p></div>
   </li>
   <li id="workbench">
     <button {{ shot }}><img src="{{ '/screenshots/hpc-bench-plan.png' | relative_url }}" width="824" height="1830" loading="lazy" alt="Best settings for a simulation, from earlier benchmarks" style="object-position: 50% 22%"></button>
@@ -142,7 +144,7 @@ permalink: /guide/
 <p>In the same place, Write it as files, by project puts your notes, papers and tables in the repository as Markdown, BibTeX and CSV, for you and for the people you work with.</p>
 
 <h2 id="privacy">Privacy and colours</h2>
-<p>There is no account and no tracking, and your work never goes to a server of mine. The app goes online when you look something up, when you open the radar, the citations or the watcher and they check for news, when you connect GitHub, and when you send a report. In Settings, Privacy you can switch off each service or all of them, and see every request that was made.</p>
+<p>There is no account and no tracking, and your work never goes to a server of mine. The app goes online when you look something up, when you open the radar, the citations or the watcher and they check for news, when you connect GitHub, and when you send a report. Once a day it also asks this website which version is the newest (not on an iPhone); nothing about you goes with the question. In Settings, Privacy you can switch off each service or all of them, and see every request that was made.</p>
 <p id="reports"><b>Report a problem</b> is at the end of Settings, and in the menu that opens when you hold the button with four dots. The form shows everything it sends: what you wrote, your email if you want an answer, and, if you leave the tick, the version, the system and the last errors of the app. It passes a small relay at Cloudflare, which stores no reports, and ends in a private list on GitHub that only I read. To have a report deleted, <a href="{{ site.author_url }}">write to me</a>.</p>
 <p><b>Android's own backup</b>, if you use it, may keep a copy of the app's data in your Google account, as it does for other apps. You can switch it off in the settings of the phone.</p>
 <p><b>A passphrase</b> encrypts the backups and what your devices share. Write it down: without it, nobody can open them on a new device. Work written as files stays readable.</p>

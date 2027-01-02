@@ -36,7 +36,7 @@ quiet(path.join(WIN, "resources.pak"));
 
 /* 2. our program in one file; the icons beside it, where Windows can read them */
 const asar = await load("@electron/asar"); await (asar.createPackage ?? asar.default.createPackage)(APP, path.join(WIN, "resources/app.asar"));
-fs.mkdirSync(path.join(WIN, "resources/icons")); for (const f of fs.readdirSync(path.join(APP, "icons"))) if (f.endsWith(".ico")) fs.copyFileSync(path.join(APP, "icons", f), path.join(WIN, "resources/icons", f));
+fs.mkdirSync(path.join(WIN, "resources/icons")); for (const f of fs.readdirSync(path.join(APP, "icons"))) if (f.endsWith(".ico") || f === "control-center.png") fs.copyFileSync(path.join(APP, "icons", f), path.join(WIN, "resources/icons", f));
 
 /* 3. its name, version and icon in the .exe */
 const RE = await load("resedit"), R = RE.NtExecutable ? RE : RE.default, exe = R.NtExecutable.from(fs.readFileSync(EXE), { ignoreCert: true }), res = R.NtExecutableResource.from(exe);

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#5A4360">
 <meta name="color-scheme" content="dark">
-<title>Deadline tracker</title>
+<title>To do</title>
 <style>
 :root{
   color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
@@ -95,9 +95,28 @@ dialog::backdrop{background:var(--t-backdrop,rgba(0,0,0,.6))}
 .dl .acts{display:flex;justify-content:flex-end;margin-top:2px}
 .dl .acts .ibtn{min-width:40px;min-height:40px;font-size:.95rem}
 .over{color:var(--danger)}.soon{color:var(--gold)}.ok{color:var(--green)}
-.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.kinds button{padding:11px 4px;border-radius:12px;background:var(--surface);color:var(--cc);font-weight:500;font-size:.88rem}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{flex:1 1 30%;padding:11px 4px;border-radius:12px;background:var(--surface);color:var(--cc);font-weight:500;font-size:.88rem}
 .kinds button[aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 22%,var(--surface));outline:1px solid var(--cc)}
+/* to-dos */
+.tabs{display:flex;margin:14px 0 10px}
+.tab{padding:10px 2px;color:var(--muted);font-weight:500}
+.tab .c{margin-left:6px;font-size:.85em}
+.act{display:flex;align-items:flex-start;gap:4px;padding:3px 0}
+.act + .act{border-top:1px solid var(--g-hair,var(--faint))}
+.act .tk{flex:0 0 auto;display:grid;place-items:center;width:40px;min-height:44px;margin-left:-8px;cursor:pointer}
+.act .tk input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.act .at{flex:1;min-width:0;padding:9px 0;overflow-wrap:anywhere}
+.act .tt{display:block;width:100%;text-align:left;padding:0;min-height:0;overflow-wrap:anywhere;line-height:1.4}
+.act .am{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.8rem;color:var(--muted);margin-top:2px;align-items:baseline}
+.act .fr{color:var(--accent);padding:0;min-height:0;font-size:inherit;text-align:left}
+.act.done .tt{text-decoration:line-through;color:var(--muted)}
+.overdue{color:var(--danger)!important}
+.acard{background:var(--surface);border-radius:14px;padding:5px 14px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{padding:7px 13px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:.86rem;min-height:36px}
+.mfrom{margin:0;font-size:.88rem;color:var(--muted)}
+.mfrom button{color:var(--accent);padding:0;min-height:36px}
 /* ---- Theme: dark with pink-to-blue accents ---- */
 :root{
   --bg:var(--t-bg,#000000);--surface:var(--t-surface,#131316);--raised:var(--t-raised,#1D1D22);--ink:var(--t-ink,#F2F2F4);--muted:var(--t-muted,#9D9DA5);--faint:var(--t-faint,#28282E);
@@ -141,26 +160,58 @@ dialog{background:var(--raised)}
 <body>
 <div class="wrap">
   <header>
-    <h1>Deadlines<span class="n" id="total"></span></h1>
+    <h1>To do</h1>
     <div class="hbtns">
       <button class="ibtn" id="moreBtn" aria-label="More options" aria-expanded="false"><i class="i i-more"></i></button>
       <div class="menu" id="menu" role="menu">
         <button role="menuitem" id="icsBtn">Export calendar file</button>
+        <button role="menuitem" id="mdBtn">Export as Markdown</button>
+        <button role="menuitem" id="remBtn" hidden>Reminders</button>
         <button role="menuitem" id="exportBtn">Export backup</button>
         <button role="menuitem" id="importBtn">Import backup</button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
   <label class="sr" for="search">Search</label>
-  <input class="search" id="search" type="search" placeholder="Search deadlines">
+  <input class="search" id="search" type="search" placeholder="Search to-dos and deadlines">
   <div class="chips" id="chips"></div>
   <div class="bar"><span id="count"></span></div>
   <div id="gby"></div>
   <main id="list" data-tap="edit"></main>
   <p class="sync" id="sync"></p>
 </div>
-<button class="fab" id="fab" aria-label="New deadline"><i class="i l i-plus"></i></button>
+<button class="fab" id="fab" aria-label="New to-do"><i class="i l i-plus"></i></button>
+
+<dialog id="tdlg">
+  <form class="sheet" id="tform" autocomplete="off" novalidate>
+    <h2 id="tTitle">New to-do</h2>
+    <label>What needs doing<input id="tText" maxlength="400" enterkeyhint="done" placeholder="Send the revised figure to Lea"></label>
+    <div class="row">
+      <label>When (optional)<input id="tDue" type="date"></label>
+      <label>Who<input id="tWho" list="dlPeople" maxlength="80" placeholder="Me"></label>
+    </div>
+    <div class="quick" id="tQuick" role="group" aria-label="When"></div>
+    <div id="tOwn" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row">
+        <label>Project<input id="tProj" list="dlProj" maxlength="60"></label>
+        <label>Where it comes from<input id="tFrom" list="dlFrom" maxlength="120" placeholder="Email from Lea"></label>
+      </div>
+      <label>Notes<textarea id="tNotes" maxlength="4000" style="min-height:70px" placeholder="Anything that helps when you get to it"></textarea></label>
+    </div>
+    <p class="mfrom" id="tMeet"></p>
+    <p class="hint" id="tHint"></p>
+    <div class="sbar">
+      <button type="button" class="btn danger" id="tDel">Delete</button>
+      <span style="display:flex;gap:6px;margin-left:auto">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+<datalist id="dlPeople"></datalist><datalist id="dlProj"></datalist><datalist id="dlFrom"></datalist>
 
 <dialog id="dlg">
   <form class="sheet" id="form" autocomplete="off" novalidate>
@@ -266,15 +317,21 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
 
 (function(){
   const KINDS=[{id:"grant",name:"Grant call",c:"--accent"},{id:"abstract",name:"Abstract",c:"--green"},
-    {id:"fellowship",name:"Fellowship",c:"--gold"},{id:"report",name:"Report",c:"--accent2"},
-    {id:"teaching",name:"Teaching",c:"--violet"},{id:"other",name:"Other",c:"--muted"}];
-  const store=makeStore("deadlines.v1","deadlines",["items"],render);
+    {id:"fellowship",name:"Fellowship",c:"--gold"},{id:"paper",name:"Manuscript",c:"--teal"},{id:"report",name:"Report",c:"--accent2"},
+    {id:"teaching",name:"Teaching",c:"--violet"},{id:"other",name:"Other",c:"--muted"}], OTHER=KINDS[KINDS.length-1];
+  const store=makeStore("deadlines.v1","deadlines",["items","todos"],render);
   const D=()=>store.data;
-  let filter="",query="",editing=null,fKind="grant";
-  const kc=k=>`var(${(KINDS.find(x=>x.id===k)||KINDS[5]).c})`;
-  const kn=k=>(KINDS.find(x=>x.id===k)||KINDS[5]).name;
+  /* what was agreed in a meeting stays with the meeting, in the research log: shown, ticked and changed here too */
+  const LOGKEY="researchlog.v1", LOG=(()=>{const d=SuiteData.load(LOGKEY); return d&&typeof d==="object"&&!Array.isArray(d)?d:null})();
+  const meetings=()=>LOG&&Array.isArray(LOG.entries)?LOG.entries.filter(e=>e&&typeof e==="object"&&e.kind==="meeting"):[];
+  const saveLog=()=>{try{SuiteData.save(LOGKEY,LOG)}catch(_){toast("Couldn't save. Storage is full or blocked; export a backup.")}};
+  let tab="todos",filter="",who="me",query="",editing=null,fKind="grant";
+  try{if(localStorage.getItem("deadlines.tab")==="dates") tab="dates"}catch(_){}
+  const kc=k=>`var(${(KINDS.find(x=>x.id===k)||OTHER).c})`;
+  const kn=k=>(KINDS.find(x=>x.id===k)||OTHER).name;
   const when=i=>new Date(i.date+"T"+(i.time||"23:59")).getTime();
-  const localToday=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+  const localDate=ms=>{const d=new Date(ms);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}, localToday=()=>localDate(Date.now());
+  const shortDate=d=>{const x=new Date(d+"T12:00");return isNaN(x)?"":x.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:d.slice(0,4)===localToday().slice(0,4)?undefined:"numeric"})};
   function countdown(i){
     const ms=when(i)-Date.now();
     if(ms<0) return {t:"passed",cls:"over"};
@@ -283,12 +340,47 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
   }
   const fmtDate=i=>new Date(i.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(i.time?`, ${i.time}`:"");
 
-  function render(){
+  /* ---------- to-dos: {a: what there is to do, m: the meeting it was agreed in, if any} ---------- */
+  const S=s=>String(s??"");
+  /* "me": blank, me/myself/eu/yo, or a name set in Main (stored as suite.me) */
+  const MY_NAMES=(()=>{try{return (localStorage.getItem("suite.me")||"").split(/[,;]/).map(s=>s.trim().toLowerCase()).filter(Boolean)}catch(_){return []}})();
+  const isMe=o=>{const s=S(o).trim().toLowerCase();return !s||/^(me|myself|eu|yo)$/.test(s)||MY_NAMES.includes(s)};
+  const TODOS=()=>D().todos.map(a=>({a,m:null})).concat(meetings().flatMap(m=>(Array.isArray(m.actions)?m.actions:[]).filter(a=>a&&typeof a==="object").map(a=>({a,m}))));
+  const findTodo=(id,mid)=>TODOS().find(x=>x.a.id===id&&(x.m?x.m.id:"")===(mid||""));
+  const projOf=x=>S(x.m?x.m.proj:x.a.proj), fromOf=x=>x.m?S(x.m.title)||"Meeting":S(x.a.from)||(x.a.ref&&S(x.a.ref.title))||"";
+  function touch(x){const t=Date.now(); if(x.m){x.m.updated=t;saveLog()}else{x.a.updated=t;store.persist()}}
+  function dueState(a){if(a.done||!a.due) return ""; const t=localToday(); return a.due<t?"overdue":a.due<=localDate(Date.now()+3*864e5)?"soon":""}
+  const dueLabel=a=>!a.due?"":dueState(a)==="overdue"?`overdue, ${shortDate(a.due)}`:a.due===localToday()?"today":a.due===localDate(Date.now()+864e5)?"tomorrow":`due ${shortDate(a.due)}`;
+  const mineOf=f=>x=>f==="me"?isMe(x.a.owner):f==="wait"?!isMe(x.a.owner):true;
+  const fits=x=>!query||[x.a.text,x.a.owner,x.a.notes,fromOf(x),projOf(x)].map(S).join(" ").toLowerCase().includes(query);
+  const fitsDl=i=>!query||[i.title,i.notes,i.url,i.proj,kn(i.kind)].map(S).join(" ").toLowerCase().includes(query);
+  function todoCard(x){
+    const a=x.a, m=x.m, from=fromOf(x), ref=m?{app:"log",find:S(m.title).slice(0,40),pick:"meetings"}:a.ref&&a.ref.app?{app:a.ref.app,find:S(a.ref.find),pick:S(a.ref.pick)}:null;
+    return `<article class="act ${a.done?"done":""}" data-id="${esc(a.id)}" data-mid="${m?esc(m.id):""}"><label class="tk"><input type="checkbox" data-tick ${a.done?"checked":""} aria-label="Done: ${esc(a.text)}"></label>
+      <div class="at"><button type="button" class="tt t" data-act="edit">${esc(a.text)||"Untitled"}</button><div class="am">${!isMe(a.owner)?`<span>${esc(a.owner)}</span>`:""}${a.due?`<span class="${dueState(a)}">${esc(dueLabel(a))}</span>`:""}
+      ${from?ref?`<button type="button" class="fr" data-ref="${esc(JSON.stringify(ref))}">${esc(from)}</button>`:`<span class="fr">${esc(from)}</span>`:""}${projOf(x)?`<span class="proj-tag">${esc(projOf(x))}</span>`:""}</div></div></article>`;
+  }
+  const DUE=["Overdue","Next 3 days","Later","No date"], isDone=x=>!!x.a.done, dueIn=x=>{const s=dueState(x.a);return s==="overdue"?DUE[0]:s==="soon"?DUE[1]:x.a.due?DUE[2]:DUE[3]};
+  const FTODO=Groups.fold("todos.view",{noun:"to-dos",many:8,render:()=>render(),name:x=>x.a.text,body:(L,card)=>`<div class="acard">${L.map(card).join("")}</div>`,
+    ways:{due:["when they are due","",Groups.doneLast(Groups.on(dueIn,"",DUE),isDone)],from:["where they come from","Meetings, emails, conversations",Groups.doneLast(Groups.on(fromOf,"Nowhere in particular"),isDone)],proj:["project","",Groups.doneLast(Groups.on(projOf,"No project"),isDone)],owner:["person","",Groups.doneLast(Groups.on(x=>isMe(x.a.owner)?"Me":x.a.owner,"Me"),isDone)]}});
+  function renderTodos(){
+    const all=TODOS(), cnt=f=>all.filter(x=>!x.a.done&&mineOf(f)(x)).length;
+    $("#chips").innerHTML=[["me","Mine"],["wait","Waiting for"],["","Everyone"]].map(([k,n])=>`<button class="chip" data-o="${k}" aria-pressed="${who===k}">${n}<span class="c">${cnt(k)}</span></button>`).join("");
+    const vis=all.filter(x=>mineOf(who)(x)&&fits(x)), open=vis.filter(x=>!x.a.done);
+    $("#count").textContent=`${open.length} open`;
+    const L=vis.sort((p,q)=>!!p.a.done-!!q.a.done||(p.a.done?(+q.a.doneAt||0)-(+p.a.doneAt||0):0)||S(p.a.due||"9").localeCompare(S(q.a.due||"9"))||(+q.a.added||0)-(+p.a.added||0));
+    const none=!all.length?"Tap + for something you have to do. Share or paste an email or a chat into SciAscent and it finds what is asked of you. What is agreed in meetings comes here by itself."
+      :query?"Nothing matches.":who==="wait"?"You are not waiting for anybody.":"Nothing open. Nice.";
+    $("#list").innerHTML=(open.length||query&&L.length?"":`<div class="empty">${none}</div>`)+FTODO.html(L,todoCard,{query});
+    $("#gby").innerHTML=L.length?FTODO.bar():"";
+  }
+
+  /* ---------- deadlines ---------- */
+  function renderDates(){
     const L=D().items;
-    $("#total").textContent=L.filter(i=>!i.done).length||"";
     $("#chips").innerHTML=[`<button class="chip" data-f="" aria-pressed="${!filter}">All<span class="c">${L.filter(i=>!i.done).length}</span></button>`]
       .concat(KINDS.map(k=>`<button class="chip" data-f="${k.id}" aria-pressed="${filter===k.id}">${k.name}<span class="c">${L.filter(i=>i.kind===k.id&&!i.done).length}</span></button>`)).join("");
-    const vis=L.filter(i=>(!filter||i.kind===filter)&&(!query||[i.title,i.notes,i.url,kn(i.kind)].join(" ").toLowerCase().includes(query)));
+    const vis=L.filter(i=>(!filter||i.kind===filter)&&fitsDl(i));
     const open=vis.filter(i=>!i.done).sort((a,b)=>when(a)-when(b));
     const done=vis.filter(i=>i.done).sort((a,b)=>when(b)-when(a));
     $("#count").textContent=`${open.length} upcoming`;
@@ -302,7 +394,7 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
         ${i.notes?`<div class="note">${esc(i.notes)}</div>`:""}
         <div class="acts">
           <button class="ibtn" data-act="done" data-keep aria-label="${i.done?"Reopen":"Mark done"}"><i class="i ${i.done?"i-undo":"i-check"}"></i></button>
-          <button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, deadline"><i class="i i-link"></i></button>
+          <button class="ibtn" data-act="link" aria-label="Connect: project, log, idea, to-do"><i class="i i-link"></i></button>
           <button class="ibtn" data-act="edit" aria-label="Edit"><i class="i i-edit"></i></button>
         </div></article>`;
     };
@@ -310,16 +402,39 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
       ||`<div class="empty">${L.length?"Nothing matches.":"Tap + to add a call, abstract deadline or report date. Yearly calls roll forward once you tick them off."}</div>`;
     $("#gby").innerHTML=FOLD.bar();
   }
-  const SPAN=["Passed","Next 7 days","This month","Later"], isDone=i=>i.done, spanOf=i=>{const d=when(i)-Date.now(); return SPAN[d<0?0:d<7*864e5?1:d<31*864e5?2:3]};
+  const SPAN=["Passed","Next 7 days","This month","Later"], isOver=i=>i.done, spanOf=i=>{const d=when(i)-Date.now(); return SPAN[d<0?0:d<7*864e5?1:d<31*864e5?2:3]};
   const FOLD=Groups.fold("deadlines.view",{noun:"deadlines",render:()=>render(),save:()=>{store.persist();render()},name:i=>i.title,
-    ways:{date:["date","",Groups.doneLast(Groups.on(spanOf,"",SPAN),isDone)],kind:["type","",Groups.doneLast(Groups.on(i=>kn(i.kind),"Other"),isDone)],proj:["project","",Groups.doneLast(Groups.on(i=>i.proj,"No project"),isDone)]}});
-  $("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;render()});
-  $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+    ways:{date:["date","",Groups.doneLast(Groups.on(spanOf,"",SPAN),isOver)],kind:["type","",Groups.doneLast(Groups.on(i=>kn(i.kind),"Other"),isOver)],proj:["project","",Groups.doneLast(Groups.on(i=>i.proj,"No project"),isOver)]}});
+
+  function render(){
+    const nT=TODOS().filter(x=>!x.a.done&&isMe(x.a.owner)).length, nD=D().items.filter(i=>!i.done).length;
+    $("#tabs").innerHTML=[["todos","To-dos",nT],["dates","Deadlines",nD]].map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab===id}">${n}${c?`<span class="c">${c}</span>`:""}</button>`).join("");
+    $("#fab").setAttribute("aria-label",tab==="todos"?"New to-do":"New deadline");
+    tab==="todos"?renderTodos():renderDates();
+  }
+  const turn=id=>{if(tab===id) return; tab=id; try{localStorage.setItem("deadlines.tab",id)}catch(_){} render(); window.scrollTo(0,0)};
+  $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)turn(b.dataset.tab)});
+  $("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.o!==undefined)who=b.dataset.o;else filter=b.dataset.f||"";render()});
+  $("#search").addEventListener("input",e=>{
+    query=e.target.value.trim().toLowerCase();
+    /* another app asks for one thing, and does not know in which of the two lists it is, or whose it is */
+    if(!e.isTrusted&&query){
+      const T=TODOS().filter(fits), L=D().items.filter(fitsDl);
+      if(tab==="todos"&&!T.length&&L.length) tab="dates"; else if(tab==="dates"&&!L.length&&T.length) tab="todos";
+      if(tab==="todos"&&T.length&&!T.some(mineOf(who))) who=""; if(tab==="dates"&&L.length&&filter&&!L.some(i=>i.kind===filter)) filter="";
+    }
+    render();
+  });
+  $("#list").addEventListener("change",e=>{
+    const c=e.target.closest("[data-tick]"); if(!c) return; const r=c.closest(".act"), x=findTodo(r.dataset.id,r.dataset.mid); if(!x) return;
+    x.a.done=c.checked; x.a.doneAt=c.checked?Date.now():null; touch(x); r.classList.toggle("done",c.checked); setTimeout(render,c.checked?350:0);
+  });
   $("#list").addEventListener("click",e=>{
     const b=e.target.closest("[data-act]"); if(!b) return;
+    const t=b.closest(".act"); if(t){openTodo(t.dataset.id,t.dataset.mid);return}
     const i=D().items.find(x=>x.id===b.closest(".dl").dataset.id); if(!i) return;
     if(b.dataset.act==="edit"){openSheet(i.id);return}
-    if(b.dataset.act==="link"){SuiteLink.connect({app:"deadlines",id:i.id,title:i.title,sub:fmtDate(i),text:i.title+": ",url:i.url,proj:i.proj,setProj:p=>{i.proj=p;i.updated=Date.now();store.persist();render()}});return}
+    if(b.dataset.act==="link"){SuiteLink.connect({app:"deadlines",id:i.id,title:i.title,sub:fmtDate(i),text:i.title+": ",url:i.url,pick:"dates",no:"dl",proj:i.proj,setProj:p=>{i.proj=p;i.updated=Date.now();store.persist();render()}});return}
     if(!i.done&&i.yearly){
       const d=new Date(i.date+"T12:00"); d.setFullYear(d.getFullYear()+1);
       d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
@@ -329,7 +444,54 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
     }
     i.done=!i.done; i.updated=Date.now(); store.persist(); render();
   });
+  $("#fab").addEventListener("click",()=>tab==="todos"?openTodo():openSheet());
 
+  /* ---------- the sheet of a to-do ---------- */
+  const tdlg=$("#tdlg"); let tEd=null;
+  const QUICK=[["Today",0],["Tomorrow",1],["In a week",7],["No date",null]], qDate=n=>n==null?"":localDate(Date.now()+n*864e5);
+  const paintQuick=()=>{const v=$("#tDue").value;$("#tQuick").innerHTML=QUICK.map(([n,d])=>`<button type="button" data-d="${qDate(d)}" aria-pressed="${qDate(d)===v}">${n}</button>`).join("")};
+  $("#tQuick").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;$("#tDue").value=b.dataset.d;paintQuick()});
+  $("#tDue").addEventListener("input",paintQuick);
+  function openTodo(id,mid){
+    const x=id?findTodo(id,mid):null, a=x?x.a:{}, m=x&&x.m; if(id&&!x) return; tEd=x?{id,mid:mid||""}:null;
+    const opt=L=>[...new Set(L.map(s=>S(s).trim()).filter(Boolean))].sort((p,q)=>p.localeCompare(q)).map(s=>`<option>${esc(s)}</option>`).join("");
+    const people=meetings().flatMap(e=>[...(Array.isArray(e.people)?e.people:[]),...(Array.isArray(e.actions)?e.actions:[]).map(y=>y&&y.owner)]).concat(D().todos.map(t=>t.owner),"Me");
+    $("#dlPeople").innerHTML=opt(people); $("#dlProj").innerHTML=opt(SuiteLink.projects().map(p=>p.name)); $("#dlFrom").innerHTML=opt(D().todos.map(t=>t.from).concat("Email","Conversation","Phone call"));
+    $("#tTitle").textContent=x?"Edit to-do":"New to-do"; $("#tHint").textContent="";
+    $("#tText").value=S(a.text); $("#tDue").value=S(a.due); $("#tWho").value=isMe(a.owner)?"":S(a.owner); paintQuick();
+    $("#tOwn").style.display=m?"none":"flex"; $("#tProj").value=x?S(a.proj):SuiteLink.focus()||""; $("#tFrom").value=S(a.from); $("#tNotes").value=S(a.notes);
+    $("#tMeet").innerHTML=m?`Agreed in <button type="button" data-ref="${esc(JSON.stringify({app:"log",find:S(m.title).slice(0,40),pick:"meetings"}))}">${esc(S(m.title)||"a meeting")}, ${esc(shortDate(S(m.date)))}</button>${m.proj?` · ${esc(m.proj)}`:""}`:a.ref&&a.ref.title?`From <button type="button" data-ref="${esc(JSON.stringify({app:a.ref.app,find:S(a.ref.find),pick:S(a.ref.pick)}))}">${esc(a.ref.title)}</button>`:a.url?`<a class="link" style="color:var(--accent2)" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(S(a.url).replace(/^https?:\/\//,"").slice(0,60))}</a>`:"";
+    $("#tMeet").style.display=$("#tMeet").innerHTML?"":"none"; $("#tDel").style.display=x?"":"none";
+    tdlg.showModal(); if(!x) $("#tText").focus();
+  }
+  $("#tMeet").addEventListener("click",e=>{if(e.target.closest("[data-ref]"))tdlg.close()},true);
+  $("#tform").addEventListener("submit",e=>{
+    e.preventDefault();
+    const text=$("#tText").value.trim(); if(!text){$("#tHint").textContent="Write what needs doing.";return}
+    const x=tEd?findTodo(tEd.id,tEd.mid):null, d={text,due:$("#tDue").value,owner:$("#tWho").value.trim()};
+    if(x&&x.m){if(!d.owner) d.owner=isMe(x.a.owner)?S(x.a.owner):"Me"; Object.assign(x.a,d); touch(x)}
+    else{
+      Object.assign(d,{proj:$("#tProj").value.trim(),from:$("#tFrom").value.trim(),notes:$("#tNotes").value.trim()});
+      if(x){Object.assign(x.a,d);touch(x)} else{const now=Date.now();D().todos.push({id:uid(),done:false,doneAt:null,added:now,updated:now,...d});store.persist();if(!isMe(d.owner)&&who==="me")who=""}
+    }
+    render(); tdlg.close(); toast(x?"Saved":"To-do added"); if(d.due&&isMe(d.owner)) SuiteRemind.offer();
+  });
+  function dropTodo(x){
+    const at=x.m?x.m.actions.indexOf(x.a):D().todos.indexOf(x.a), L=x.m?x.m.actions:D().todos; if(at<0) return;
+    L.splice(at,1); if(x.m){x.m.updated=Date.now();saveLog()}else store.persist(); render();
+    SuiteLink.undo("Deleted",()=>{const M=x.m?meetings().find(m=>m.id===x.m.id):null, T=x.m?M&&M.actions:D().todos; if(!T) return; T.splice(Math.min(at,T.length),0,x.a); if(M){M.updated=Date.now();saveLog()}else store.persist(); render()});
+  }
+  $("#tDel").addEventListener("click",()=>{const x=tEd&&findTodo(tEd.id,tEd.mid);tdlg.close();if(x)dropTodo(x)});
+  const plusDays=(d,n)=>{const x=new Date((d||localToday())+"T12:00");x.setDate(x.getDate()+n);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+  /* later than it was due, or, when that has passed already, than today */
+  function laterTodo(x,n){const was=x.a.due, from=was&&was>localToday()?was:localToday(); x.a.due=plusDays(from,n); touch(x); render(); SuiteLink.undo("Now "+(dueLabel(x.a)==="tomorrow"?"due tomorrow":dueLabel(x.a)),()=>{const y=findTodo(x.a.id,x.m?x.m.id:"");if(y){y.a.due=was;touch(y);render()}})}
+  SuiteLink.press("article.act",r=>{const x=findTodo(r.dataset.id,r.dataset.mid); return x?{title:S(x.a.text).slice(0,60),items:[
+    {icon:"edit",label:"Edit",run:()=>openTodo(r.dataset.id,r.dataset.mid)},
+    ...(x.a.done?[]:[{icon:"right",label:x.a.due>localToday()?"A day later":"Tomorrow",run:()=>laterTodo(x,1)},{icon:"right",label:x.a.due>localToday()?"A week later":"In a week",run:()=>laterTodo(x,7)}]),
+    {icon:"link",label:"Connect",sub:x.m?"Log entry, idea, deadline":"Project, log entry, idea, deadline",run:()=>SuiteLink.connect({app:"deadlines",id:x.a.id,title:x.a.text,sub:["To-do",dueLabel(x.a)].filter(Boolean).join(", "),text:x.a.text+": ",idea:x.a.text,pick:"todos",no:"todo",proj:projOf(x),...(x.m?{}:{setProj:p=>{x.a.proj=p;touch(x);render()}})})},
+    {danger:true,icon:"trash",label:"Delete",run:()=>dropTodo(x)}]}:null});
+
+  /* ---------- the sheet of a deadline ---------- */
   const dlg=$("#dlg");
   function renderKinds(){$("#kinds").innerHTML=KINDS.map(k=>`<button type="button" data-k="${k.id}" style="--cc:var(${k.c})" aria-pressed="${fKind===k.id}">${k.name}</button>`).join("")}
   $("#kinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;fKind=b.dataset.k;renderKinds()});
@@ -343,7 +505,6 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
     $("#delBtn").style.display=i?"":"none";
     dlg.showModal(); if(!i) $("#fTitle").focus();
   }
-  $("#fab").addEventListener("click",()=>openSheet());
   $("#form").addEventListener("submit",e=>{
     e.preventDefault();
     const title=$("#fTitle").value.trim(); if(!title){$("#hint").textContent="What is the deadline for?";return}
@@ -352,7 +513,7 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
       url:$("#fUrl").value.trim(),notes:$("#fNotes").value.trim(),updated:Date.now()};
     const i=editing?D().items.find(x=>x.id===editing):null;
     if(i) Object.assign(i,data); else D().items.push({id:uid(),done:false,added:Date.now(),...data});
-    store.persist(); render(); dlg.close(); toast(i?"Saved":"Deadline added");
+    store.persist(); render(); dlg.close(); toast(i?"Saved":"Deadline added"); SuiteRemind.offer();
   });
   $("#delBtn").addEventListener("click",()=>{
     if(!confirm("Delete this deadline?")) return;
@@ -366,32 +527,44 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
     {danger:true,icon:"trash",label:"Delete",run:()=>{editing=i.id;$("#delBtn").click()}}]:null});
 
   $("#icsBtn").addEventListener("click",()=>{
-    const open=D().items.filter(i=>!i.done);
-    if(!open.length){toast("Nothing to export");return}
+    const open=D().items.filter(i=>!i.done), todo=TODOS().filter(x=>!x.a.done&&x.a.due&&isMe(x.a.owner));
+    if(!open.length&&!todo.length){toast("Nothing with a date to export");return}
     const pad=n=>String(n).padStart(2,"0");
     const dt=i=>{const d=new Date(i.date+"T"+(i.time||"09:00"));return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z"};
     const esc2=s=>String(s||"").replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n");
-    const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Deadlines//EN"];
+    const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SciAscent//EN"];
     open.forEach(i=>{
       L.push("BEGIN:VEVENT","UID:"+i.id+"@deadlines","DTSTAMP:"+dt({date:localToday(),time:"09:00"}),
         "DTSTART:"+dt(i),"DTEND:"+dt(i),"SUMMARY:"+esc2(kn(i.kind)+": "+i.title),
         "DESCRIPTION:"+esc2([i.notes,i.url].filter(Boolean).join("\n")),
         "BEGIN:VALARM","TRIGGER:-P7D","ACTION:DISPLAY","DESCRIPTION:"+esc2(i.title),"END:VALARM","END:VEVENT");
     });
+    todo.forEach(({a,m})=>{const day=a.due.replace(/-/g,""), next=plusDays(a.due,1).replace(/-/g,"");
+      L.push("BEGIN:VEVENT","UID:"+a.id+"@todos","DTSTAMP:"+dt({date:localToday(),time:"09:00"}),"DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+next,"SUMMARY:"+esc2("To do: "+a.text),
+        "DESCRIPTION:"+esc2([m?m.title:a.from,a.notes].filter(Boolean).join("\n")),"TRANSP:TRANSPARENT","END:VEVENT")});
     L.push("END:VCALENDAR");
-    saveFile(`deadlines-${stamp()}.ics`,L.join("\r\n"));
+    saveFile(`to-do-${stamp()}.ics`,L.join("\r\n"));
   });
-  $("#exportBtn").addEventListener("click",()=>saveFile(`deadlines-${stamp()}.json`,JSON.stringify({version:1,exported:new Date().toISOString(),items:D().items},null,2)));
+  $("#mdBtn").addEventListener("click",()=>{
+    const open=TODOS().filter(x=>!x.a.done).sort((p,q)=>S(p.a.due||"9").localeCompare(S(q.a.due||"9"))), dls=D().items.filter(i=>!i.done).sort((a,b)=>when(a)-when(b)), out=[];
+    if(!open.length&&!dls.length){toast("Nothing to export");return}
+    if(open.length){out.push("# To do","");open.forEach(x=>out.push(`- [ ] ${S(x.a.text).replace(/\s+/g," ")}${isMe(x.a.owner)?"":` (${x.a.owner})`}${x.a.due?`, due ${x.a.due}`:""}${fromOf(x)?`. From: ${fromOf(x)}${x.m?`, ${x.m.date}`:""}`:""}`));out.push("")}
+    if(dls.length){out.push("# Deadlines","");dls.forEach(i=>out.push(`- ${i.date}${i.time?" "+i.time:""}: ${i.title} (${kn(i.kind).toLowerCase()})`));out.push("")}
+    saveFile(`to-do-${stamp()}.md`,out.join("\n"));
+  });
+  $("#exportBtn").addEventListener("click",()=>saveFile(`to-do-${stamp()}.json`,JSON.stringify({version:2,exported:new Date().toISOString(),items:D().items,todos:D().todos},null,2)));
   $("#importBtn").addEventListener("click",()=>$("#importFile").click());
   $("#importFile").addEventListener("change",async e=>{
     const f=e.target.files[0]; if(!f) return;
-    try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.items)) throw 0;
-      const ids=new Set(D().items.map(x=>x.id)); let n=0;
-      for(const x of o.items) if(x&&x.title&&x.date&&!ids.has(x.id)){D().items.push({...x,id:x.id||uid()});n++}
+    try{const o=JSON.parse(await f.text()); if(!Array.isArray(o.items)&&!Array.isArray(o.todos)) throw 0;
+      const ids=new Set([...D().items,...D().todos].map(x=>x.id)); let n=0;
+      for(const x of o.items||[]) if(x&&x.title&&x.date&&!ids.has(x.id)){D().items.push({...x,id:x.id||uid()});n++}
+      for(const x of o.todos||[]) if(x&&x.text&&!ids.has(x.id)){D().todos.push({...x,text:String(x.text),id:x.id||uid()});n++}
       store.persist(); render(); toast(`Imported ${n}`);
     }catch(_){toast("Choose a .json backup exported from this app")}
     e.target.value="";
   });
+  if(SuiteRemind.can()){const b=$("#remBtn");b.hidden=false;b.addEventListener("click",()=>SuiteRemind.ask())}
   setupMenu(); render(); store.connect();
   setInterval(render,36e5);
 })();

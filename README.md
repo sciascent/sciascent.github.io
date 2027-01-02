@@ -21,7 +21,7 @@ How to install it, and what to do if Windows, macOS or an antivirus stops the fi
 ## Is it safe?
 
 - **Who makes it.** One person, [Alexandre V. Pinto](https://arvpinto.github.io/), a computational chemist.
-- **What it can reach.** Crossref, OpenAlex, RCSB PDB, UniProt, AlphaFold DB and PubChem, for lookups, GitHub if you connect it, and a small relay that takes a problem report when you press Send. The pages of the app carry a rule that makes the browser engine refuse every other address (`CONNECT` in [build.py](source/build.py)). There is no account and no tracking, and your work is never on a server of mine.
+- **What it can reach.** Crossref, OpenAlex, RCSB PDB, UniProt, AlphaFold DB and PubChem, for lookups, GitHub if you connect it, and a small relay that takes a problem report when you press Send. Once a day it reads `version.json` from this website, to tell you about a new version; that can be switched off. The pages of the app carry a rule that makes the browser engine refuse every other address (`CONNECT` in [build.py](source/build.py)). There is no account and no tracking, and your work is never on a server of mine.
 - **Where your data is.** On your device, with backups in your own Documents folder. On Android the phone's own cloud backup, if you use it, may include it, as with other apps.
 - **Why there are warnings.** SciAscent is not in the app stores, and its files are not signed with paid certificates. So Android, Windows and macOS say that they do not know the maker. [More about that](https://sciascent.github.io/guide/#warnings).
 - **What `SHA256SUMS.txt` is for.** It lists the fingerprint of each download. If your file has the same one, it is the original, complete and unchanged. [How to compare](https://sciascent.github.io/guide/#checksum).
@@ -36,6 +36,7 @@ How to install it, and what to do if Windows, macOS or an antivirus stops the fi
 | `demo/` | the live demo: the app itself with invented data, written by `source/tools/web_demo.py` |
 | `app/` | the web app for iPhone and iPad, written by `source/web/stage.py`. Its address must not change: an installed app belongs to it |
 | `screenshots/` | the pictures of the guide and of this page |
+| `version.json` | the newest version, which the apps read once a day; written by `source/tools/release.sh` |
 
 ## Licence
 

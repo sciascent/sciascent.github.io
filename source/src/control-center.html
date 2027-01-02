@@ -205,6 +205,13 @@ html[data-look] body .appbtn{display:flex!important;align-items:center;gap:14px;
 .im-read{height:4px;border-radius:4px;background:var(--field);overflow:hidden}.im-read i{display:block;height:100%;width:0;background:var(--grad);border-radius:4px;transition:width .3s}
 .im-found{display:flex;gap:6px;flex-wrap:wrap}.im-found span{font-size:.8rem;padding:5px 11px;border-radius:999px;background:var(--field);color:var(--muted);overflow-wrap:anywhere}.im-found b{color:var(--ink);font-weight:500}
 .im-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.im-asks{display:flex;flex-direction:column;gap:2px;margin:-2px 0 2px}
+.im-asks label{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px!important;padding:7px 2px;color:var(--ink)!important;font-size:.98rem!important;cursor:pointer}
+.im-asks input{width:22px!important;height:22px;min-height:0!important;flex:none;margin:0;accent-color:var(--accent)}
+.im-asks small{display:block;color:var(--muted);font-size:.8rem}.im-asks label:has(input:not(:checked)) span{color:var(--muted)}
+.td-row{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--g-clear,var(--field))}
+.td-row .f2{grid-template-columns:1fr 1fr 44px;align-items:end}
+.rf-list{display:flex;flex-direction:column;max-height:38vh;overflow:auto}.rf-list div{padding:8px 2px;font-size:.92rem;line-height:1.35}.rf-list div + div{border-top:1px solid var(--g-hair,var(--line))}.rf-list small{display:block;color:var(--muted);font-size:.79rem}
 .im-kinds button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--field);color:var(--ink);text-align:left;font-size:.95rem;animation:im-in .25s backwards}
 .im-kinds button.best{grid-column:1/-1;box-shadow:inset 0 0 0 1.5px var(--accent);min-height:64px}
 .im-kinds small{display:block;color:var(--muted);font-size:.8rem}.im-kinds span:last-child{min-width:0}
@@ -354,6 +361,8 @@ html[data-look] body .card .bkapp{border-bottom:1px solid var(--g-hair)!importan
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <script>
 /*__PROJECT_MAP__*/
+/*@include refs.js*/
+/*@include asks.js*/
 /*__IMPORT__*/
 </script>
 <script>
@@ -431,7 +440,7 @@ const SUITES=[
   {id:"ideas",label:"Ideas",name:"Idea board",file:"idea-board",keys:["ideaboard.v1"],reminder:"idea-board",color:"--violet"},
   {id:"protocols",label:"Protocols",name:"Protocols",file:"protocols",keys:["protocols.v1"],reminder:"protocols",color:"--green"},
   {id:"pipelines",label:"Pipelines",name:"Pipelines",file:"pipelines",keys:["pipelines.v1"],reminder:"pipelines",color:"--teal"},
-  {id:"deadlines",label:"Deadlines",name:"Deadline tracker",file:"deadline-tracker",keys:["deadlines.v1"],reminder:"deadline-radar",color:"--gold"}]},
+  {id:"deadlines",label:"To do",name:"To do",file:"deadline-tracker",keys:["deadlines.v1"],reminder:"deadline-radar",color:"--gold"}]},
  {id:"literature-hub",title:"Literature hub",apps:[
   {id:"papers",label:"Papers",name:"Paper library",file:"paper-library",keys:["paperlib.v1","net.mailto"],reminder:"paper-library-live",color:"--sky"},
   {id:"radar",label:"Radar",name:"Literature radar",file:"literature-radar",keys:["litradar.v1","net.mailto"],reminder:"lit-radar",color:"--teal"},
@@ -484,7 +493,7 @@ function watchLink(h){
 
 /* ---------------- browser storage ---------------- */
 /* kept on this device only, never written into backup files */
-const PRIVATE_KEYS=new Set(["net.openalexKey","privacy.log","suite.lock","suite.github","suite.github.key","suite.github.work","suite.sync.log","privacy.faults","privacy.report"]);
+const PRIVATE_KEYS=new Set(["net.openalexKey","privacy.log","suite.lock","suite.github","suite.github.key","suite.github.work","suite.sync.log","privacy.faults","privacy.report","suite.remind","suite.update"]);
 const LS={
   keys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=null)out.push(k)}}catch(_){}return out},
   get(k){try{return localStorage.getItem(k)}catch(_){return null}},
@@ -643,7 +652,7 @@ function buildModel(){
   const M={
     entries:arr(lg.entries).filter(ok), lastProj:lg.lastProj||"",
     ideas:arr(V("ideaboard.v1")).filter(ok),
-    deadlines:arr(obj(V("deadlines.v1")).items).filter(ok),
+    deadlines:arr(obj(V("deadlines.v1")).items).filter(ok), todos:arr(obj(V("deadlines.v1")).todos).filter(ok),
     jobs:arr(hp.jobs).filter(ok), allocs:arr(hp.allocs).filter(ok),
     presets:obj(V("bench.jobPresets")),
     runs:arr(bl.runs).filter(ok), targets:obj(bl.targets), planNs:+obj(bl.plan).ns||0,
@@ -664,15 +673,15 @@ function buildModel(){
   /* text fields are text, whatever was stored: imports and older versions can carry numbers or nulls */
   const T_=(L,fs)=>L.map(x=>{const y={...x};for(const f of fs)y[f]=y[f]==null?"":typeof y[f]==="string"?y[f]:String(y[f]);return y});
   M.entries=T_(M.entries,["text","title","proj","date","kind"]); M.ideas=T_(M.ideas,["title","stage","cat","notes"]);
-  M.deadlines=T_(M.deadlines,["title","date","kind","time"]); M.jobs=T_(M.jobs,["name","status","proj","cluster","soft"]); M.allocs=T_(M.allocs,["name","cluster","proj"]);
+  M.deadlines=T_(M.deadlines,["title","date","kind","time"]); M.todos=T_(M.todos,["text","owner","due","proj","from","notes"]); M.jobs=T_(M.jobs,["name","status","proj","cluster","soft"]); M.allocs=T_(M.allocs,["name","cluster","proj"]);
   M.runs=T_(M.runs,["sys","cluster","soft"]); M.cmds=T_(M.cmds,["title","cmd","tool"]); M.scripts=T_(M.scripts,["name","notes","text"]); M.structures=T_(M.structures,["name","notes"]); M.preps=T_(M.preps,["name","notes","file"]); M.papers=T_(M.papers,["title","authors","venue","doi"]);
   M.topics=T_(M.topics,["q"]); M.works=T_(M.works,["title","doi","date"]); M.cworks=T_(M.cworks,["title","doi"]); M.journals=T_(M.journals,["name"]);
   M.wsearches=T_(M.wsearches,["name"]); M.protocols=T_(M.protocols,["title","proj"]); M.pruns=T_(M.pruns,["title","proj","notes"]).filter(r=>+r.started>0);
   M.pipelines=T_(M.pipelines,["title","proj","kind","desc"]); M.piperuns=T_(M.piperuns,["title","name","proj","notes","dir"]).filter(r=>+r.started>0);
   M.items=T_(M.items,["name","loc","lot","exp","unit"]); M.assays=T_(M.assays,["title","proj","xu","yu","model"]);
   /* HPC projects (allocations) are resources, not projects: what only carries the name of one has it in .hpc, and no project of its own */
-  const low=p=>String(p||"").trim().toLowerCase(); M.hpc=SuiteLink.hpcKeys(M.allocs,[M.entries,M.ideas,M.deadlines,M.protocols,M.pruns,M.pipelines,M.piperuns,M.runs,M.cmds,M.scripts,M.structures,M.preps,M.papers,M.assays,M.items].flat(),settings().projects);
-  for(const L of [M.jobs,M.allocs,M.entries,M.ideas,M.deadlines,M.protocols,M.pruns,M.pipelines,M.piperuns,M.runs,M.cmds,M.scripts,M.structures,M.preps,M.papers,M.assays,M.items]) for(const x of L) if(has(M.hpc,low(x.proj))){if(L!==M.allocs&&!x.hpc)x.hpc=x.proj; x.proj=""}
+  const low=p=>String(p||"").trim().toLowerCase(); M.hpc=SuiteLink.hpcKeys(M.allocs,[M.entries,M.ideas,M.deadlines,M.todos,M.protocols,M.pruns,M.pipelines,M.piperuns,M.runs,M.cmds,M.scripts,M.structures,M.preps,M.papers,M.assays,M.items].flat(),settings().projects);
+  for(const L of [M.jobs,M.allocs,M.entries,M.ideas,M.deadlines,M.todos,M.protocols,M.pruns,M.pipelines,M.piperuns,M.runs,M.cmds,M.scripts,M.structures,M.preps,M.papers,M.assays,M.items]) for(const x of L) if(has(M.hpc,low(x.proj))){if(L!==M.allocs&&!x.hpc)x.hpc=x.proj; x.proj=""}
   if(has(M.hpc,low(M.lastProj))) M.lastProj=""; M.hpcs=new Map(); for(const a of M.allocs){const k=low(a.name); if(!M.hpcs.has(k)) M.hpcs.set(k,[]); M.hpcs.get(k).push(a)}
   /* and the lists inside an item hold items: a damaged one must not take a whole view down */
   const inner=(L,...fs)=>{for(const x of L) for(const f of fs) x[f]=arr(x[f]).filter(ok)};
@@ -687,21 +696,22 @@ function buildModel(){
   M.wnew=M.whits.filter(h=>!h.seen).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.found||0)-(a.found||0));
   M.wname=h=>arr(h.searches).map(id=>(M.wsearches.find(s=>s.id===id)||{}).name).filter(Boolean);
   M.meetings=M.entries.filter(e=>e.kind==="meeting");
-  M.actions=M.meetings.flatMap(m=>arr(m.actions).filter(ok).map(a=>({a,m})));
+  /* what there is to do: what was agreed in a meeting {a, m: the meeting}, and the to-dos from anywhere else {a, m: null} */
+  M.actions=[...M.meetings.flatMap(m=>arr(m.actions).filter(ok).map(a=>({a,m}))),...M.todos.map(a=>({a,m:null}))];
   const RA=new Set(M.topics.filter(t=>arr(t.author).length).map(t=>t.id)); M.unseen=[...new Map(M.works.filter(w=>!w.seen&&radarPasses(w,M.rf,RA.has(w.topic))).map(w=>[w.id,w])).values()];      /* authors are followed further back; one paper counts once */
   return M;
 }
 
 /* ---------------- app rules, kept the same as inside the apps ---------------- */
 const LOG_KINDS=[{id:"note",name:"Note",c:"--muted"},{id:"result",name:"Result",c:"--green"},{id:"problem",name:"Problem",c:"--red"},
-  {id:"fix",name:"Fix",c:"--teal"},{id:"decision",name:"Decision",c:"--gold"},{id:"idea",name:"Idea",c:"--violet"}];
-const logKind=k=>LOG_KINDS.find(x=>x.id===k)||(k==="meeting"?{id:"meeting",name:"Meeting",c:"--accent"}:LOG_KINDS[0]);
+  {id:"fix",name:"Fix",c:"--teal"},{id:"decision",name:"Decision",c:"--gold"}];
+const logKind=k=>LOG_KINDS.find(x=>x.id===k)||(k==="meeting"?{id:"meeting",name:"Meeting",c:"--accent"}:k==="idea"?{id:"idea",name:"Idea",c:"--violet"}:LOG_KINDS[0]);      // "idea": entries from before 5.10
 const MTYPES={group:"Group meeting",supervision:"Supervision",collab:"Collaboration",seminar:"Seminar or talk",oneone:"One-to-one",other:"Other"};
 const IDEA_STAGES=[{id:"spark",name:"Sparks"},{id:"explore",name:"Exploring"},{id:"doing",name:"Doing"},{id:"done",name:"Done"}];
-const IDEA_CATS=[{id:"research",name:"Research"},{id:"grants",name:"Grants"},{id:"teaching",name:"Teaching"},{id:"outdoors",name:"Outdoors"},{id:"minerals",name:"Minerals"},{id:"home",name:"Home"},{id:"other",name:"Other"}];
-const DL_KINDS=[{id:"grant",name:"Grant call",c:"--blue"},{id:"abstract",name:"Abstract",c:"--green"},{id:"fellowship",name:"Fellowship",c:"--gold"},
+const IDEA_CATS=[{id:"research",name:"Research"},{id:"grants",name:"Grants"},{id:"teaching",name:"Teaching"},{id:"other",name:"Other"}];
+const DL_KINDS=[{id:"grant",name:"Grant call",c:"--blue"},{id:"abstract",name:"Abstract",c:"--green"},{id:"fellowship",name:"Fellowship",c:"--gold"},{id:"paper",name:"Manuscript",c:"--teal"},
   {id:"report",name:"Report",c:"--sky"},{id:"teaching",name:"Teaching",c:"--violet"},{id:"other",name:"Other",c:"--muted"}];
-const dlKind=k=>DL_KINDS.find(x=>x.id===k)||DL_KINDS[5];
+const dlKind=k=>DL_KINDS.find(x=>x.id===k)||DL_KINDS[DL_KINDS.length-1];
 const JOB_STATUS=[{id:"queued",name:"Queued",c:"--gold"},{id:"running",name:"Running",c:"--green"},{id:"done",name:"Completed",c:"--sky"},
   {id:"failed",name:"Failed",c:"--red"},{id:"cancelled",name:"Cancelled",c:"--muted"},{id:"analysed",name:"Analysed",c:"--violet"}];
 const jobSt=s=>JOB_STATUS.find(x=>x.id===s)||JOB_STATUS[0];
@@ -838,11 +848,22 @@ const OPS={
     },"Protocol added",{href:href(A.protocols,{find:x.title.slice(0,40)}),label:"Open"});
   },
   toggleAction(mid,aid,done){
+    if(!mid) return write(A.deadlines,"deadlines.v1",{items:[],todos:[]},d=>{
+      const a=arr(d.todos).find(x=>x&&x.id===aid); if(!a) throw new Error("That to-do is gone; it may have been deleted");
+      a.done=done; a.doneAt=done?Date.now():null; a.updated=Date.now();
+    },done?"Done":"Open again");
     return write(A.log,"researchlog.v1",{entries:[]},d=>{
       const m=arr(d.entries).find(x=>x.id===mid), a=m&&arr(m.actions).find(x=>x.id===aid);
-      if(!a) throw new Error("That action is gone; it may have been deleted");
+      if(!a) throw new Error("That to-do is gone; it may have been deleted");
       a.done=done; a.doneAt=done?Date.now():null; m.updated=Date.now();
-    },done?"Action done":"Action reopened");
+    },done?"Done":"Open again");
+  },
+  /* several at once: an email seldom asks for one thing */
+  addTodos(list){
+    return write(A.deadlines,"deadlines.v1",{items:[],todos:[]},d=>{
+      if(!Array.isArray(d.todos)) d.todos=[]; const now=Date.now();
+      list.forEach((x,i)=>d.todos.push({id:uid(),done:false,doneAt:null,added:now-i,updated:now,text:x.text.trim(),due:x.due||"",owner:(x.owner||"").trim(),proj:(x.proj||"").trim(),from:(x.from||"").trim(),url:(x.url||"").trim(),notes:(x.notes||"").trim()}));
+    },list.length>1?`${list.length} to-dos added`:"To-do added",{href:href(A.deadlines,{find:list.length>1?"":list[0].text.trim().slice(0,40),pick:"todos"}),label:"Open"});
   },
   addIdea(x){
     return write(A.ideas,"ideaboard.v1",[],d=>{
@@ -863,7 +884,7 @@ const OPS={
       const now=Date.now();
       d.items.push({id:uid(),done:false,added:now,title:x.title.trim(),kind:x.kind||"grant",date:x.date,time:x.time||"",yearly:!!x.yearly,
         url:(x.url||"").trim(),notes:(x.notes||"").trim(),updated:now});
-    },"Deadline added",{href:href(A.deadlines,{find:x.title.trim().slice(0,40)}),label:"Open"});
+    },"Deadline added",{href:href(A.deadlines,{find:x.title.trim().slice(0,40),pick:"dates"}),label:"Open"});
   },
   tickDeadline(id){
     let msg="Marked done";
@@ -924,6 +945,14 @@ const OPS={
       const now=Date.now();
       d.papers.push({id:uid(),star:false,added:now,title:x.title,doi:x.doi||"",authors:x.authors||"",venue:x.venue||"",year:x.year||"",coll:x.coll||"",updated:now});
     },"Saved to your paper library",{href:href(A.papers,{find:x.title.slice(0,40)}),label:"Open"});
+  },
+  /* references from another program: the ones that are here already stay as they are */
+  addPapers(list,coll,topics){
+    let n=0;
+    return write(A.papers,"paperlib.v1",{papers:[],collections:[]},d=>{
+      if(!Array.isArray(d.papers)) d.papers=[]; if(!Array.isArray(d.collections)) d.collections=[]; const now=Date.now(), L=Refs.fresh(list,d.papers); n=L.length;
+      L.forEach((x,i)=>d.papers.push({id:uid(),star:false,added:now-i,title:x.title,doi:x.doi||"",authors:x.authors||"",venue:x.venue||"",year:x.year||"",coll:coll||"",tags:topics?x.tags:[],updated:now}));
+    }).then(r=>{if(r)toast(`${plural(n,"paper")} added`,{href:href(A.papers),label:"Open"});return r});
   },
   async radarSave(id,topic){
     const w=D.works.find(x=>x.id===id&&x.topic===topic); if(!w) return;
@@ -1093,9 +1122,11 @@ function bannerHTML(){
   }
   if(VIEW==="today"&&GH.state()&&!GH.state().sync.on&&!GH.state().hold&&!UI.get("syncNews",0)) out.push(`<div class="warnbox"><div class="grow"><b>Have the same data on all your devices.</b> SciAscent now also runs on Windows, and your devices can stay in step through your GitHub repository.</div><div class="btnrow"><button class="btn primary" data-op="gh-turnon">Turn it on</button><button class="btn ghost" data-op="gh-later">Not now</button></div></div>`);
   const gs=GH.state(); if(gs&&gs.sync.on&&gs.sync.err&&VIEW!=="backup") out.push(`<div class="warnbox"><div class="grow"><b>Your devices are not in step.</b> ${esc(gs.sync.err.msg)}</div><button class="btn" data-op="gh-show">Open</button></div>`);
+  if(VIEW==="today") out.push(Update.banner());
   const gh=GH.state(); if(gh&&!gh.hold&&gh.err&&["key","public","gone","denied"].includes(gh.err.code)&&!(VIEW==="backup")) out.push(`<div class="warnbox"><div class="grow"><b>${gh.sync.on?"Your devices are not in step.":"Backups are not reaching GitHub."}</b> ${esc(gh.err.msg)}</div><button class="btn" data-op="gh-show">Open</button></div>`);
   return out.join("");
 }
+/*@include update.js*/
 const listNames=as=>{const n=as.map(a=>a.name);return n.length<=2?n.join(" and "):n.slice(0,-1).join(", ")+" and "+n[n.length-1]};
 
 /* ---------------- shared row templates ---------------- */
@@ -1103,16 +1134,17 @@ const disabled=a=>canWrite(a)?"":"disabled";
 function dlRow(i,now){
   const c=dlCountdown(i,now), k=dlKind(i.kind), url=safeUrl(i.url);
   return `<div class="row" style="--cc:var(${k.c})">${ri(A.deadlines)}<div class="main">
-    <div class="t"><a href="${esc(href(A.deadlines,{find:i.title.slice(0,40)}))}">${esc(i.title)}</a></div>
+    <div class="t"><a href="${esc(href(A.deadlines,{find:i.title.slice(0,40),pick:"dates"}))}">${esc(i.title)}</a></div>
     <div class="m"><span class="app">${esc(k.name)}</span><span>${esc(longDate(i.date))}${i.time?", "+esc(i.time):""}</span><span class="${c.cls}">${c.t==="passed"?"passed":"in "+c.t}</span>${i.yearly?"<span>yearly</span>":""}${url?`<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--accent2)">link</a>`:""}</div>
   </div><div class="side"><button class="ibtn" data-op="dl-done" data-id="${esc(i.id)}" aria-label="${i.yearly?"Done, move to next year":"Mark done"}" title="${i.yearly?"Done, move to next year":"Mark done"}" ${disabled(A.deadlines)}><i class="i i-check"></i></button></div></div>`;
 }
-function actRow(x,showOverdue){
+const projOfAct=x=>x.m?x.m.proj:x.a.proj;
+function actRow(x){
   const a=x.a, m=x.m, st=actDue(a);
   const due=a.due?(st==="overdue"?`overdue, ${shortDate(a.due)}`:a.due===todayStr()?"due today":`due ${shortDate(a.due)}`):"";
-  return `<label class="row ${a.done?"done":""}" style="--cc:var(--accent)"><input type="checkbox" data-op="act-done" data-mid="${esc(m.id)}" data-aid="${esc(a.id)}" ${a.done?"checked":""} ${disabled(A.log)} aria-label="Done">
+  return `<label class="row ${a.done?"done":""}" style="--cc:var(--accent)"><input type="checkbox" data-op="act-done" data-mid="${m?esc(m.id):""}" data-aid="${esc(a.id)}" ${a.done?"checked":""} ${disabled(m?A.log:A.deadlines)} aria-label="Done">
     <div class="main"><div class="t">${esc(a.text)}</div>
-    <div class="m">${!isMe(a.owner)?`<span>${esc(a.owner)}</span>`:""}${due?`<span class="${st==="overdue"?"over":st==="soon"?"soon":""}">${esc(due)}</span>`:""}<a class="app" href="${esc(href(A.log,{find:a.text.slice(0,40),pick:"actions"}))}">from ${esc(m.title)}, ${esc(shortDate(m.date))}</a>${m.proj?`<span>${esc(m.proj)}</span>`:""}</div></div></label>`;
+    <div class="m">${!isMe(a.owner)?`<span>${esc(a.owner)}</span>`:""}${due?`<span class="${st==="overdue"?"over":st==="soon"?"soon":""}">${esc(due)}</span>`:""}<a class="app" href="${esc(href(A.deadlines,{find:a.text.slice(0,40),pick:"todos"}))}">${m?`from ${esc(m.title)}, ${esc(shortDate(m.date))}`:a.from?`${esc(a.from)}`:"To do"}</a>${projOfAct(x)?`<span>${esc(projOfAct(x))}</span>`:""}</div></div></label>`;
 }
 function jobRow(j,i,now,opts){
   opts=opts||{};
@@ -1241,7 +1273,7 @@ function activity(since,m){
     const t=e.added&&localDate(e.added)===e.date?e.added:dayMs(e.date);
     if(e.kind==="meeting"){
       add(t,A.log,"Meeting: "+e.title,[MTYPES[e.mtype]||"",arr(e.people).join(", "),e.proj].filter(Boolean).map(esc).join(" · "),href(A.log,{find:e.title.slice(0,40),pick:"meetings"}));
-      for(const a of arr(e.actions)) if(a&&a.done&&a.doneAt) add(a.doneAt,A.log,"Action done: "+a.text,esc(e.title));
+      for(const a of arr(e.actions)) if(a&&a.done&&a.doneAt) add(a.doneAt,A.deadlines,"Done: "+a.text,esc(e.title),href(A.deadlines,{find:a.text.slice(0,40),pick:"todos"}));
     }else add(t,A.log,logKind(e.kind).name+": "+firstLine(e.text,140),esc(e.proj||""),href(A.log,{find:firstLine(e.text,40)}));
   }
   for(const j of D.jobs){
@@ -1262,6 +1294,7 @@ function activity(since,m){
     add(i.created,A.ideas,"New idea: "+i.title,"",href(A.ideas,{find:i.title.slice(0,40),pick:i.stage}));
     if(i.updated&&i.updated-(i.created||0)>6e4&&i.stage!=="spark") add(i.updated,A.ideas,`Idea in ${(IDEA_STAGES.find(s=>s.id===i.stage)||{}).name||i.stage}: ${i.title}`,"",href(A.ideas,{find:i.title.slice(0,40),pick:i.stage}));
   }
+  for(const t of D.todos){ if(t.proj?!P(t.proj):m&&!T(t.text,t.notes)) continue; if(t.done) add(t.doneAt,A.deadlines,"Done: "+t.text,esc(t.from),href(A.deadlines,{find:t.text.slice(0,40),pick:"todos"})) }
   for(const i of D.deadlines){ if(m&&!T(i.title,i.notes)) continue; if(i.done) add(i.updated,A.deadlines,"Deadline done: "+i.title,esc(dlKind(i.kind).name)); add(i.added,A.deadlines,"Deadline added: "+i.title,esc(longDate(i.date))) }
   for(const r of D.runs){ if(m&&!T(r.sys,r.notes)) continue; add(r.added,A.bench,`Benchmark: ${r.sys}, ${speedOf(r)}`,[r.cluster,r.soft].filter(Boolean).map(esc).join(" · "),href(A.bench,{find:r.sys.slice(0,40),at:r.id})) }
   for(const h of D.whits){ if(h.base) continue; if(m&&!T(h.title,D.wname(h).join(" "),h.org)) continue;
@@ -1291,7 +1324,7 @@ function renderToday(){
   /* needs attention */
   const att=[];
   for(const i of M.deadlines) if(!i.done&&dlWhen(i)<now) att.push({t:dlWhen(i),k:"Deadlines that passed",app:A.deadlines,title:i.title,h:dlRow(i,now)});
-  for(const x of M.actions) if(!x.a.done&&actDue(x.a)==="overdue"&&wantAct(x)) att.push({t:dayMs(x.a.due),k:"Actions overdue",app:A.log,title:x.a.text,h:actRow(x)});
+  for(const x of M.actions) if(!x.a.done&&actDue(x.a)==="overdue"&&wantAct(x)) att.push({t:dayMs(x.a.due),k:"To-dos overdue",app:A.deadlines,title:x.a.text,h:actRow(x)});
   const comp=on("jobs"), stock=on("inventory"), prots=on("protocols"), fits=on("assays"), pipes=on("pipelines");
   if(comp) for(const j of M.jobs){const i=jobInfo(j,now); if(i.overdue||j.status==="failed") att.push({t:i.ends||j.end||j.updated||0,k:i.overdue?"Calculations past their walltime":"Calculations that failed",app:A.jobs,j,title:j.name,h:jobRow(j,i,now)})}
   if(comp) for(const a of M.allocs){const o=allocInfo(a,now), w=allocWarn(a,o); if(w) att.push({t:o.end||0,k:"HPC projects to look at",app:A.jobs,title:a.name,h:allocRow(a,o,w)})}
@@ -1302,7 +1335,7 @@ function renderToday(){
   /* next 14 days */
   const end=now+14*DAY, endD=localDate(end), ag=[];
   for(const i of M.deadlines){const w=dlWhen(i); if(!i.done&&w>=now&&w<end) ag.push({d:i.date,t:w,k:"end",app:A.deadlines,g:"Deadlines",title:i.title,h:dlRow(i,now)})}
-  for(const x of M.actions) if(!x.a.done&&x.a.due&&x.a.due>=t&&x.a.due<=endD&&wantAct(x)) ag.push({d:x.a.due,t:dayMs(x.a.due)-1,app:A.log,g:"Actions due",title:x.a.text,h:actRow(x)});
+  for(const x of M.actions) if(!x.a.done&&x.a.due&&x.a.due>=t&&x.a.due<=endD&&wantAct(x)) ag.push({d:x.a.due,t:dayMs(x.a.due)-1,app:A.deadlines,g:"To-dos due",title:x.a.text,h:actRow(x)});
   for(const j of comp?M.jobs:[]){
     const i=jobInfo(j,now), l=href(A.jobs,{find:j.name.slice(0,40),pick:"all"});
     if(i.ends&&!i.overdue&&i.ends<end) ag.push({d:localDate(i.ends),t:i.ends,k:"end",app:A.jobs,g:"Walltime ends",title:j.name,h:evRow(A.jobs,"Walltime ends: "+j.name,`<span class="src">HPC tracker</span><span>${esc(fmtTime(i.ends))}</span>${j.cluster?`<span>${esc(j.cluster)}</span>`:""}`,l)});
@@ -1343,7 +1376,7 @@ function renderToday(){
     alerts?`<h3>Inventory: ${M.expiring.length?plural(M.expiring.length,"item")+" expiring":""}${M.expiring.length&&M.low.length?", ":""}${M.low.length?M.low.length+" low":""}</h3>${rowsOf("stock",[...M.expiring,...M.low.filter(x=>!M.expiring.includes(x))],invRow,oneBy(x=>{const d=daysTo(x.exp);return M.expiring.includes(x)?d<0?"Expired":"Expires soon":"Running low"},"",["Expired","Expires soon","Running low"]),{app:A.inventory,name:x=>x.name})}`:"",
     fits&&recentAssays.length?`<h3>Assays</h3><div class="rows">${recentAssays.map(assayRow).join("")}</div>`:""
   ].join("")||empty([prots&&`start a run in <a href="${esc(href(A.protocols))}">Protocols</a>`,fits&&`fit data in <a href="${esc(href(A.assays))}">Assays</a>`,stock&&`add reagents to the <a href="${esc(href(A.inventory))}">Inventory</a>`].filter(Boolean).join(", or ").replace(/^./,c=>c.toUpperCase())+" to see it here.");
-  const mineToggle=`<button class="lk" data-op="toggle-mine" style="background:none">${mine?"My actions":"Everyone's actions"}</button>`;
+  const mineToggle=`<button class="lk" data-op="toggle-mine" style="background:none">${mine?"My to-dos":"Everyone's to-dos"}</button>`;
   const calcBody=[
     running.length?`<h3>Running${numb(running)}</h3>${jobRows("running",running.map(x=>x.j),now)}`:"",
     queued.length?`<h3>Queued${numb(queued)}</h3>${jobRows("queued",queued,now)}`:"",
@@ -1372,7 +1405,7 @@ function renderToday(){
   const recent=activity(now-7*DAY);
   const actBody=recent.length?rowsOf("recent",recent,x=>actRowsHTML([x]),[L=>Groups.by(L,x=>[x.app.id,x.app.name]),alike(x=>x.title)],{min:1,name:x=>x.title.replace(/^[^:]{3,40}: /,"")}):empty("Nothing recorded in the last 7 days.");
 
-  const empties=!M.entries.length&&!M.jobs.length&&!M.deadlines.length&&!M.papers.length&&!M.ideas.length&&!M.topics.length&&!M.protocols.length&&!M.items.length&&!M.assays.length;
+  const empties=!M.entries.length&&!M.jobs.length&&!M.deadlines.length&&!M.todos.length&&!M.papers.length&&!M.ideas.length&&!M.topics.length&&!M.protocols.length&&!M.items.length&&!M.assays.length;
   const wide=matchMedia("(min-width:760px)").matches, open=UI.get("open",{}), n_=(n,a,b)=>n?`${n} ${n===1||!b?a:b}`:"";
   const sec=(id,title,sum,body,link)=>`<details class="card sec" data-sec="${id}" ${(has(obj(open),id)?open[id]:wide)?"open":""}><summary><b>${title}</b><span>${sum.filter(Boolean).join(", ")||"nothing now"}</span></summary>${body}${link||""}</details>`;
   const go=(a,label)=>`<a class="more" href="${esc(href(a))}">Open ${label}</a>`;
@@ -1405,7 +1438,7 @@ function projectList(all){
   D.protocols.forEach(x=>add(x.proj,x.updated||x.created||0)); D.pruns.forEach(x=>add(x.proj,x.ended||x.started||0));
   D.pipelines.forEach(x=>add(x.proj,x.updated||x.created||0)); D.piperuns.forEach(x=>add(x.proj,x.ended||x.started||0));
   D.assays.forEach(x=>add(x.proj,x.updated||x.created||0)); D.items.forEach(x=>add(x.proj,x.updated||x.added||0));
-  for(const L of [D.ideas,D.deadlines,D.runs,D.cmds,D.scripts,D.structures,D.preps,D.papers]) L.forEach(x=>add(x.proj,x.updated||x.added||x.created||0));
+  for(const L of [D.ideas,D.deadlines,D.todos,D.runs,D.cmds,D.scripts,D.structures,D.preps,D.papers]) L.forEach(x=>add(x.proj,x.updated||x.added||x.created||0));
   for(const [k,v] of Object.entries(extra)) if(!map.has(k)&&!has(D.hpc,k)) map.set(k,{name:String(obj(v).name||k),key:k,n:0,last:0,manual:true});
   for(const t of tieList()){const o=map.get(t.p), k=t.n.slice(0,t.n.indexOf("|")); if(o&&k!=="shared"&&has(IN,k)&&D[k].some(x=>refOf(k,x)===t.n)) o.n++}
   for(const o of map.values()) if(has(extra,o.key)&&obj(extra[o.key]).off) o.off=true;
@@ -1425,6 +1458,7 @@ const IN={
   allocs:(m,a)=>a.proj?m.proj(a.proj):m.text(a.name,a.notes),
   entries:byProj, jobs:byProj, protocols:byProj, pruns:byProj, pipelines:byProj, piperuns:byProj, assays:byProj, items:byProj,
   deadlines:(m,i)=>i.proj?m.proj(i.proj):m.text(i.title,i.notes),
+  todos:(m,i)=>i.proj?m.proj(i.proj):m.text(i.text,i.notes),
   ideas:(m,i)=>i.proj?m.proj(i.proj):m.text(i.title,i.notes,arr(i.tags).join(" ")),
   papers:(m,p)=>p.proj?m.proj(p.proj):D.colls.some(c=>c.id===p.coll&&m.text(c.name))||m.text(p.title),
   runs:(m,r)=>r.proj?m.proj(r.proj):m.text(r.sys,r.notes),
@@ -1460,7 +1494,7 @@ function projectData(name){
   const P={m,entries,
     logs:entries.filter(e=>e.kind!=="meeting"),
     meetings:entries.filter(e=>e.kind==="meeting"),
-    actions:D.actions.filter(x=>inside("entries",m,x.m)&&!x.a.done).sort((a,b)=>(a.a.due||"9").localeCompare(b.a.due||"9")),
+    actions:D.actions.filter(x=>(x.m?inside("entries",m,x.m):inside("todos",m,x.a))&&!x.a.done).sort((a,b)=>(a.a.due||"9").localeCompare(b.a.due||"9")),
     jobs:of("jobs"), allocs:of("allocs"),
     deadlines:of("deadlines").filter(i=>!i.done).sort((a,b)=>dlWhen(a)-dlWhen(b)),
     ideas:of("ideas").filter(i=>i.stage!=="done"),
@@ -1492,7 +1526,7 @@ function renderProjects(){
   const chips=`<div class="chips">${list.length?`<button class="chip" data-op="proj" data-key="${MAPKEY}" aria-pressed="${cur===MAPKEY}"><i class="i s i-graph"></i>Map</button>`:""}${all.length?`<button class="chip" data-op="proj" data-key="${ALLKEY}" aria-pressed="${cur===ALLKEY}"><i class="i s i-folder"></i>All<span class="c">${all.length}</span></button>`:""}${list.concat(all.filter(p=>p.off&&p.key===cur)).map(p=>`<button class="chip" data-op="proj" data-key="${esc(p.key)}" aria-pressed="${p.key===cur}">${esc(p.name)}${p.n?`<span class="c">${p.n}</span>`:""}</button>`).join("")}<button class="chip" data-op="proj-new" style="color:var(--accent)">+ Project</button></div>`;
   if(!all.length){
     if(MAP){MAP.stop();MAP=null}
-    $("#v-projects").innerHTML=chips+`<div class="infobox">Put anything in a project with the <i class="i s i-link"></i> button on its card, in any app, or with the <b>Project</b> field when you add it. Everything in the same project gathers here: actions, deadlines, calculations and core-hours, protocols, assays, stock, papers and ideas. You can also add a project here with a few keywords.</div>`;
+    $("#v-projects").innerHTML=chips+`<div class="infobox">Put anything in a project with the <i class="i s i-link"></i> button on its card, in any app, or with the <b>Project</b> field when you add it. Everything in the same project gathers here: to-dos, deadlines, calculations and core-hours, protocols, assays, stock, papers and ideas. You can also add a project here with a few keywords.</div>`;
     return;
   }
   if(cur===MAPKEY) return renderMap(list,chips);
@@ -1502,7 +1536,7 @@ function renderProjects(){
   const running=P.jobs.filter(j=>j.status==="running"), queued=P.jobs.filter(j=>j.status==="queued"), toAn=P.jobs.filter(j=>j.status==="done"||j.status==="failed");
   const focused=SuiteLink.focus().trim().toLowerCase()===p.key;
   const head=`<div class="projhead"><div style="min-width:0"><h2>${esc(p.name)}${p.off?` <span class="tag">Archived</span>`:""}</h2>
-    <div class="kv" style="margin-top:4px">${[[P.logs.length,"log entry","log entries"],[P.meetings.length,"meeting"],[P.actions.length,"open action"],[P.allocs.length,"HPC project"],[P.jobs.length,"calculation"],[P.pruns.length,"protocol run"],[P.assays.length,"assay"],[P.papers.length,"paper"]].filter(x=>x[0]).map(x=>`<span>${plural(...x)}</span>`).join("")}${P.coreh||P.gpuh?`<span><b>${fmtN(P.coreh)}</b> core-h${P.gpuh?`, <b>${fmtN(P.gpuh)}</b> GPU-h`:""}</span>`:""}<span>last activity ${esc(ago(P.last))}</span></div>
+    <div class="kv" style="margin-top:4px">${[[P.logs.length,"log entry","log entries"],[P.meetings.length,"meeting"],[P.actions.length,"open to-do"],[P.allocs.length,"HPC project"],[P.jobs.length,"calculation"],[P.pruns.length,"protocol run"],[P.assays.length,"assay"],[P.papers.length,"paper"]].filter(x=>x[0]).map(x=>`<span>${plural(...x)}</span>`).join("")}${P.coreh||P.gpuh?`<span><b>${fmtN(P.coreh)}</b> core-h${P.gpuh?`, <b>${fmtN(P.gpuh)}</b> GPU-h`:""}</span>`:""}<span>last activity ${esc(ago(P.last))}</span></div>
     ${P.m.kw.length?`<div class="kv" style="margin-top:4px"><span>Also matching: ${esc(P.m.kw.join(", "))}</span></div>`:""}
     </div>
     ${P.weeks.filter(Boolean).length>1?`<div class="pridge">${ridge(P.weeks.map((c,k)=>({n:c,title:`${k===11?"This week":k===10?"Last week":11-k+" weeks ago"}: ${plural(c,"thing")} recorded`})))}<p>Last 12 weeks</p></div>`:""}
@@ -1542,7 +1576,7 @@ function renderProjects(){
   const common=list.length>1?commonOf(p.key,list):[];
   const shots=[...new Set(P.entries.flatMap(e=>SuitePhotos.clean(e.photos)))];
   const parts=[
-    ["open actions",P.actions.length?card(`Open actions${numb(P.actions)}`,rowsOf(K+"actions",P.actions,x=>actRow(x),oneBy(x=>{const d=actDue(x.a);return d==="overdue"?"Overdue":d==="soon"?"Due soon":x.a.due?"Later":"No date"},"",["Overdue","Due soon","Later","No date"]),{app:A.log,name:x=>x.a.text})):""],
+    ["to-dos",P.actions.length?card(`To do${numb(P.actions)}`,rowsOf(K+"actions",P.actions,x=>actRow(x),oneBy(x=>{const d=actDue(x.a);return d==="overdue"?"Overdue":d==="soon"?"Due soon":x.a.due?"Later":"No date"},"",["Overdue","Due soon","Later","No date"]),{app:A.deadlines,name:x=>x.a.text})):""],
     ["deadlines",P.deadlines.length?card(`Deadlines${numb(P.deadlines)}`,rowsOf(K+"deadlines",P.deadlines,i=>dlRow(i,now),oneBy(i=>{const d=dlWhen(i)-now;return d<0?"Passed":d<31*DAY?"Next 31 days":"Later"},"",["Passed","Next 31 days","Later"]),{app:A.deadlines})):""],
     on("jobs")||P.jobs.length||P.allocs.length?["calculations or HPC projects",has(jobsBody)?card(P.jobs.length||!P.allocs.length?"Calculations":"HPC",jobsBody):""]:null,
     on("assays")||on("inventory")||benchHas?["bench work",has(benchBody)?card("Bench",benchBody):""]:null,
@@ -1558,7 +1592,7 @@ function renderProjects(){
 }
 
 /* ---------------- all projects in one list, and what can be done with one ---------------- */
-const THINGS={jobs:"calculation",allocs:"HPC project",entries:["log entry","log entries"],ideas:"idea",deadlines:"deadline",protocols:"protocol",pruns:"protocol run",pipelines:"pipeline",piperuns:"pipeline run",assays:"assay",items:["item in stock","items in stock"],papers:"paper",runs:"benchmark",cmds:"command",scripts:"job script",structures:"structure",preps:"QM/MM preparation"};
+const THINGS={jobs:"calculation",allocs:"HPC project",entries:["log entry","log entries"],ideas:"idea",deadlines:"deadline",todos:"to-do",protocols:"protocol",pruns:"protocol run",pipelines:"pipeline",piperuns:"pipeline run",assays:"assay",items:["item in stock","items in stock"],papers:"paper",runs:"benchmark",cmds:"command",scripts:"job script",structures:"structure",preps:"QM/MM preparation"};
 const thing=(k,n)=>plural(n,...[].concat(THINGS[k]));
 const some=(L,n)=>L.length>n?L.slice(0,n).join(", ")+" and more":listed(L,n);
 const countsIn=m=>Object.keys(THINGS).map(k=>[k,D[k].filter(x=>inside(k,m,x)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -1571,7 +1605,7 @@ function ownOf(key){
 /* what is in no project at all, archived ones included. What ran in an HPC project goes where that goes */
 function looseList(){
   const M=projectList(true).map(p=>matcher(p.name)), out=[];
-  for(const k in HOME) D[k].forEach(x=>{if(x.id&&!(k==="deadlines"&&x.done)&&!(k==="ideas"&&x.stage==="done")&&!(x.hpc&&!x.proj&&D.hpcs.has(String(x.hpc).trim().toLowerCase()))&&!M.some(m=>inside(k,m,x))) out.push([k,x])});
+  for(const k in HOME) D[k].forEach(x=>{if(x.id&&!((k==="deadlines"||k==="todos")&&x.done)&&!(k==="ideas"&&x.stage==="done")&&!(x.hpc&&!x.proj&&D.hpcs.has(String(x.hpc).trim().toLowerCase()))&&!M.some(m=>inside(k,m,x))) out.push([k,x])});
   return out;
 }
 function renderAll(all,chips){
@@ -1819,7 +1853,7 @@ function renderMap(list,chips){
 
 /* ---------------- connecting by hand: from a bubble dropped on a project, or from the panel ---------------- */
 const HOME={entries:[A.log,"researchlog.v1","entries"],ideas:[A.ideas,"ideaboard.v1",""],protocols:[A.protocols,"protocols.v1","protocols"],pruns:[A.protocols,"protocols.v1","runs"],pipelines:[A.pipelines,"pipelines.v1","pipelines"],piperuns:[A.pipelines,"pipelines.v1","runs"],
-  deadlines:[A.deadlines,"deadlines.v1","items"],jobs:[A.jobs,"hpctracker.v1","jobs"],allocs:[A.jobs,"hpctracker.v1","allocs"],runs:[A.bench,"benchlog.v1","runs"],cmds:[A.commands,"cmdvault.v1","cmds"],scripts:[A.scripts,"jobscripts.v1","items"],structures:[A.viewer,"structlib.v1","items"],preps:[A.viewer,"structlib.v1","preps"],assays:[A.assays,"assays.v1","assays"],items:[A.inventory,"inventory.v1","items"],papers:[A.papers,"paperlib.v1","papers"]};
+  deadlines:[A.deadlines,"deadlines.v1","items"],todos:[A.deadlines,"deadlines.v1","todos"],jobs:[A.jobs,"hpctracker.v1","jobs"],allocs:[A.jobs,"hpctracker.v1","allocs"],runs:[A.bench,"benchlog.v1","runs"],cmds:[A.commands,"cmdvault.v1","cmds"],scripts:[A.scripts,"jobscripts.v1","items"],structures:[A.viewer,"structlib.v1","items"],preps:[A.viewer,"structlib.v1","preps"],assays:[A.assays,"assays.v1","assays"],items:[A.inventory,"inventory.v1","items"],papers:[A.papers,"paperlib.v1","papers"]};
 const cutRef=ref=>{const i=ref.indexOf("|");return [ref.slice(0,i),ref.slice(i+1)]};
 /* a calculation that only had the name of its HPC project keeps it when it gets a project */
 const keepHpc=(k,x)=>{if(k==="jobs"&&!x.hpc&&has(D.hpc,String(x.proj||"").trim().toLowerCase())) x.hpc=x.proj};
@@ -1929,9 +1963,9 @@ function buildIndex(){
     if(e.kind==="meeting") add(e,A.log,e.title,`Meeting · ${shortDate(e.date)}${arr(e.people).length?" · "+arr(e.people).join(", "):""}${e.proj?" · "+e.proj:""}`,[e.text,e.decisions,arr(e.people).join(" "),e.proj,MTYPES[e.mtype]].join(" "),href(A.log,{find:e.title.slice(0,40),pick:"meetings"}));
     else add(e,A.log,firstLine(e.text,120),`${logKind(e.kind).name} · ${shortDate(e.date)}${e.proj?" · "+e.proj:""}${arr(e.photos).length?" · "+plural(arr(e.photos).length,"photo"):""}`,[e.text,e.proj].join(" "),href(A.log,{find:firstLine(e.text,40)}));
   }
-  for(const x of D.actions) add(x,A.log,x.a.text,`Action${x.a.done?" (done)":""} · ${x.a.owner||"Me"}${x.a.due?" · due "+shortDate(x.a.due):""} · ${x.m.title}`,[x.a.owner,x.m.title].join(" "),href(A.log,{find:x.a.text.slice(0,40),pick:"actions"}));
+  for(const x of D.actions) add(x.m?x:x.a,A.deadlines,x.a.text,`To-do${x.a.done?" (done)":""} · ${x.a.owner||"Me"}${x.a.due?" · due "+shortDate(x.a.due):""}${x.m?" · "+x.m.title:x.a.from?" · "+x.a.from:""}`,[x.a.owner,x.m?x.m.title:x.a.from,projOfAct(x),x.a.notes].join(" "),href(A.deadlines,{find:x.a.text.slice(0,40),pick:"todos"}));
   for(const i of D.ideas) add(i,A.ideas,i.title,`Idea · ${(IDEA_STAGES.find(s=>s.id===i.stage)||{}).name||""} · ${(IDEA_CATS.find(c=>c.id===i.cat)||{}).name||""}`,[i.notes,arr(i.tags).join(" ")].join(" "),href(A.ideas,{find:i.title.slice(0,40),pick:i.stage}));
-  for(const i of D.deadlines) add(i,A.deadlines,i.title,`${dlKind(i.kind).name} · ${longDate(i.date)}${i.done?" · done":""}`,[i.notes,i.url].join(" "),href(A.deadlines,{find:i.title.slice(0,40),pick:i.done?"done":""}));
+  for(const i of D.deadlines) add(i,A.deadlines,i.title,`${dlKind(i.kind).name} · ${longDate(i.date)}${i.done?" · done":""}`,[i.notes,i.url].join(" "),href(A.deadlines,{find:i.title.slice(0,40),pick:"dates"}));
   for(const j of D.jobs) add(j,A.jobs,j.name,`Calculation · ${jobSt(j.status).name}${j.proj?" · "+j.proj:""}${j.cluster?" · "+j.cluster:""}${j.jobid?" · #"+j.jobid:""}`,[j.proj,j.hpc,j.cluster,j.soft,j.type,j.jobid,j.path,j.notes].join(" "),href(A.jobs,{find:j.name.slice(0,40),pick:"all"}),{job:j});
   for(const a of D.allocs) add(a,A.jobs,a.name,`HPC project${a.proj&&a.proj!==a.name?" · "+a.proj:""} · ${a.cluster||""} · ${fmtN(a.used||0)} of ${fmtN(a.total||0)} ${a.unit||""}`,[a.proj,a.cluster,a.notes].join(" "),href(A.jobs,{pick:"allocs",at:a.id}));
   for(const [n,p] of Object.entries(D.presets)) add(p,A.scripts,n,`Job script preset · ${p.sched||""} · ${SW_NAMES[p.sw]||p.sw||""}`,[p.part,p.acct,p.sw].join(" "),href(A.scripts));
@@ -1991,9 +2025,9 @@ function searchRow(r){
 function appStat(a){
   const now=Date.now(), M=D;
   switch(a.suite.id+"/"+a.id){
-    case "lab-notebook/log":{const o=M.actions.filter(x=>!x.a.done).length;return `${plural(M.entries.length-M.meetings.length,"entry","entries")}, ${plural(M.meetings.length,"meeting")}${o?`, ${o} open actions`:""}`}
+    case "lab-notebook/log": return `${plural(M.entries.length-M.meetings.length,"entry","entries")}, ${plural(M.meetings.length,"meeting")}`;
     case "lab-notebook/ideas":return `${plural(M.ideas.length,"idea")}, ${M.ideas.filter(i=>i.stage==="doing").length} doing`;
-    case "lab-notebook/deadlines":{const o=M.deadlines.filter(i=>!i.done&&dlWhen(i)>=now).sort((x,y)=>dlWhen(x)-dlWhen(y));return o.length?`${o.length} upcoming, next in ${dlCountdown(o[0],now).t}`:"Nothing upcoming"}
+    case "lab-notebook/deadlines":{const o=M.deadlines.filter(i=>!i.done&&dlWhen(i)>=now).sort((x,y)=>dlWhen(x)-dlWhen(y)),t=M.actions.filter(x=>!x.a.done&&isMe(x.a.owner)).length;return [t?plural(t,"to-do"):"",o.length?`${plural(o.length,"deadline")}, next in ${dlCountdown(o[0],now).t}`:""].filter(Boolean).join(", ")||"Nothing to do"}
     case "literature-hub/papers":return `${plural(M.papers.length,"paper")}, ${M.papers.filter(p=>p.star).length} starred`;
     case "literature-hub/radar":return M.topics.length?`${M.unseen.length} new, ${[[M.topics.filter(t=>!arr(t.author).length).length,"topic"],[M.topics.filter(t=>arr(t.author).length).length,"author"]].filter(x=>x[0]).map(x=>plural(...x)).join(", ")}`:"Nothing followed yet";
     case "literature-hub/citations":return M.author?`${(M.author.cites||0).toLocaleString("en-GB")} citations, h ${M.author.h||0}`:"Not set up";
@@ -2042,7 +2076,7 @@ function renderApps(){
 const COUNT={
   "research-log":j=>arr(obj(j["researchlog.v1"]).entries).length,
   "idea-board":j=>arr(j["ideaboard.v1"]).length,
-  "deadline-tracker":j=>arr(obj(j["deadlines.v1"]).items).length,
+  "deadline-tracker":j=>arr(obj(j["deadlines.v1"]).items).length+arr(obj(j["deadlines.v1"]).todos).length,
   "paper-library":j=>arr(obj(j["paperlib.v1"]).papers).length,
   "literature-radar":j=>arr(obj(j["litradar.v1"]).topics).length,
   "citation-tracker":j=>arr(obj(j["citedash.v1"]).works).length,
@@ -2062,7 +2096,7 @@ const COUNT={
   "assay-fits":j=>arr(obj(j["assays.v1"]).assays).length,
   "inventory":j=>arr(obj(j["inventory.v1"]).items).length+arr(obj(j["inventory.v1"]).boxes).length
 };
-const UNIT={"research-log":["entry","entries"],"idea-board":["idea"],"deadline-tracker":["deadline"],"paper-library":["paper"],
+const UNIT={"research-log":["entry","entries"],"idea-board":["idea"],"deadline-tracker":["to-do or deadline","to-dos and deadlines"],"paper-library":["paper"],
   "literature-radar":["topic or author","topics and authors"],"citation-tracker":["work"],"hpc-tracker":["job or HPC project","jobs and HPC projects"],"job-script-generator":["script or preset","scripts and presets"],"benchmark-log":["run"],
   "command-vault":["command"],"structure-watcher":["search","searches"],"structure-viewer":["structure or QM/MM region","structures and QM/MM regions"],"qmmm":["set of defaults","sets of defaults"],"mechanism-scheme-editor":["scheme"],"journal-selector":["change"],"settings":["settings file"],
   "protocols":["protocol or run","protocols and runs"],"pipelines":["pipeline or run","pipelines and runs"],"calculators":["saved item"],"assay-fits":["assay"],"inventory":["item or box","items and boxes"]};
@@ -2298,7 +2332,7 @@ const nval=id=>num(val(id));
 const projOptions=()=>`<datalist id="dlProjects">${projectList().map(p=>`<option>${esc(p.name)}</option>`).join("")}</datalist>`;
 
 /* ---------------- add to an app ---------------- */
-const CAP_ALL=[["log","Log entry","log"],["idea","Idea","ideas"],["deadline","Deadline","deadlines"],["job","Calculation","jobs"],["cmd","Command","commands"],["item","Inventory item","inventory"],["protocol","Protocol","protocols"],["paper","Paper","papers"]];
+const CAP_ALL=[["log","Log entry","log"],["todo","To-do","deadlines"],["idea","Idea","ideas"],["deadline","Deadline","deadlines"],["job","Calculation","jobs"],["cmd","Command","commands"],["item","Inventory item","inventory"],["protocol","Protocol","protocols"],["paper","Paper","papers"]];
 let CAP_TYPES=CAP_ALL;
 /*@include steps.js*/
 /*@include bench.js*/
@@ -2319,7 +2353,7 @@ function openCapture(kind,pre){
     ${IMP&&IMP.pics.length?`<label class="check" id="capKeep"><input type="checkbox" id="cKeep"> Keep the picture too, as a log entry</label>`:""}
     <p class="hint" id="sheetHint"></p>
     <div class="sbar">${IMP?`<button type="button" class="btn ghost" id="capBack">Back</button>`:`<button type="button" class="btn ghost" data-close>Cancel</button>`}<button type="submit" class="btn primary" id="capGo">Add</button></div>${projOptions()}`,submitCapture);
-  sheet.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-cap]");if(!b||b.disabled)return;renderCap(b.dataset.cap,IMP&&IMP.found?ImportKit.fill(b.dataset.cap,IMP.found):{})});
+  sheet.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-cap]");if(!b||b.disabled)return;renderCap(b.dataset.cap,IMP&&IMP.found?fillFrom(b.dataset.cap):{})});
   if(IMP) $("#capBack").addEventListener("click",()=>{leavePhotos(false);showImport()});
   else $$("[data-from]",sheet).forEach(b=>b.addEventListener("click",()=>b.dataset.from==="pic"?pickPics():pasteImport()));
   renderCap(kind,pre||{});
@@ -2329,8 +2363,8 @@ function renderCap(kind,pre){
   CAP.kind=kind; CAP.pre=pre; if(!IMP) UI.set("capKind",kind); hint("");
   $$(".seg [data-cap]",sheet).forEach(b=>{const on=b.dataset.cap===kind;b.setAttribute("aria-pressed",on);if(on){const s=b.parentNode;s.scrollLeft=b.offsetLeft-s.offsetLeft-(s.clientWidth-b.offsetWidth)/2}});
   if($("#capKeep")) $("#capKeep").hidden=kind==="log";
-  const box=$("#capBody"), go=$("#capGo");
-  go.textContent={log:"Add to log",idea:"Add idea",deadline:"Add deadline",job:"Add calculation",cmd:"Save command",paper:"Save paper",item:"Add to inventory",protocol:"Add protocol"}[kind];
+  const box=$("#capBody"), go=$("#capGo"); box.oninput=null; go.disabled=false; CAP.refs=null;
+  go.textContent={log:"Add to log",todo:"Add to-do",idea:"Add idea",deadline:"Add deadline",job:"Add calculation",cmd:"Save command",paper:"Save paper",item:"Add to inventory",protocol:"Add protocol"}[kind];
   if(kind==="log"){
     CAP.logKind=pre.kind||"note";
     box.innerHTML=`<div class="kinds" id="capKinds">${LOG_KINDS.map(k=>`<button type="button" data-k="${k.id}" style="--cc:var(${k.c})" aria-pressed="${k.id===CAP.logKind}">${k.name}</button>`).join("")}</div>
@@ -2342,6 +2376,18 @@ function renderCap(kind,pre){
     $("#capKinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;CAP.logKind=b.dataset.k;$$("#capKinds [data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===CAP.logKind))});
     CPH=SuitePhotos.field($("#cPhotos"),[]); if(IMP&&IMP.pics.length) CPH.take(IMP.pics);
     const t=$("#cText"); if(!IMP) t.focus(); t.setSelectionRange(t.value.length,t.value.length);
+  }else if(kind==="todo"){
+    const rows=arr(pre.todos).length?pre.todos:[{text:""}], people=[...new Set([...D.meetings.flatMap(m=>[...arr(m.people),...arr(m.actions).map(a=>a.owner)]),...D.todos.map(t=>t.owner)].map(s=>String(s||"").trim()).filter(Boolean))].sort();
+    const froms=[...new Set([...D.todos.map(t=>t.from),"Email","Conversation","Phone call"].filter(Boolean))];
+    const row=t=>`<div class="td-row" data-notes="${esc(t.notes||"")}"><label>What needs doing<input class="tdT" maxlength="400" value="${esc(t.text||"")}" placeholder="Send the revised figure to Lea"></label>
+      <div class="f2"><label>When<input class="tdD" type="date" value="${esc(t.due||"")}"></label><label>Who<input class="tdW" list="dlWho" maxlength="80" placeholder="Me" value="${esc(t.owner||"")}"></label><button type="button" class="ibtn" data-tdx aria-label="Leave this one out"><i class="i i-x"></i></button></div></div>`;
+    box.innerHTML=`<div id="tdRows" style="display:flex;flex-direction:column;gap:10px">${rows.map(row).join("")}</div><button type="button" class="btn ghost" id="tdMore" style="align-self:flex-start">Another one</button>
+      <div class="f2"><label>Project<input id="tdProj" list="dlProjects" value="${esc(pre.proj??SuiteLink.focus())}" autocomplete="off"></label><label>Where it comes from<input id="tdFrom" list="dlFroms" maxlength="120" value="${esc(pre.from||"")}" placeholder="Email from Lea"></label></div>
+      <datalist id="dlWho">${people.map(p=>`<option>${esc(p)}</option>`).join("")}</datalist><datalist id="dlFroms">${froms.map(p=>`<option>${esc(p)}</option>`).join("")}</datalist>`;
+    const count=()=>{const L=$$("#tdRows .td-row"), n=L.filter(r=>r.querySelector(".tdT").value.trim()).length; go.textContent=n>1?`Add ${n} to-dos`:"Add to-do"; L.forEach(r=>{r.querySelector("[data-tdx]").style.visibility=L.length>1?"":"hidden"})};
+    box.oninput=count; $("#tdRows").addEventListener("click",e=>{const b=e.target.closest("[data-tdx]");if(b){b.closest(".td-row").remove();count()}});
+    $("#tdMore").addEventListener("click",()=>{$("#tdRows").insertAdjacentHTML("beforeend",row({}));count();[...$$("#tdRows .tdT")].pop().focus()}); count();
+    if(!IMP) $(".tdT").focus();
   }else if(kind==="item"){
     const IK=[["chem","Chemical"],["solution","Buffer or solution"],["enzyme","Enzyme or protein"],["antibody","Antibody"],["kit","Kit"],["plasmid","Plasmid"],["strain","Strain"],["cells","Cell line"],["oligo","Primer or oligo"],["sample","Sample"],["consumable","Consumable"],["other","Other"]];
     const locs=[...new Set(D.items.map(x=>x.loc).filter(Boolean))];
@@ -2424,6 +2470,14 @@ function renderCap(kind,pre){
       <label>Notes<textarea id="mNotes"></textarea></label>
       <datalist id="dlTools">${tools.map(t=>`<option>${esc(t)}</option>`).join("")}</datalist>`;
     $("#mTitle").focus();
+  }else if(kind==="paper"&&IMP&&IMP.found&&IMP.found.refs.length){
+    /* a file of a reference manager: all of it at once */
+    const all=IMP.found.refs, L=Refs.fresh(all,D.papers), old=all.length-L.length; CAP.refs=L;
+    box.innerHTML=`<p class="note" style="margin:0">${esc(plural(all.length,"reference"))}${old?`, ${old===all.length?"all":old} of them in your library already`:""}.</p>
+      ${L.length?`<div class="rf-list">${L.slice(0,60).map(p=>`<div>${esc(p.title)}<small>${esc([p.authors.split(";")[0],p.venue,p.year].filter(Boolean).join(", "))}</small></div>`).join("")}${L.length>60?`<div><small>and ${L.length-60} more</small></div>`:""}</div>
+      <label>Collection<select id="pColl"><option value="">Unsorted</option>${D.colls.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label>
+      ${L.some(p=>p.tags.length)?`<label class="check"><input type="checkbox" id="pTags"> Keep their keywords as topics</label>`:""}`:""}`;
+    go.textContent=L.length>1?`Add ${L.length} papers`:"Add paper"; go.disabled=!L.length;
   }else if(kind==="paper"){
     CAP.hits=[];
     box.innerHTML=`<div class="f2" style="grid-template-columns:1fr auto;align-items:end"><label>DOI or words from the title<input id="pQ" placeholder="10.1000/xyz123, or lysozyme folding kinetics" autocapitalize="off" value="${esc(/^pii:/.test(pre.q||"")?pre.alt||"":pre.q||"")}"></label><button type="button" class="btn" id="pLook">Look up</button></div>
@@ -2532,6 +2586,12 @@ async function submitCapture(){
     ok=await OPS.addLog({text,kind:CAP.logKind,proj:val("cProj"),date:val("cDate")||todayStr(),pin:$("#cPin").checked,photos});
     if(ok) leavePhotos(true);
     if(ok&&markDone) await OPS.jobStatus(jobId,"analysed");
+  }else if(k==="todo"){
+    const L=$$("#tdRows .td-row").map(r=>({text:r.querySelector(".tdT").value.trim(),due:r.querySelector(".tdD").value,owner:r.querySelector(".tdW").value.trim(),notes:r.dataset.notes,proj:val("tdProj"),from:val("tdFrom"),url:CAP.pre.url||""})).filter(x=>x.text);
+    if(!L.length){hint("Write what needs doing.");return}
+    if(keep) keep.text=L[0].text; ok=await OPS.addTodos(L);
+  }else if(k==="paper"&&CAP.refs){
+    if(!CAP.refs.length) return; ok=await OPS.addPapers(CAP.refs,val("pColl"),!!($("#pTags")&&$("#pTags").checked));
   }else if(k==="idea"){
     const title=val("iTitle"); if(!title){hint("Give the idea a title.");return}
     ok=await OPS.addIdea({title,cat:val("iCat"),notes:val("iNotes"),tags:val("iTags").split(",").map(t=>t.trim().replace(/^#/,"")).filter(Boolean)});
@@ -2578,7 +2638,8 @@ async function submitCapture(){
    src/import.js reads and guesses; here the user sees what was read, says what it is, and gets that form filled in.
    IMP is what is being imported while its sheets are open: {text, subject, pics, found, id of the share}. */
 let IMP=null, WAITING=false;
-const IM_HINT={log:f=>f.pics?"with the picture":"",idea:()=>"",paper:f=>f.doi?"DOI "+f.doi:f.pii?"ScienceDirect article":"looked up in Crossref by its title",deadline:f=>f.due?longDate(f.due.date)+(f.due.time?", "+f.due.time:"")+(f.due.guess?" (check the year)":""):"",job:f=>f.jobs.length?plural(f.jobs.length,"job")+" in a queue":"",
+const TODO_RI='<span class="ri" style="--cc:var(--accent)" role="img" aria-label="To do"><i class="i i-check"></i></span>';
+const IM_HINT={log:f=>f.pics?"with the picture":"",idea:()=>"",todo:f=>{const L=f.left&&f.left.length?f.left:f.todos,d=L.filter(t=>t.due).length;return L.length?L.length>1?`${L.length} found${d?`, ${d} with a date`:""}`:clip(L[0].text,44):""},paper:f=>f.refs.length?plural(f.refs.length,"reference"):f.doi?"DOI "+f.doi:f.pii?"ScienceDirect article":"looked up in Crossref by its title",deadline:f=>f.due?longDate(f.due.date)+(f.due.time?", "+f.due.time:"")+(f.due.guess?" (check the year)":""):"",job:f=>f.jobs.length?plural(f.jobs.length,"job")+" in a queue":"",
   cmd:f=>f.cmds.length?clip(f.cmds[0].cmd,44):"",item:f=>[f.cas&&"CAS "+f.cas,f.lot&&"lot "+f.lot,f.maker].filter(Boolean).slice(0,2).join(", "),protocol:f=>f.steps>1?plural(f.steps,"step"):""};
 function pickPics(){const f=$("#picIn");f.value="";f.click()}
 $("#picIn").addEventListener("change",e=>{const p=[...e.target.files].filter(x=>!x.type||/^image\//.test(x.type)).slice(0,10);if(p.length)openImport({pics:p})});
@@ -2586,7 +2647,7 @@ $("#camIn").addEventListener("change",e=>{const p=[...e.target.files];if(p.lengt
 async function pasteImport(){let t="";try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(r,700,""))])}catch(_){/* not allowed here: the user pastes it */}openImport({text:t,typed:true})}
 function openImport(src){
   if(SRC.mode!=="auto"||!STORAGE_OK){toast("Switch to live data to add things");return}
-  IMP={text:String(src.text||""),subject:String(src.subject||""),pics:arr(src.pics),typed:!!src.typed,id:src.id||"",read:null,found:null,state:"",urls:[]};
+  IMP={text:String(src.text||""),subject:String(src.subject||""),pics:arr(src.pics),typed:!!src.typed,id:src.id||"",skip:new Set(),read:null,found:null,state:"",urls:[]};
   IMP.urls=IMP.pics.map(p=>URL.createObjectURL(p));
   showImport(); if(IMP.pics.length) readPics(IMP);
 }
@@ -2614,13 +2675,20 @@ function showImport(){
     <div id="imState"></div>
     <label id="imTextL">${I.pics.length?"What it says":"Text or link"}<textarea id="imText" placeholder="Paste text or a link here">${esc(I.text)}</textarea></label>
     <div class="im-found" id="imFound"></div>
+    <div class="im-asks" id="imAsks" hidden></div>
     <h4>What is it?</h4>
     <div class="im-kinds" id="imKinds"></div>`}
     <div class="sbar"><button type="button" class="btn ghost" data-close>Cancel</button></div>`);
   let t=null; const T=$("#imText"); T.addEventListener("input",()=>{I.text=T.value;I.touched=true;clearTimeout(t);t=setTimeout(()=>{if(IMP===I)paintImport()},250)});
-  $("#imKinds").addEventListener("click",e=>{const b=e.target.closest("[data-as]");if(!b)return;lookAgain();if(I.state==="reading"){ImportKit.stop();I.state="none";I.plain=true;lookAgain()}openCapture(b.dataset.as,ImportKit.fill(b.dataset.as,I.found))});
+  $("#imKinds").addEventListener("click",e=>{const b=e.target.closest("[data-as]");if(!b)return;lookAgain();if(I.state==="reading"){ImportKit.stop();I.state="none";I.plain=true;lookAgain()}openCapture(b.dataset.as,fillFrom(b.dataset.as))});
+  $("#imAsks").addEventListener("change",e=>{const k=e.target.value;if(e.target.checked)I.skip.delete(k);else I.skip.add(k);paintImport()});
   if(I.typed&&!I.text) T.focus();
   paintImport();
+}
+/* the fields of a form, without the to-dos that were unticked */
+function fillFrom(kind){
+  const x=ImportKit.fill(kind,IMP.found); if(kind==="todo"&&IMP.found.todos.length){const L=x.todos.filter(t=>!IMP.skip.has(t.text));if(L.length)x.todos=L}
+  return x;
 }
 function paintImport(refill){
   const I=IMP; if(!I||!$("#imKinds")) return; lookAgain(); const f=I.found;
@@ -2630,10 +2698,12 @@ function paintImport(refill){
   if(refill) $("#imText").value=I.text;
   const chips=[f.doi&&["DOI",f.doi],f.pdb&&["PDB",f.pdb],f.cas&&["CAS",f.cas],f.lot&&["Lot",f.lot],f.due&&[/\d/.test(f.due.date)?"Date":"",longDate(f.due.date)+(f.due.time?", "+f.due.time:"")+(f.due.guess?", year unclear":"")]].filter(Boolean);
   $("#imFound").innerHTML=chips.map(c=>`<span>${c[0]} <b>${esc(c[1])}</b></span>`).join("")+(f.pdb?`<a class="txtbtn" style="min-height:0;padding:4px 8px" href="${esc(viewerHref("pdb",f.pdb))}">Open ${esc(f.pdb)} in the viewer</a>`:"");
-  $("#imFound").hidden=!chips.length;
   const T=new Map(CAP_ALL.filter(t=>inProf(A[t[2]])&&canWrite(A[t[2]])).map(t=>[t[0],t])), order=f.rank.filter(k=>T.has(k)), best=f.sure||f.plain?f.plain?"log":order[0]:"";
+  const asks=best==="todo"?f.todos:[], left=asks.filter(t=>!I.skip.has(t.text)), one=n=>n==="To-do"&&f.todos.length>1?"To-dos":n;
+  $("#imAsks").hidden=!asks.length; $("#imAsks").innerHTML=asks.map(t=>`<label><input type="checkbox" value="${esc(t.text)}"${I.skip.has(t.text)?"":" checked"}><span>${esc(t.text)}<small>${t.due?esc(longDate(t.due)):"no date"}</small></span></label>`).join("");
+  if(asks.length) $("#imFound").innerHTML=""; $("#imFound").hidden=!$("#imFound").innerHTML; f.left=left;
   const html=(best?[best,...order.filter(k=>k!==best)]:["log","idea",...order.filter(k=>k!=="log"&&k!=="idea")].filter(k=>T.has(k))).map((k,i)=>{const h=(IM_HINT[k]?IM_HINT[k](f):"")||"", a=A[T.get(k)[2]];
-    return `<button type="button" data-as="${k}" class="${k===best?"best":""}" style="animation-delay:${Math.min(i,8)*25}ms">${ri(a,cc(a))}<span>${T.get(k)[1]}${k===best||(h&&f.score[k]>=3)?`<small>${esc(h||"Looks like this")}</small>`:""}</span></button>`}).join("");
+    return `<button type="button" data-as="${k}" class="${k===best?"best":""}" style="animation-delay:${Math.min(i,8)*25}ms">${k==="todo"?TODO_RI:ri(a,cc(a))}<span>${one(T.get(k)[1])}${k===best||(h&&f.score[k]>=3)?`<small>${esc(h||"Looks like this")}</small>`:""}</span></button>`}).join("");
   if($("#imKinds").dataset.h!==html){$("#imKinds").dataset.h=html;$("#imKinds").innerHTML=html}
 }
 /* what Android's share menu brought (the app's local server keeps it until it is dealt with) */
@@ -2738,8 +2808,10 @@ function digestMD(days,proj){
     que.forEach(j=>L.push(`- Queued: ${j.name}${where(j)?` (${where(j)})`:""}`));
     L.push("");
   }
-  const acts=D.actions.filter(x=>!x.a.done&&P("entries",x.m)).sort((a,b)=>(a.a.due||"9").localeCompare(b.a.due||"9"));
-  if(acts.length){L.push("## Open actions","");acts.forEach(x=>L.push(`- [ ] ${x.a.text}${x.a.owner?` (${x.a.owner})`:""}${x.a.due?`, due ${x.a.due}`:""}. From ${x.m.title}, ${x.m.date}`));L.push("")}
+  const ofP=x=>x.m?P("entries",x.m):P("todos",x.a), from=x=>x.m?`. From ${x.m.title}, ${x.m.date}`:x.a.from?`. From: ${x.a.from}`:"", acts=D.actions.filter(x=>!x.a.done&&ofP(x)).sort((a,b)=>(a.a.due||"9").localeCompare(b.a.due||"9"));
+  const did=D.actions.filter(x=>x.a.done&&(+x.a.doneAt||0)>=since&&isMe(x.a.owner)&&ofP(x)).sort((a,b)=>a.a.doneAt-b.a.doneAt);
+  if(did.length){L.push("## Done","");did.forEach(x=>L.push(`- ${localDate(x.a.doneAt)}: ${oneLine(x.a.text)}`));L.push("")}
+  if(acts.length){L.push("## To do","");acts.forEach(x=>L.push(`- [ ] ${x.a.text}${x.a.owner?` (${x.a.owner})`:""}${x.a.due?`, due ${x.a.due}`:""}${from(x)}`));L.push("")}
   const dls=D.deadlines.filter(i=>!i.done&&dlWhen(i)>=now&&dlWhen(i)<now+30*DAY&&P("deadlines",i)).sort((a,b)=>dlWhen(a)-dlWhen(b));
   if(dls.length){L.push("## Deadlines in the next 30 days","");dls.forEach(i=>L.push(`- ${i.date}${i.time?" "+i.time:""}: ${i.title} (${dlKind(i.kind).name.toLowerCase()})`));L.push("")}
   const pps=D.papers.filter(p=>(p.added||0)>=since&&P("papers",p));
@@ -2835,7 +2907,7 @@ function openSettings(){
   const pv=PV?PV.read():null;
   const privHTML=PV?`<h4>Privacy</h4>
     <label class="sw"><span>Offline mode<small>No lookup leaves this device; everything you stored keeps working.</small></span><input type="checkbox" id="pvOff" role="switch"${pv.offline?" checked":""}></label>
-    <div class="svcs" id="pvSvcs">${Object.entries(PV.SERVICES).map(([k,v])=>`<label class="sw"><span>${esc(v.name)}<small>Gets ${esc(v.gets)}. Used by ${esc(v.used)}.</small></span><input type="checkbox" data-svc="${k}" role="switch"${!pv.off[k]?" checked":""}${pv.offline?" disabled":""}></label>`).join("")}</div>
+    <div class="svcs" id="pvSvcs">${Object.entries(PV.SERVICES).filter(([k])=>k!=="updates"||Update.where).map(([k,v])=>`<label class="sw"><span>${esc(v.name)}<small>Gets ${esc(v.gets)}. Used by ${esc(v.used)}.</small></span><input type="checkbox" data-svc="${k}" role="switch"${!pv.off[k]?" checked":""}${pv.offline?" disabled":""}></label>`).join("")}</div>
     <p class="note">Each page also carries a content security policy, so the browser itself refuses any other address. No cookies, analytics or ads, and no account unless you connect GitHub yourself.</p>
     <label class="sw"><span>Keep a log of lookups<small>Address, time and answer of each request, on this device only, for ${30} days. Keys and your email are blanked out.</small></span><input type="checkbox" id="pvLog" role="switch"${pv.log?" checked":""}></label>
     <div class="btnrow"><button type="button" class="btn" id="pvShow">Show the log (${PV.log().length})</button></div>
@@ -2849,8 +2921,9 @@ function openSettings(){
     ${appsHTML}
     ${themeHTML}
     <h4>You</h4>
-    <label>Your names in meeting actions<input id="meName" value="${esc(LS.get("suite.me")||"")}" placeholder="for example Sam, S. Taylor" autocomplete="off"></label>
-    <p class="note">An action counts as yours under <b>My actions</b> when its owner is empty, "me", or one of these names (separate them with commas). The research log uses the same list.</p>
+    <label>Your names in to-dos<input id="meName" value="${esc(LS.get("suite.me")||"")}" placeholder="for example Sam, S. Taylor" autocomplete="off"></label>
+    <p class="note">A to-do counts as yours when nobody is named in it, or "me", or one of these names (separate them with commas). What is for others is under <b>Waiting for</b>.</p>
+    ${SuiteRemind.can()?`<h4>Reminders</h4><p class="note" id="stRemNote"></p><div class="btnrow"><button type="button" class="btn" id="stRem">Choose</button></div>`:""}
     <h4>Online services</h4>
     <label>OpenAlex API key<input id="netKey" class="mono" value="${esc(LS.get("net.openalexKey")||"")}" placeholder="paste the key from openalex.org/settings/api" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
     <p class="note">The literature radar, the citation tracker and the journal selector search OpenAlex, which has asked for a free API key since February 2026. Sign in at <a href="https://openalex.org/settings/api" target="_blank" rel="noopener noreferrer">openalex.org/settings/api</a>, copy your key and paste it here. It is never written into backups.</p>
@@ -2866,7 +2939,7 @@ function openSettings(){
     <h4 data-report-box>Something wrong, or missing?</h4>
     <p class="note" data-report-box>Tell me what happened, or what would help you. No account is needed.</p>
     <div class="btnrow" data-report-box><button type="button" class="btn" id="stReport">Report a problem</button></div>
-    <div class="brandline" style="margin-top:14px">{{MARK}}<div><b><strong>Sci</strong>Ascent</b>Version __VERSION__</div></div>
+    <div class="brandline" style="margin-top:14px">{{MARK}}<div><b><strong>Sci</strong>Ascent</b>Version __VERSION__</div>${Update.where?`<button type="button" class="btn ghost" id="stUp" style="margin-left:auto">Check for updates</button>`:""}</div>
     <div class="sbar"><span></span><button type="button" class="btn primary" data-close>Done</button></div>`);
   /* apps */
   const paintApps=()=>{const b=$("#stApps"); if(!b) return; b.querySelector("small").textContent=`${SuiteApps.shown()} of ${SuiteApps.all} shown`; b.querySelector(".pa-i").innerHTML=SuiteApps.SUITES.flatMap(s=>s.apps).filter(a=>on(a.id)).slice(0,5).map(a=>`<i style="--c:var(${a.color})">${a.icon}</i>`).join("")};
@@ -2904,6 +2977,15 @@ function openSettings(){
   dlg.addEventListener("close",leave,{once:true});
   $("#stGh").addEventListener("click",()=>{leave();if(GH.state()){dlg.close();ghShow()}else openGitHub()});
   $("#stReport").addEventListener("click",()=>{leave();SuiteLink.report({app:""})});
+  if($("#stRem")){
+    const say=()=>{const n=$("#stRemNote"),v=SuiteRemind.read(); if(n) n.textContent=v.on?`For to-dos and deadlines at ${v.time}${v.timers?", and for protocol timers":""}.`:v.timers?"For protocol timers. To-dos and deadlines can remind you too.":"None at the moment."};
+    say(); $("#stRem").addEventListener("click",()=>{SuiteRemind.ask(); const d=document.querySelector(".lk-remind"); if(d) d.addEventListener("close",say)});
+  }
+  if($("#stUp")) $("#stUp").addEventListener("click",async e=>{
+    const b=e.currentTarget; b.disabled=true; b.textContent="Checking…"; const r=await Update.check(); if(!b.isConnected) return;
+    if(r==="new"){dlg.close();LS.set("suite.update",JSON.stringify({...LS.json("suite.update",{}),skip:"",later:0}));show("today");renderChrome();$("#scroller").scrollTop=0;return}
+    b.disabled=false; b.textContent=r==="same"?"This is the newest":r==="off"?"Switched off under Privacy":"No answer, try again";
+  });
   /* privacy */
   if(PV){
     const save=()=>{const p=PV.read();p.offline=$("#pvOff").checked;p.log=$("#pvLog").checked;p.off={};
@@ -3280,7 +3362,14 @@ $("#nav").addEventListener("keydown",e=>{
   const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!step) return;
   e.preventDefault(); const n=bs[(i+step+bs.length)%bs.length]; n.focus(); show(n.dataset.v);
 });
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(/^import/.test(v)){history.replaceState(null,"","#"+VIEW);if(D)checkInbox();return}if(v==="map"){UI.set("proj",MAPKEY);show("projects")}else if(VIEWS[v]&&v!==VIEW)show(v)});
+/* a reminder of the phone was tapped: #open=lab-notebook.html?pick=todos#deadlines. Only our own pages */
+function openAsked(){
+  const m=/^#open=(.+)$/.exec(location.hash); if(!m) return false; let u=""; try{u=decodeURIComponent(m[1])}catch(_){/* damaged */}
+  const x=/^([a-z-]+)\.html(\?[^#]*)?(#[a-z]*)?$/.exec(u), s=x&&SUITES.some(s=>s.id===x[1]); history.replaceState(null,"","#"+VIEW); if(!s) return false;
+  if(x[1]==="control-center"){const v=(x[3]||"").slice(1); if(VIEWS[v]) show(v); return true}
+  location.href=u; return true;
+}
+window.addEventListener("hashchange",()=>{if(openAsked())return;const v=location.hash.slice(1);if(/^import/.test(v)){history.replaceState(null,"","#"+VIEW);if(D)checkInbox();return}if(v==="map"){UI.set("proj",MAPKEY);show("projects")}else if(VIEWS[v]&&v!==VIEW)show(v)});
 $("#fab").addEventListener("click",()=>openCapture(VIEW==="projects"?"log":undefined,VIEW==="projects"?{proj:(projectList().find(p=>p.key===UI.get("proj",""))||{}).name}:undefined));
 $("#srcBtn").addEventListener("click",openSource);
 $("#setBtn").addEventListener("click",openSettings);
@@ -3312,8 +3401,8 @@ SuiteLink.press(".row",(el,t)=>{
     {late:true,icon:"copy",label:"Copy the text",run:()=>SuiteLink.copy(SuiteLink.plainText(el))}]};
 });
 SuiteLink.press('.chip[data-op="proj"]',el=>{const key=el.dataset.key, p=projectList(true).find(x=>x.key===key); return p?{title:p.name,items:[{icon:"right",label:"Open",run:()=>el.click()},{icon:"log",label:"Add a log entry",run:()=>openCapture("log",{proj:p.name})},...projTools(key)]}:null});
-SuiteLink.press(".appbtn",el=>{const h=el.getAttribute("href"), a=APPS.find(x=>href(x)===h), c=a&&CAP_ALL.find(x=>x[2]===a.id); return a?{title:a.name,items:[{icon:"right",label:"Open",run:()=>el.click()},
-  c?{icon:"plus",label:`Add: ${c[1].toLowerCase()}`,run:()=>openCapture(c[0])}:null,a.file&&SRV.ok?{icon:"backup",label:"Back up now",run:()=>sweep(true)}:null]}:null});
+SuiteLink.press(".appbtn",el=>{const h=el.getAttribute("href"), a=APPS.find(x=>href(x)===h), c=a&&CAP_ALL.find(x=>x[2]===a.id), c2=c&&CAP_ALL.find(x=>x!==c&&x[2]===a.id); return a?{title:a.name,items:[{icon:"right",label:"Open",run:()=>el.click()},
+  c?{icon:"plus",label:`Add: ${c[1].toLowerCase()}`,run:()=>openCapture(c[0])}:null,c2?{icon:"plus",label:`Add: ${c2[1].toLowerCase()}`,run:()=>openCapture(c2[0])}:null,a.file&&SRV.ok?{icon:"backup",label:"Back up now",run:()=>sweep(true)}:null]}:null});
 SuiteLink.press("#nav [data-v]",el=>({title:el.getAttribute("aria-label"),items:[{icon:"right",label:"Open",run:()=>show(el.dataset.v)},
   el.dataset.v==="projects"?{icon:"graph",label:"The map",run:()=>{UI.set("proj",MAPKEY);show("projects")}}:null,el.dataset.v==="projects"?{icon:"plus",label:"New project",run:()=>openProjectSheet(null)}:null,
   el.dataset.v==="today"?{icon:"plus",label:"Add something",run:()=>openCapture()}:null,el.dataset.v==="today"?{icon:"copy",label:"Write a digest",run:()=>openDigest("")}:null,
@@ -3377,6 +3466,9 @@ document.addEventListener("click",e=>{
     case "gh-send": ghSend(); break;
     case "gh-pull": ghPull(); break;
     case "gh-more": ghMore(); break;
+    case "up-go": Update.go(); break;
+    case "up-later": Update.later(); break;
+    case "up-skip": Update.skip(); break;
     case "gh-lock": openLock(); break;
     case "gh-join": openJoin(); break;
     case "gh-unlock": openUnlock(); break;
@@ -3433,6 +3525,7 @@ setInterval(()=>{if(settings().auto&&SRV.ok)sweep(false,true)},120000);
 SuiteApps.onChange(()=>{if(D)render()});
 window.showProject=k=>{UI.set("proj",k);show("projects")};
 (async function boot(){
+  const asked=location.hash.startsWith("#open=")?location.hash:""; if(asked) history.replaceState(null,"",location.pathname);
   let start=location.hash.slice(1); if(start==="map"){UI.set("proj",MAPKEY);start="projects"}
   VIEW=VIEWS[start]?start:(UI.get("view","today")in VIEWS?UI.get("view","today"):"today");
   for(const k in VIEWS) $("#v-"+k).hidden=k!==VIEW;
@@ -3443,7 +3536,9 @@ window.showProject=k=>{UI.set("proj",k);show("projects")};
   await loadData();
   const l=$("#loading"); if(l) l.remove();
   show(VIEW,true);
+  if(asked){history.replaceState(null,"",asked);openAsked()}
   checkInbox();
+  setTimeout(()=>Update.daily(),2500); setInterval(()=>Update.daily(),36e5); document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>Update.daily(),1500)});
   if(settings().auto&&SRV.ok) setTimeout(()=>sweep(false,true),1500);
   if(window.SuiteDesk) SuiteDesk.leaving(()=>settings().auto&&SRV.ok?sweep(false,true):null);
   GH.start({changed(what,x){

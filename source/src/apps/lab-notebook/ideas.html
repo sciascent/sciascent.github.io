@@ -14,7 +14,7 @@
   padding-top:env(safe-area-inset-top,0px);
   --bg:var(--t-bg,#14161B); --surface:var(--t-surface,#1C1F26); --raised:var(--t-raised,#242832); --ink:var(--t-ink,#E7E9EE); --muted:var(--t-muted,#8B919E); --faint:var(--t-faint,#2C303A);
   --accent:var(--t-accent,#9DB2FF);
-  --c-research:var(--t-blue,#8FB0FF); --c-grants:var(--t-gold,#E6C170); --c-teaching:var(--t-violet,#C3A6F0); --c-outdoors:var(--t-green,#7DCB9C); --c-minerals:var(--t-pink,#EE93AF); --c-home:var(--t-teal,#8CC3CC); --c-other:var(--t-muted,#8B919E);
+  --c-research:var(--t-blue,#8FB0FF); --c-grants:var(--t-gold,#E6C170); --c-teaching:var(--t-violet,#C3A6F0); --c-other:var(--t-muted,#8B919E);
   --font:"Manrope",system-ui,Roboto,"Segoe UI",sans-serif;
   --bar:72px;
 }
@@ -250,8 +250,7 @@ html[data-look] .toast{bottom:calc(76px + var(--dock))!important}
     {id:"doing",name:"Doing"},{id:"done",name:"Done"}
   ];
   const CATS=[
-    {id:"research",name:"Research"},{id:"grants",name:"Grants"},{id:"teaching",name:"Teaching"},
-    {id:"outdoors",name:"Outdoors"},{id:"minerals",name:"Minerals"},{id:"home",name:"Home"},{id:"other",name:"Other"}
+    {id:"research",name:"Research"},{id:"grants",name:"Grants"},{id:"teaching",name:"Teaching"},{id:"other",name:"Other"}
   ];
   const LS_KEY="ideaboard.v1";
   let ideas=[], filterCat=null, query="", editingId=null, activeStage="spark", newCat="research";
@@ -451,7 +450,7 @@ html[data-look] .toast{bottom:calc(76px + var(--dock))!important}
   });
 
   // boot
-  ideas=loadLocal(); ideas=Array.isArray(ideas)?ideas.filter(x=>x&&typeof x==="object").map(x=>({...x,title:String(x.title??""),stage:["spark","explore","doing","done"].includes(x.stage)?x.stage:"spark",tags:Array.isArray(x.tags)?x.tags:[]})):[]; render();
+  ideas=loadLocal(); ideas=Array.isArray(ideas)?ideas.filter(x=>x&&typeof x==="object").map(x=>({...x,title:String(x.title??""),stage:["spark","explore","doing","done"].includes(x.stage)?x.stage:"spark",cat:CATS.some(c=>c.id===x.cat)?x.cat:"other",tags:Array.isArray(x.tags)?x.tags:[]})):[]; render();
   $("#sync").textContent=STORAGE_MSG();
 })();
 </script>

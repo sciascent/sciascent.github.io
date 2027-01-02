@@ -478,7 +478,7 @@ const BACKUP_APPS={{BACKUP_APPS}};
     const apply=()=>{try{
       const d=f.contentDocument; if(!d) return;
       const sel=o.pick&&PICKS[id]&&PICKS[id][o.pick];
-      if(sel){const b=d.querySelector(sel);if(b&&!(id==="deadlines"&&!/^show/i.test(b.textContent.trim())))b.click()}
+      if(sel){const b=d.querySelector(sel);if(b)b.click()}
       const box=o.find?d.getElementById(SEARCH[id]||"search"):null;
       if(box){box.value=o.find;box.dispatchEvent(new Event("input",{bubbles:true}))}
       if(o.at) f.contentWindow.Groups.reveal(o.at);

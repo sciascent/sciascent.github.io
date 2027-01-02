@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import mollight  # noqa: E402  the light on the structures
 
 SRC = ROOT / "src"
-VERSION = "5.9.0"
+VERSION = "5.10.0"
 
 ICONS = json.loads((SRC / "nav-icons.json").read_text(encoding="utf-8"))
 ICONS.update({
@@ -36,6 +36,7 @@ ICONS.update({
     "pipelines": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="12" r="2"/><path d="M7.5 5.5h5a2 2 0 0 1 2 2v2.5"/><path d="M7.5 18.5h5a2 2 0 0 0 2-2V14"/><path d="M12.6 10.6l1.9 1.4-1.9 1.4"/></svg>',
     "calc": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6.5L4.6 17.4A2.4 2.4 0 0 0 6.7 21h10.6a2.4 2.4 0 0 0 2.1-3.6L15 9.5V3"/><path d="M8 3h8"/><path d="M7 15h10"/></svg>',
     "assays": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M6 17c3-1 4-8 7-9.5S18 7 20 6.5"/><circle cx="8" cy="14.5" r=".9"/><circle cx="12" cy="9" r=".9"/><circle cx="16.5" cy="7.6" r=".9"/></svg>',
+    "deadlines": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.6 15.3l2.4 2.4 4.6-4.6"/></svg>',
     "inventory": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
 })
 
@@ -46,7 +47,7 @@ SUITES = [
         dict(id="ideas", label="Ideas", file="idea-board", keys=["ideaboard.v1"], reminder="idea-board"),
         dict(id="protocols", label="Protocols", file="protocols", keys=["protocols.v1"], reminder="protocols"),
         dict(id="pipelines", label="Pipelines", file="pipelines", keys=["pipelines.v1"], reminder="pipelines"),
-        dict(id="deadlines", label="Deadlines", file="deadline-tracker", keys=["deadlines.v1"], reminder="deadline-radar"),
+        dict(id="deadlines", label="To do", file="deadline-tracker", keys=["deadlines.v1"], reminder="deadline-radar", sync=["deadlines.v1", "researchlog.v1"]),
     ]},
     {"id": "literature-hub", "title": "Literature hub", "short": "Literature", "apps": [
         dict(id="papers", label="Papers", file="paper-library", keys=["paperlib.v1", "net.mailto"], reminder="paper-library-live", sync=["paperlib.v1"]),
@@ -77,9 +78,9 @@ SUITES = [
 
 PICKS = {
     "jobs": {"all": '#chips [data-f="all"]', "allocs": '.tab[data-view="allocs"]'},
-    "log": {"actions": '#tabs [data-tab="actions"]', "meetings": '#tabs [data-tab="meetings"]'},
+    "log": {"meetings": '#tabs [data-tab="meetings"]'},
     "ideas": {"spark": '#tabs [data-stage="spark"]', "explore": '#tabs [data-stage="explore"]', "doing": '#tabs [data-stage="doing"]', "done": '#tabs [data-stage="done"]'},
-    "deadlines": {"done": "#showDone"},
+    "deadlines": {"todos": '#tabs [data-tab="todos"]', "dates": '#tabs [data-tab="dates"]'},
     "inventory": {"expiring": '#chips [data-f="expiring"]', "low": '#chips [data-f="low"]', "boxes": '#tabs [data-tab="boxes"]'},
     "protocols": {"runs": '#tabs [data-tab="runs"]'},
     "pipelines": {"runs": '#tabs [data-tab="runs"]'},
@@ -95,7 +96,8 @@ CONNECT = ["https://api.crossref.org", "https://api.openalex.org",
            "https://search.rcsb.org", "https://data.rcsb.org", "https://files.rcsb.org", "https://models.rcsb.org",
            "https://rest.uniprot.org", "https://alphafold.ebi.ac.uk", "https://pubchem.ncbi.nlm.nih.gov",
            "https://api.github.com",          # only after someone connects GitHub (suite-github.js)
-           REPORTS]          # only when someone presses Send in a report
+           REPORTS,          # only when someone presses Send in a report
+           "https://sciascent.github.io"]     # version.json, once a day: is there a newer version (lib/update.js)
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; "
        "connect-src 'self' " + " ".join(CONNECT) + " data: blob:; worker-src 'self' blob:; "
@@ -106,7 +108,7 @@ CSP_META = f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
 # name and colour of each app, used by the hub and the Connect sheet (Main has the same)
 NAMES = {
     "log": ("Research log", "--t-blue"), "ideas": ("Idea board", "--t-violet"),
-    "protocols": ("Protocols", "--t-green"), "pipelines": ("Pipelines", "--t-teal"), "deadlines": ("Deadline tracker", "--t-gold"),
+    "protocols": ("Protocols", "--t-green"), "pipelines": ("Pipelines", "--t-teal"), "deadlines": ("To do", "--t-gold"),
     "papers": ("Paper library", "--t-sky"), "graph": ("Topic map", "--t-pink"), "radar": ("Literature radar", "--t-teal"), "citations": ("Citation tracker", "--t-violet"),
     "jobs": ("HPC tracker", "--t-green"), "scripts": ("Job script generator", "--t-sky"), "bench": ("Benchmark log", "--t-teal"),
     "commands": ("Command vault", "--t-gold"), "calc": ("Calculators", "--t-sky"), "assays": ("Assay fitting", "--t-pink"),
@@ -117,7 +119,7 @@ NAMES = {
 
 # what each app is for, in the popup that chooses which apps are shown
 ABOUT = {
-    "log": "Notes, results, decisions and meetings", "ideas": "What you could do next", "deadlines": "Dates that count down",
+    "log": "Notes, results, decisions and meetings", "ideas": "What you could do next", "deadlines": "To-dos from meetings, emails and conversations, and deadlines",
     "protocols": "Step by step, with a checklist and timers for each run",
     "pipelines": "Computational pipelines, stage by stage, with a run for each system",
     "papers": "References by DOI or title", "graph": "Papers and topics as a network", "radar": "New papers on your topics and by authors you follow", "citations": "Your citations and h-index",
@@ -128,7 +130,7 @@ ABOUT = {
 }
 # these stay on, because other parts of the toolkit write into them or read from them
 MUST = {
-    "log": "Every app can add an entry here", "ideas": "Every app can add an idea here", "deadlines": "Every app can add a date here",
+    "log": "Every app can add an entry here", "ideas": "Every app can add an idea here", "deadlines": "Every app can add a to-do or a deadline here",
     "papers": "Shared papers, the radar and the topic map save here",
 }
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Makes a release on GitHub with the four apps, and then publishes the site, whose buttons lead to the newest release.
 #
-#   bash source/tools/release.sh [--dry-run] [--notes FILE] v5.9.0 NEW_APPS...
+#   bash source/tools/release.sh [--dry-run] [--notes FILE] v5.10.0 NEW_APPS...
 #
 # NEW_APPS are the new files, or folders with them: SciAscent.apk, SciAscent-Setup.exe, SciAscent.dmg, SciAscent-Intel.dmg.
 # One that is not given stays as it is in the release before. Run it in an up-to-date clone of the repository. What was changed
-# there for the new version (app/, demo/, source/, screenshots/) is sent with it; the sizes in _config.yml and SHA256SUMS.txt are
-# written here.
+# there for the new version (app/, demo/, source/, screenshots/) is sent with it; the sizes in _config.yml, SHA256SUMS.txt and
+# version.json, from which the apps learn that there is something new, are written here.
 #
 # With the command line of GitHub (gh, signed in) it does everything. Without it, it says what to do on the page of GitHub and
 # waits. Nothing changes on the site before everybody can download the new files and they were found to be the right ones. When
@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$tag" ] || die "which version? For example: bash source/tools/release.sh v5.9.0 ~/Downloads/new-apps"
+[ -n "$tag" ] || die "which version? For example: bash source/tools/release.sh v5.10.0 ~/Downloads/new-apps"
 command -v curl >/dev/null || die "curl is not installed"
 
 top="$(cd "$(dirname "${BASH_SOURCE[0]}")" && git rev-parse --show-toplevel 2>/dev/null)" || die "this folder is a copy of the site and not a clone, so it cannot send anything. Make one with
@@ -65,6 +65,11 @@ for n in $APPS; do
   [ -z "$from" ] || [ "$from" -ef "$up/$n" ] || cp "$from" "$up/$n"
   echo "    $n, $(in_mb "$(size "$up/$n")"), $say"
 done
+# an app that is called new and is an old one inside would ask for the same update again and again
+if command -v unzip >/dev/null; then
+  in_apk="$(unzip -p "$up/SciAscent.apk" assets/site/control-center.html 2>/dev/null | grep -o 'Version [0-9][0-9.]*<' | sort -u | head -n 1 | tr -dc '0-9.' || true)"
+  [ -z "$in_apk" ] || [ "$in_apk" = "${tag#v}" ] || [ -z "${given[*]:-}" ] || info "WARNING: SciAscent.apk is version $in_apk inside, and this is $tag"
+fi
 # the form for problem reports in the apps needs its relay (source/relay). It says itself whether it works
 relay="$(sed -n 's/^REPORTS = "\(.*\)"$/\1/p' source/build.py)"
 if [ -n "$relay" ]; then
@@ -85,6 +90,13 @@ for n in $APPS; do
   sed "s/^${k}_size: .*/${k}_size: $(in_mb "$(size "$up/$n")")/" _config.yml > "$work/config" && cat "$work/config" > _config.yml
 done
 cat "$work/sums" > SHA256SUMS.txt; cp SHA256SUMS.txt "$up/"
+# what the apps read once a day (src/lib/update.js). A file that is the same as before keeps its version, so nobody is asked to install it again
+{ echo '{"files":{'; c=""
+  for n in $APPS; do
+    s="$(sum "$up/$n")"; v="$(sed -n "s/^,\{0,1\}\"$n\":{\"version\":\"\([0-9.]*\)\",\"sha256\":\"$s\".*/\1/p" version.json 2>/dev/null || true)"
+    echo "$c\"$n\":{\"version\":\"${v:-${tag#v}}\",\"sha256\":\"$s\",\"bytes\":$(size "$up/$n")}"; c=","
+  done; echo '}}'; } > "$work/version"
+cat "$work/version" > version.json
 # shellcheck disable=SC2086
 git rm --quiet --cached --ignore-unmatch $APPS; for n in $APPS; do rm -f "$n"; done
 git add -A

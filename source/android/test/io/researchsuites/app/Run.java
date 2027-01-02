@@ -31,11 +31,29 @@ public final class Run {
     static String save(String app, String text) throws IOException { return http("POST", "/api/backup/save", "{\"suite\":\"lab-notebook\",\"app\":\"" + app + "\",\"tag\":\"\",\"payload\":{\"t\":\"" + text + "\"}}")[1]; }
     static String name(String app) { return BackupStore.today() + "_lab-notebook_" + app + ".json"; }
 
+    /** Reminders and updates: everything of them that is plain Java. */
+    static void notices() throws Exception {
+        long h = 3600000L, now = 1800000000000L; String P = "lab-notebook.html?f=1#deadlines";
+        List<Remind.Item> l = Remind.parse("[{\"id\":\"b\",\"at\":" + (now + h) + ",\"kind\":\"timer\",\"title\":\"Timer\",\"text\":\"x\",\"open\":\"lab-notebook.html#protocols\"},{\"id\":\"a\",\"at\":" + (now - h) + ",\"kind\":\"day\",\"title\":\"Caf\u00e9 \\u2026\",\"text\":\"a\\nb\",\"open\":\"" + P + "\"},{\"id\":\"old\",\"at\":" + (now - 13 * h) + ",\"title\":\"Yesterday\"},{\"id\":\"\",\"at\":1,\"title\":\"no name\"},{\"id\":\"q\",\"title\":\"no time\"},7]");
+        ok("reminders: read in the order of time, what is not one is left out", l.size() == 3 && l.get(0).id.equals("old") && l.get(2).timer && !l.get(1).timer && l.get(1).open.equals(P), l.size());
+        List<Remind.Item> due = Remind.due(l, now), ahead = Remind.ahead(l, now);
+        ok("reminders: an hour late is shown, half a day late is not, the rest waits", due.size() == 1 && due.get(0).id.equals("a") && ahead.size() == 1 && ahead.get(0).id.equals("b"), due.size() + " " + ahead.size());
+        List<Remind.Item> back = Remind.parse(Remind.write(l)); ok("reminders: written and read again they are the same", back.size() == 3 && back.get(1).title.equals(l.get(1).title) && back.get(1).text.equals("a\nb") && back.get(2).at == l.get(2).at, Remind.write(l));
+        ok("reminders: a new list does not lose what fell due this minute", Remind.join(Remind.parse("[{\"id\":\"z\",\"at\":" + (now - 5000) + ",\"title\":\"t\"},{\"id\":\"y\",\"at\":" + (now + 5000) + ",\"title\":\"t\"}]"), ahead, now).size() == 2, "");
+        StringBuilder b = new StringBuilder("["); for (int i = 0; i < 1000; i++) b.append(i > 0 ? "," : "").append("{\"id\":\"i" + i + "\",\"at\":" + (now + i) + ",\"title\":\"t\"}"); ok("reminders: not without end", Remind.parse(b + "]").size() == Remind.MAX, "");
+        ok("reminders: rubbish is an empty list", Remind.parse("{").isEmpty() && Remind.parse("null").isEmpty() && Remind.parse(null).isEmpty(), "");
+        ok("reminders: they open pages of the app and nothing else", Remind.page("https://evil.example/").isEmpty() && Remind.page("javascript:alert(1)").isEmpty() && Remind.page("../x.html").isEmpty() && Remind.page("lab-notebook.html#protocols").length() > 0 && Remind.page(P).equals(P), "");
+        String sha = new String(new char[64]).replace('\0', 'a');
+        ok("update: the address is made from the version only", Updater.url("5.11.0").equals("https://github.com/sciascent/sciascent.github.io/releases/download/v5.11.0/SciAscent.apk") && Updater.good("5.11.0", sha) && !Updater.good("5.11.0/../../x", sha) && !Updater.good("", sha) && !Updater.good("5.11.0", "abc") && !Updater.good(null, null), "");
+        ok("update: and only GitHub is asked", Updater.known("github.com") && Updater.known("release-assets.githubusercontent.com") && Updater.known("objects.githubusercontent.com") && !Updater.known("github.com.evil.example") && !Updater.known("evilgithubusercontent.com") && !Updater.known(null), "");
+    }
+
     public static void main(String[] a) throws Exception {
         top = new File(a[1]); phone = new File(top, "phone"); phone.mkdirs(); store = new File(top, "data/files/backups");
         Context.data = new File(top, "data"); ContentResolver.root = phone; android.content.res.AssetManager.root = new File(a[2]).getParentFile();
         if (a.length > 3) android.os.Build.VERSION.SDK_INT = Integer.parseInt(a[3]);
         String D = "Documents/SciAscent", O = "Download/SciAscent/backups"; String c = a[0];
+        if (c.equals("notices")) { notices(); System.exit(bad > 0 ? 1 : 0); }
         SuitesApp app = new SuitesApp();
 
         if (c.equals("moving")) {                /* what a phone with an earlier version looks like */

@@ -79,8 +79,20 @@ async def wait(fn, ms=10000):
     return False
 
 
+CLOCK = """const {Reminders}=require(process.argv[1]);let t=1e12;const got=[],r=new Reminders(i=>got.push(i.id),()=>t),out=[];
+r.take([{id:'a',at:t+1000,kind:'timer',title:'x',open:'lab-notebook.html?pick=dates#deadlines'},{id:'late',at:t-13*36e5,title:'x'},{id:'hour',at:t-36e5,title:'x'},{id:'b',at:t+72e5,title:'y',open:'https://evil.example/'},null,7,{id:'',at:t+1,title:'z'}]);
+out.push(got.join(),r.list.map(i=>i.id+i.kind+i.open).join());t+=1500;r.take([{id:'b',at:1e12+72e5,title:'y'}]);out.push(got.join());t+=8e6;r.look();out.push(got.join());r.take([{id:'b',at:1e12+72e5,title:'y'}]);out.push(got.join());clearTimeout(r.timer);console.log(JSON.stringify(out))"""
+
+
+def reminders(a):
+    """reminders.js by itself, with a clock that can be moved"""
+    p = subprocess.run(["node", "-e", CLOCK, str((a.app / "reminders.js").resolve())], capture_output=True, text=True); r = json.loads(p.stdout or "[]")
+    ok("reminders: an hour late is told, half a day late is not, and only pages of our own open", r[:2] == ["hour", "atimerlab-notebook.html?pick=dates#deadlines,bday"], r or p.stderr[-300:])
+    ok("reminders: a new list does not lose what fell due just now", r[2:3] == ["hour,a"], r); ok("reminders: a computer that slept tells when it wakes, and each only once", r[3:] == ["hour,a,b", "hour,a,b"], r)
+
+
 async def main(a):
-    seed = json.load(open(a.seed)); tmp = tempfile.mkdtemp(prefix="sciascent-desk-"); os.chmod(tmp, 0o755); D = Desk(a, tmp + "/pc"); phones = []
+    reminders(a); seed = json.load(open(a.seed)); tmp = tempfile.mkdtemp(prefix="sciascent-desk-"); os.chmod(tmp, 0o755); D = Desk(a, tmp + "/pc"); phones = []
     async with async_playwright() as pw:
         try:
             pg = await D.start(pw); win = lambda: [p for p in D.c.pages if p.url.startswith("app:")]
@@ -139,6 +151,7 @@ async def main(a):
             ok("two windows show the same data", await until(nb, "(()=>{const f=[...document.querySelectorAll('iframe')].find(f=>f.classList.contains('on'));f.contentDocument.querySelectorAll('.ghd[aria-expanded=false]').forEach(x=>x.click());return f.contentDocument.body.innerText.includes('From the other window')})()", 9000))
             n = len(win()); await pg.evaluate("window.open('https://example.org/','_blank')"); await pg.evaluate("()=>{const a=document.createElement('a');a.href='https://example.org/x';document.body.append(a);a.click()}"); await pg.wait_for_timeout(500); ok("a web address never opens inside the program", len(win()) == n and pg.url.startswith("app:"), pg.url)
             await pg.evaluate("location.href='paper-kit.html#plots'"); await pg.wait_for_timeout(1500); b = await pg.evaluate("SuitesDesktop.canGoBack()"); await pg.click("[data-db=back]"); await pg.wait_for_timeout(1500); ok("Back leads to the page before", b and "control-center" in pg.url, pg.url)
+            r = await pg.evaluate("[SuiteRemind.can(),SuitesDesktop.arch,SuiteRemind.save({on:true}).on,(SuitesDesktop.remind([{id:'later',at:Date.now()+36e5,title:'x'}]),1)]"); ok("the computer can remind", r[0] is True and r[1] in ("x64", "arm64") and r[2] is True, r)
             # camera and 3D
             fr = lambda p: next(f for f in p.frames if f.parent_frame)
             await fr(nb).click("#fab"); await fr(nb).click("#pickEntry"); await nb.wait_for_timeout(700); cam = await fr(nb).evaluate("(()=>{const b=document.querySelector('dialog[open] [data-pa=cam]');return !!b&&!b.hidden})()"); ph = 0

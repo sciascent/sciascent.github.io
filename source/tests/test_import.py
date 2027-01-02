@@ -44,7 +44,8 @@ CASES = [
     ("JOBID PARTITION NAME USER ST TIME NODES NODELIST(REASON)\n21873402 normal win12 sam R 1-04:12:33 2 cn[045-046]", "", "job", {"jobid": "21873402", "name": "win12", "status": "running", "nodes": 2}),
     ("Sigma-Aldrich\nImidazole\nCAS: 288-32-4\nLot # BCCD4521\n100 g\nEXP 2028-05", "", "item", {"name": "Imidazole", "cas": "288-32-4", "lot": "BCCD4521", "qty": 100, "unit": "g", "exp": "2028-05-31", "sup": "Sigma-Aldrich"}),
     ("His-tag purification\n1. Equilibrate the resin\n2. Load and incubate for 30 min\n3. Wash with 10 CV\n4. Elute", "", "protocol", {"title": "His-tag purification", "steps": "2. Load and incubate for 30 min"}),
-    ("Remember to test the protonated histidine", "", "log", {"text": "Remember to test the protonated histidine"}),
+    ("Remember to test the protonated histidine", "", "todo", {}),
+    ("The protonated histidine was stable for 200 ns", "", "log", {"text": "The protonated histidine was stable for 200 ns"}),
     ("99/99/2027 10.1/x 12345-67-8", "", "log", {}),
 ]
 

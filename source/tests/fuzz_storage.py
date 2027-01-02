@@ -11,7 +11,7 @@ APPS = {
     ("lab-notebook", "ideas"): ("ideaboard.v1", None),
     ("lab-notebook", "protocols"): ("protocols.v1", ["protocols", "runs"]),
     ("lab-notebook", "pipelines"): ("pipelines.v1", ["pipelines", "runs"]),
-    ("lab-notebook", "deadlines"): ("deadlines.v1", ["items"]),
+    ("lab-notebook", "deadlines"): ("deadlines.v1", ["items", "todos"]),
     ("literature-hub", "papers"): ("paperlib.v1", ["papers", "collections"]),
     ("literature-hub", "graph"): ("paperlib.v1", ["papers", "collections", "topics"]),
     ("literature-hub", "radar"): ("litradar.v1", ["topics", "works", "gone"]),

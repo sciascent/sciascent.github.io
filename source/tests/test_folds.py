@@ -34,9 +34,9 @@ LISTS = [("hpc-workbench#jobs", "hpctracker.groups", lambda d: len(d["hpctracker
          ("hpc-workbench#inventory", "inventory.view", lambda d: len(d["inventory.v1"]["items"]), "", "#list article"),
          ("lab-notebook#log", "researchlog.view", lambda d: len(d["researchlog.v1"]["entries"]), "", "#list article"),
          ("lab-notebook#log", "researchlog.meetings", lambda d: sum(e["kind"] == "meeting" for e in d["researchlog.v1"]["entries"]), "document.querySelector('[data-tab=meetings]').click()", "#list article"),
-         ("lab-notebook#log", "researchlog.actions", lambda d: sum(len(e.get("actions", [])) for e in d["researchlog.v1"]["entries"]), "(document.querySelector('[data-tab=actions]').click(),document.querySelector('[data-o=\"\"]').click())", "#list label.act"),
+         ("lab-notebook#deadlines", "todos.view", lambda d: sum(len(e.get("actions", [])) for e in d["researchlog.v1"]["entries"]) + len(d["deadlines.v1"]["todos"]), "document.querySelector('[data-o=\"\"]').click()", "#list article.act"),
          ("lab-notebook#ideas", "ideaboard.view.spark", lambda d: sum(i["stage"] == "spark" for i in d["ideaboard.v1"]), "", ".col.active article"),
-         ("lab-notebook#deadlines", "deadlines.view", lambda d: len(d["deadlines.v1"]["items"]), "", "#list article"),
+         ("lab-notebook#deadlines", "deadlines.view", lambda d: len(d["deadlines.v1"]["items"]), "document.querySelector('[data-tab=dates]').click()", "#list article.dl"),
          ("lab-notebook#protocols", "protocols.view", lambda d: len(d["protocols.v1"]["protocols"]), "", "#list article"),
          ("lab-notebook#protocols", "protocols.runs", lambda d: len(d["protocols.v1"]["runs"]), "document.querySelector('[data-tab=runs]').click()", "#runs article"),
          ("lab-notebook#pipelines", "pipelines.view", lambda d: len(d["pipelines.v1"]["pipelines"]), "", "#list article"),
@@ -146,11 +146,12 @@ async def main():
         many = "(()=>{const d=JSON.parse(localStorage.getItem('benchlog.v1'));d.runs.forEach((r,i)=>{r.atoms=2000+i*9000});localStorage.setItem('benchlog.v1',JSON.stringify(d));localStorage.removeItem('benchlog.groups');location.reload()})()"
         await f.evaluate(many); await p.wait_for_timeout(1200); f = next(x for x in p.frames[::-1] if x != p.main_frame); g = await f.evaluate(GR, "benchlog.groups"); await f.locator(".ghd").nth(1).tap(); await p.wait_for_timeout(150); n = await f.locator(".fdb .ghd:visible").count(); check(len(g) == 6 and n > 1 and sum(x[1] for x in g) == 316, "very many sizes go in six ranges, with the sizes in them", [g, n]); check(not p.errs, "no errors", p.errs[:4]); await p.context.close()
 
-        # ---------------------------------------------------------------- little data: three things or fewer stay as they are, more are folded
+        # ---------------------------------------------------------------- little data: three things or fewer, or eight to-dos, stay as they are, more are folded
         p = await phone(SEED); bad = []
         for where, key, count, js, card in LISTS:
             f = await app(p, where, js); r = await f.evaluate("k=>Groups.get(k).groups.map(g=>[g.title,g.on,g.vis.length])", key); n = await f.locator(card + ":visible").count()
-            if any(on for _, on, _ in r) or (n > 3 if not r else n > 0): bad.append([key, r, n])
+            most = 8 if key == "todos.view" else 3                   # to-dos are short: eight of them still fit a screen
+            if any(on for _, on, _ in r) or (n > most if not r else n > 0): bad.append([key, r, n])
         check(not bad, "short lists have no lines, all others are folded", bad); check(not p.errs, "no errors", p.errs[:4]); await b.close()
     print("\nall good" if not FAIL else f"\n{len(FAIL)} to look at"); sys.exit(bool(FAIL))
 

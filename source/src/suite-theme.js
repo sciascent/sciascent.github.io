@@ -396,7 +396,8 @@
     alphafold: { name: "AlphaFold DB", hosts: ["alphafold.ebi.ac.uk"], gets: "UniProt accessions", used: "Viewer" },
     pubchem: { name: "PubChem", hosts: ["pubchem.ncbi.nlm.nih.gov"], gets: "compound names and CIDs", used: "Viewer, calculators, inventory" },
     github: { name: "GitHub", hosts: ["api.github.com"], gets: "your backups, for your own private repository, and only after you connect it", used: "Backup, HPC tracker" },
-    reports: { name: "Problem reports", hosts: ["__REPORT_HOST__"], gets: "what you write in a report to the maker of SciAscent, only when you press Send", used: "Report a problem" }
+    reports: { name: "Problem reports", hosts: ["__REPORT_HOST__"], gets: "what you write in a report to the maker of SciAscent, only when you press Send", used: "Report a problem" },
+    updates: { name: "Updates", hosts: ["sciascent.github.io"], gets: "only the question whether there is a newer version, once a day", used: "Main" }
   };
   function prSettings() {
     var v = LS.json(PRKEY, null); v = v && typeof v === "object" ? v : {};
