@@ -203,12 +203,7 @@ html[data-look] body .appbtn{display:flex!important;align-items:center;gap:14px;
 .im-from.big small{display:block;color:var(--muted);font-size:.8rem}
 .im-pics{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.im-pics img{height:132px;max-width:78%;object-fit:cover;object-position:top;border-radius:14px;background:var(--field);flex:none}
 .im-read{height:4px;border-radius:4px;background:var(--field);overflow:hidden}.im-read i{display:block;height:100%;width:0;background:var(--grad);border-radius:4px;transition:width .3s}
-.im-found{display:flex;gap:6px;flex-wrap:wrap}.im-found span{font-size:.8rem;padding:5px 11px;border-radius:999px;background:var(--field);color:var(--muted);overflow-wrap:anywhere}.im-found b{color:var(--ink);font-weight:500}
 .im-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.im-asks{display:flex;flex-direction:column;gap:2px;margin:-2px 0 2px}
-.im-asks label{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px!important;padding:7px 2px;color:var(--ink)!important;font-size:.98rem!important;cursor:pointer}
-.im-asks input{width:22px!important;height:22px;min-height:0!important;flex:none;margin:0;accent-color:var(--accent)}
-.im-asks small{display:block;color:var(--muted);font-size:.8rem}.im-asks label:has(input:not(:checked)) span{color:var(--muted)}
 .td-row{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--g-clear,var(--field))}
 .td-row .f2{grid-template-columns:1fr 1fr 44px;align-items:end}
 .rf-list{display:flex;flex-direction:column;max-height:38vh;overflow:auto}.rf-list div{padding:8px 2px;font-size:.92rem;line-height:1.35}.rf-list div + div{border-top:1px solid var(--g-hair,var(--line))}.rf-list small{display:block;color:var(--muted);font-size:.79rem}
@@ -362,7 +357,6 @@ html[data-look] body .card .bkapp{border-bottom:1px solid var(--g-hair)!importan
 <script>
 /*__PROJECT_MAP__*/
 /*@include refs.js*/
-/*@include asks.js*/
 /*__IMPORT__*/
 </script>
 <script>
@@ -2341,21 +2335,19 @@ let CAP={kind:"log",pre:{},logKind:"note",dlKind:"grant",hits:[]};
 let CPH=null; const leavePhotos=saved=>{if(CPH){CPH.done(saved);CPH=null}};
 function openCapture(kind,pre){
   if(SRC.mode!=="auto"||!STORAGE_OK){toast("Switch to live data to add things");return}
-  CAP_TYPES=CAP_ALL.filter(t=>inProf(A[t[2]])||t[0]===kind);
+  CAP_TYPES=CAP_ALL.filter(t=>IMP?IM_KINDS.includes(t[0]):inProf(A[t[2]])||t[0]===kind);
   const first=CAP_TYPES.find(t=>canWrite(A[t[2]]));
   if(!first){toast("Every app is showing a backup; restore first");return}
   kind=kind||UI.get("capKind","log");
   if(!canWrite(A[(CAP_TYPES.find(t=>t[0]===kind)||first)[2]])) kind=first[0];
   openSheet(`<h2 id="dlgTitle">${IMP?"Import":"Add to an app"}</h2>
-    ${IMP?"":`<div class="im-from"><button type="button" data-from="pic"><i class="i i-image"></i>From a screenshot</button><button type="button" data-from="paste"><i class="i i-paste"></i>From copied text</button></div>`}
     <div class="seg" role="group" aria-label="What to add">${CAP_TYPES.map(([k,n,a])=>`<button type="button" data-cap="${k}" aria-pressed="${k===kind}" ${canWrite(A[a])?"":"disabled"}>${n}</button>`).join("")}</div>
     <div id="capBody" style="display:flex;flex-direction:column;gap:12px"></div>
     ${IMP&&IMP.pics.length?`<label class="check" id="capKeep"><input type="checkbox" id="cKeep"> Keep the picture too, as a log entry</label>`:""}
     <p class="hint" id="sheetHint"></p>
     <div class="sbar">${IMP?`<button type="button" class="btn ghost" id="capBack">Back</button>`:`<button type="button" class="btn ghost" data-close>Cancel</button>`}<button type="submit" class="btn primary" id="capGo">Add</button></div>${projOptions()}`,submitCapture);
-  sheet.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-cap]");if(!b||b.disabled)return;renderCap(b.dataset.cap,IMP&&IMP.found?fillFrom(b.dataset.cap):{})});
+  sheet.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-cap]");if(!b||b.disabled)return;renderCap(b.dataset.cap,IMP&&IMP.found?ImportKit.fill(b.dataset.cap,IMP.found):{})});
   if(IMP) $("#capBack").addEventListener("click",()=>{leavePhotos(false);showImport()});
-  else $$("[data-from]",sheet).forEach(b=>b.addEventListener("click",()=>b.dataset.from==="pic"?pickPics():pasteImport()));
   renderCap(kind,pre||{});
 }
 function renderCap(kind,pre){
@@ -2480,7 +2472,8 @@ function renderCap(kind,pre){
     go.textContent=L.length>1?`Add ${L.length} papers`:"Add paper"; go.disabled=!L.length;
   }else if(kind==="paper"){
     CAP.hits=[];
-    box.innerHTML=`<div class="f2" style="grid-template-columns:1fr auto;align-items:end"><label>DOI or words from the title<input id="pQ" placeholder="10.1000/xyz123, or lysozyme folding kinetics" autocapitalize="off" value="${esc(/^pii:/.test(pre.q||"")?pre.alt||"":pre.q||"")}"></label><button type="button" class="btn" id="pLook">Look up</button></div>
+    box.innerHTML=`${IMP?"":`<div class="im-from"><button type="button" data-from="pic"><i class="i i-image"></i>From a screenshot</button><button type="button" data-from="paste"><i class="i i-paste"></i>From copied text</button></div>`}
+      <div class="f2" style="grid-template-columns:1fr auto;align-items:end"><label>DOI or words from the title<input id="pQ" placeholder="10.1000/xyz123, or lysozyme folding kinetics" autocapitalize="off" value="${esc(/^pii:/.test(pre.q||"")?pre.alt||"":pre.q||"")}"></label><button type="button" class="btn" id="pLook">Look up</button></div>
       <div id="pHits" style="display:flex;flex-direction:column;gap:6px"></div>
       <label>Title<input id="pTitle"></label>
       <label>Authors<input id="pAuthors" placeholder="Family, G.; Family, G."></label>
@@ -2530,6 +2523,7 @@ function renderCap(kind,pre){
         if(more&&CAP.hits.length) showHits(msg); else $("#pHits").innerHTML=msg;
       }finally{st.busy=false}
     };
+    $$("[data-from]",box).forEach(b=>b.addEventListener("click",()=>b.dataset.from==="pic"?pickPics():pasteImport()));
     $("#pLook").addEventListener("click",()=>look(false));
     $("#pQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();look(false)}});
     $("#pHits").addEventListener("click",async e=>{
@@ -2634,20 +2628,18 @@ async function submitCapture(){
   if(ok&&dlg.open) dlg.close();
 }
 
-/* ---------------- import: something shared to the app, a screenshot or copied text ----------------
-   src/import.js reads and guesses; here the user sees what was read, says what it is, and gets that form filled in.
-   IMP is what is being imported while its sheets are open: {text, subject, pics, found, id of the share}. */
+/* ---------------- import: something shared to the app, dropped on it, a screenshot or copied text ----------------
+   src/import.js looks for a paper in it, and for nothing else. What is none goes into the log or the idea board the way it came.
+   IMP is what is being imported while its sheets are open: {text, subject, seen (read in the pictures), pics, found, id of the share}. */
 let IMP=null, WAITING=false;
-const TODO_RI='<span class="ri" style="--cc:var(--accent)" role="img" aria-label="To do"><i class="i i-check"></i></span>';
-const IM_HINT={log:f=>f.pics?"with the picture":"",idea:()=>"",todo:f=>{const L=f.left&&f.left.length?f.left:f.todos,d=L.filter(t=>t.due).length;return L.length?L.length>1?`${L.length} found${d?`, ${d} with a date`:""}`:clip(L[0].text,44):""},paper:f=>f.refs.length?plural(f.refs.length,"reference"):f.doi?"DOI "+f.doi:f.pii?"ScienceDirect article":"looked up in Crossref by its title",deadline:f=>f.due?longDate(f.due.date)+(f.due.time?", "+f.due.time:"")+(f.due.guess?" (check the year)":""):"",job:f=>f.jobs.length?plural(f.jobs.length,"job")+" in a queue":"",
-  cmd:f=>f.cmds.length?clip(f.cmds[0].cmd,44):"",item:f=>[f.cas&&"CAS "+f.cas,f.lot&&"lot "+f.lot,f.maker].filter(Boolean).slice(0,2).join(", "),protocol:f=>f.steps>1?plural(f.steps,"step"):""};
+const IM_KINDS=["log","idea","paper"], paperHint=f=>f.refs.length?plural(f.refs.length,"reference"):f.doi?"DOI "+f.doi:f.pii?"ScienceDirect article":"looked up in Crossref by its title";
 function pickPics(){const f=$("#picIn");f.value="";f.click()}
 $("#picIn").addEventListener("change",e=>{const p=[...e.target.files].filter(x=>!x.type||/^image\//.test(x.type)).slice(0,10);if(p.length)openImport({pics:p})});
 $("#camIn").addEventListener("change",e=>{const p=[...e.target.files];if(p.length)openImport({pics:p})});
 async function pasteImport(){let t="";try{t=await Promise.race([navigator.clipboard.readText(),new Promise(r=>setTimeout(r,700,""))])}catch(_){/* not allowed here: the user pastes it */}openImport({text:t,typed:true})}
 function openImport(src){
   if(SRC.mode!=="auto"||!STORAGE_OK){toast("Switch to live data to add things");return}
-  IMP={text:String(src.text||""),subject:String(src.subject||""),pics:arr(src.pics),typed:!!src.typed,id:src.id||"",skip:new Set(),read:null,found:null,state:"",urls:[]};
+  IMP={text:String(src.text||""),subject:String(src.subject||""),pics:arr(src.pics),typed:!!src.typed,id:src.id||"",seen:"",read:null,found:null,state:"",urls:[]};
   IMP.urls=IMP.pics.map(p=>URL.createObjectURL(p));
   showImport(); if(IMP.pics.length) readPics(IMP);
 }
@@ -2656,54 +2648,35 @@ async function readPics(I){
   I.state="reading"; paintImport();
   const all=[], bar=v=>{I.p=v;const b=$("#imBar");if(b&&IMP===I)b.style.width=(v*100).toFixed(0)+"%"};
   try{
-    const N=Math.min(3,I.pics.length); let plain=true, conf=0;
+    const N=Math.min(3,I.pics.length);
     for(let i=0;i<N;i++){const r=await ImportKit.read(I.pics[i],v=>bar((i+v)/N)); if(IMP!==I) return; const words=r.lines.reduce((n,l)=>n+(l.text.match(/[\p{L}\p{N}]{2,}/gu)||[]).length,0);
-      if(words>2&&r.conf>(r.shot?50:68)){plain=false;all.push(r);conf=Math.max(conf,r.conf)}}
-    I.read=all; I.plain=plain; I.state=plain?"none":"done";
-    if(!plain) I.text=[I.text,...all.map(r=>ImportKit.join(r.lines))].filter(Boolean).join("\n");
-  }catch(e){if(IMP!==I)return; I.plain=true; I.state=e&&e.message==="old"?"old":"none"}
-  paintImport(true);
-}
-function lookAgain(){
-  const I=IMP; I.found=ImportKit.look({text:I.text,subject:I.subject,lines:!I.touched&&I.read&&I.read[0]?I.read[0].lines:null,today:todayStr()});
-  Object.assign(I.found,{pics:I.pics.length,plain:!!(I.pics.length&&I.plain&&!I.text.trim()),lines:I.read&&I.read[0]?I.read[0].lines:null});
-}
-function showImport(){
-  const I=IMP, none=!I.pics.length&&!I.text&&!I.typed;
-  openSheet(`<h2 id="dlgTitle" tabindex="-1" autofocus>Import</h2>
-    ${none?"":`${I.pics.length?`<div class="im-pics">${I.urls.map(u=>`<img src="${u}" alt="">`).join("")}</div>`:""}
-    <div id="imState"></div>
-    <label id="imTextL">${I.pics.length?"What it says":"Text or link"}<textarea id="imText" placeholder="Paste text or a link here">${esc(I.text)}</textarea></label>
-    <div class="im-found" id="imFound"></div>
-    <div class="im-asks" id="imAsks" hidden></div>
-    <h4>What is it?</h4>
-    <div class="im-kinds" id="imKinds"></div>`}
-    <div class="sbar"><button type="button" class="btn ghost" data-close>Cancel</button></div>`);
-  let t=null; const T=$("#imText"); T.addEventListener("input",()=>{I.text=T.value;I.touched=true;clearTimeout(t);t=setTimeout(()=>{if(IMP===I)paintImport()},250)});
-  $("#imKinds").addEventListener("click",e=>{const b=e.target.closest("[data-as]");if(!b)return;lookAgain();if(I.state==="reading"){ImportKit.stop();I.state="none";I.plain=true;lookAgain()}openCapture(b.dataset.as,fillFrom(b.dataset.as))});
-  $("#imAsks").addEventListener("change",e=>{const k=e.target.value;if(e.target.checked)I.skip.delete(k);else I.skip.add(k);paintImport()});
-  if(I.typed&&!I.text) T.focus();
+      if(words>2&&r.conf>(r.shot?50:68)) all.push(r)}
+    I.read=all; I.seen=all.map(r=>ImportKit.join(r.lines)).join("\n"); I.state="done";
+  }catch(e){if(IMP!==I)return; I.state=e&&e.message==="old"?"old":"done"}
   paintImport();
 }
-/* the fields of a form, without the to-dos that were unticked */
-function fillFrom(kind){
-  const x=ImportKit.fill(kind,IMP.found); if(kind==="todo"&&IMP.found.todos.length){const L=x.todos.filter(t=>!IMP.skip.has(t.text));if(L.length)x.todos=L}
-  return x;
+function lookAgain(){const I=IMP; I.found=ImportKit.look({text:I.text,subject:I.subject,seen:I.seen,lines:I.read&&I.read[0]?I.read[0].lines:null})}
+function showImport(){
+  const I=IMP, say=!I.pics.length||!!I.text;
+  openSheet(`<h2 id="dlgTitle" tabindex="-1" autofocus>Import</h2>
+    ${I.pics.length?`<div class="im-pics">${I.urls.map(u=>`<img src="${u}" alt="">`).join("")}</div>`:""}
+    ${say?`<label>Text or link<textarea id="imText" placeholder="Paste a DOI, a link, a title or references here">${esc(I.text)}</textarea></label>`:""}
+    <div id="imState"></div>
+    <div class="im-kinds" id="imKinds"></div>
+    <div class="sbar"><button type="button" class="btn ghost" data-close>Cancel</button></div>`);
+  let t=null; const T=$("#imText"); if(T) T.addEventListener("input",()=>{I.text=T.value;I.touched=true;clearTimeout(t);t=setTimeout(()=>{if(IMP===I)paintImport()},250)});
+  $("#imKinds").addEventListener("click",e=>{const b=e.target.closest("[data-as]");if(!b)return;if(I.state==="reading"){ImportKit.stop();I.state="done"}lookAgain();openCapture(b.dataset.as,ImportKit.fill(b.dataset.as,I.found))});
+  if(T&&I.typed&&!I.text) T.focus();
+  paintImport();
 }
-function paintImport(refill){
-  const I=IMP; if(!I||!$("#imKinds")) return; lookAgain(); const f=I.found;
-  $("#imState").innerHTML={reading:`<p class="note" style="margin-bottom:8px">Reading the text on this device…</p><div class="im-read"><i id="imBar" style="width:${((I.p||0)*100).toFixed(0)}%"></i></div>`,
-    none:`<p class="note">No clear text in the picture. It can still go in the log.</p>`,old:`<p class="note">Reading text needs a newer Android System WebView (Play Store). The picture can still go in the log.</p>`}[I.state]||"";
-  $("#imTextL").hidden=I.state==="reading"||(I.pics.length>0&&I.plain&&!I.text&&!I.touched);
-  if(refill) $("#imText").value=I.text;
-  const chips=[f.doi&&["DOI",f.doi],f.pdb&&["PDB",f.pdb],f.cas&&["CAS",f.cas],f.lot&&["Lot",f.lot],f.due&&[/\d/.test(f.due.date)?"Date":"",longDate(f.due.date)+(f.due.time?", "+f.due.time:"")+(f.due.guess?", year unclear":"")]].filter(Boolean);
-  $("#imFound").innerHTML=chips.map(c=>`<span>${c[0]} <b>${esc(c[1])}</b></span>`).join("")+(f.pdb?`<a class="txtbtn" style="min-height:0;padding:4px 8px" href="${esc(viewerHref("pdb",f.pdb))}">Open ${esc(f.pdb)} in the viewer</a>`:"");
-  const T=new Map(CAP_ALL.filter(t=>inProf(A[t[2]])&&canWrite(A[t[2]])).map(t=>[t[0],t])), order=f.rank.filter(k=>T.has(k)), best=f.sure||f.plain?f.plain?"log":order[0]:"";
-  const asks=best==="todo"?f.todos:[], left=asks.filter(t=>!I.skip.has(t.text)), one=n=>n==="To-do"&&f.todos.length>1?"To-dos":n;
-  $("#imAsks").hidden=!asks.length; $("#imAsks").innerHTML=asks.map(t=>`<label><input type="checkbox" value="${esc(t.text)}"${I.skip.has(t.text)?"":" checked"}><span>${esc(t.text)}<small>${t.due?esc(longDate(t.due)):"no date"}</small></span></label>`).join("");
-  if(asks.length) $("#imFound").innerHTML=""; $("#imFound").hidden=!$("#imFound").innerHTML; f.left=left;
-  const html=(best?[best,...order.filter(k=>k!==best)]:["log","idea",...order.filter(k=>k!=="log"&&k!=="idea")].filter(k=>T.has(k))).map((k,i)=>{const h=(IM_HINT[k]?IM_HINT[k](f):"")||"", a=A[T.get(k)[2]];
-    return `<button type="button" data-as="${k}" class="${k===best?"best":""}" style="animation-delay:${Math.min(i,8)*25}ms">${k==="todo"?TODO_RI:ri(a,cc(a))}<span>${one(T.get(k)[1])}${k===best||(h&&f.score[k]>=3)?`<small>${esc(h||"Looks like this")}</small>`:""}</span></button>`}).join("");
+function paintImport(){
+  const I=IMP; if(!I||!$("#imKinds")) return; lookAgain(); const f=I.found, some=!!(I.text.trim()||I.subject||I.pics.length);
+  $("#imState").innerHTML=f.paper?"":I.state==="reading"?`<p class="note" style="margin-bottom:8px">Looking for a paper in the picture, on this device…</p><div class="im-read"><i id="imBar" style="width:${((I.p||0)*100).toFixed(0)}%"></i></div>`
+    :I.state==="old"?`<p class="note">Reading text needs a newer Android System WebView (Play Store). The picture can still go in the log.</p>`
+    :some?`<p class="note">No paper in it. You can keep it as it is.</p>`:"";
+  const T=new Map(CAP_ALL.filter(t=>IM_KINDS.includes(t[0])&&canWrite(A[t[2]])).map(t=>[t[0],t])), idea=!!(I.text.trim()||I.subject);
+  const html=(f.paper?["paper","log","idea"]:["log","idea","paper"]).filter(k=>T.has(k)&&(k!=="idea"||idea||!I.pics.length)).map((k,i)=>{const a=A[T.get(k)[2]], best=k==="paper"&&f.paper, h=best?paperHint(f):k==="log"&&I.pics.length?I.pics.length>1?"with the pictures":"with the picture":"";
+    return `<button type="button" data-as="${k}" class="${best?"best":""}" style="animation-delay:${i*25}ms">${ri(a,cc(a))}<span>${k==="paper"&&f.refs.length>1?"Papers":T.get(k)[1]}${h?`<small>${esc(h)}</small>`:""}</span></button>`}).join("");
   if($("#imKinds").dataset.h!==html){$("#imKinds").dataset.h=html;$("#imKinds").innerHTML=html}
 }
 /* what Android's share menu brought (the app's local server keeps it until it is dealt with) */

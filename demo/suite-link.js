@@ -821,7 +821,7 @@
      a person wrote. What was typed and not sent yet is in "privacy.report". Neither is ever in a backup. build.py writes in the version
      and the address of the relay. It has a scope of its own, because suite-link.js has names of its own. */
   var report = (function () {
-  var RELAY = "https://report.sciascent.workers.dev/", VERSION = "5.10.0", FAULTS = "privacy.faults", DRAFT = "privacy.report";
+  var RELAY = "https://report.sciascent.workers.dev/", VERSION = "5.10.1", FAULTS = "privacy.faults", DRAFT = "privacy.report";
   var put = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked: it goes without */ } };
 
   /* ---------------------------------------------------------------- errors of the scripts */

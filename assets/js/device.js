@@ -146,16 +146,6 @@
       await s.until(row); await s.wait(700); await s.tap(row()); await s.wait(2300); await s.tap(row()); await s.wait(500);
       var days = Array.prototype.filter.call(doc().querySelectorAll('[data-op="goto-day"]:not([disabled])'), function (b) { return b.offsetParent; }); if (days[2]) await s.tap(days[2]); await s.wait(2300);
     } },
-    { title: "Get the to-dos out of an email", text: "Share or paste it. The app finds what you are asked to do, and until when.", time: 17, page: "control-center", hash: "today", suite: "today", in: async function (s) {
-      var add = doc().getElementById("fab"); if (!add) throw "not found"; await s.tap(add); await s.wait(900);
-    }, run: async function (s) {
-      var w = win(), d = doc(), q = function (x) { return d.querySelector(x); }, MAIL = "Hi Sam,\n\nthanks for the draft. Could you please send me the revised Figure 3 by Friday? We also need to upload the trajectories to Zenodo, and ask Tom\u00e1s for the plate data by Tuesday.\n\nBest,\nElena";
-      if (!q('dialog[open] [data-from="paste"]')) { w.openCapture(); await s.wait(900); }          /* chosen from the list: the way here was not walked */
-      await s.tap(q('dialog[open] [data-from="paste"]'), function () { w.openImport({ text: "", typed: true }); }); await s.wait(700);          /* without reading the clipboard of the visitor */
-      var box = await s.until(function () { return q("#imText"); }); box.value = MAIL; box.dispatchEvent(new w.Event("input", { bubbles: true })); await s.wait(2600);
-      var kind = await s.until(function () { return q('#imKinds [data-as="todo"]'); }, 4000); await s.reach(kind, .6); await s.wait(2100); await s.tap(kind); await s.wait(2300);
-      var go = await s.until(function () { return q("#capGo"); }); await s.tap(go); await s.wait(2100);
-    } },
     { title: "Walk the project map", text: "Every project, with the notes, runs, papers and hours that belong to it.", time: 29, page: "control-center", hash: "map", suite: "today", in: async function (s) {
       await s.turn(doc().querySelector('nav [data-v="projects"]')); await s.wait(1100); var m = doc().querySelector('[data-op="proj"][data-key="*map"]'); if (m && m.getAttribute("aria-pressed") !== "true") await s.turn(m);
     }, run: async function (s) {
@@ -164,6 +154,12 @@
       var pr = map.nodes.find(function (n) { return n.kind === "protocols" && /plate reader/.test(n.title); }); if (pr) { await s.node(map, stage, pr); await s.wait(2300); }
       await s.tap(doc().querySelector('[data-pm="close"]')); await s.wait(900);
       await s.tap(doc().querySelector('[data-pm="time"]')); await s.wait(5600); await s.tap(doc().querySelector('[data-pm="now"]')); await s.wait(1100);
+    } },
+    { title: "Keep track of what is due", text: "Your to-dos, what you wait for from others, and deadlines, in one place.", time: 14, page: "lab-notebook", hash: "deadlines", suite: "lab-notebook", run: async function (s) {
+      var w = await s.app("To do", "article.act"), d = w.document, tab = function (k) { return d.querySelector('#tabs [data-tab="' + k + '"]'); }, chip = function (k) { return d.querySelector('#chips [data-o="' + k + '"]'); }; await s.wait(600);
+      if (tab("todos").getAttribute("aria-selected") !== "true") { await s.tap(tab("todos")); await s.wait(700); }
+      var t = await s.until(function () { return d.querySelector("article.act:not(.done) .tk"); }, 4000); await s.wait(600); await s.tap(t); await s.wait(1500);
+      await s.tap(chip("wait")); await s.wait(1900); await s.tap(tab("dates")); await s.wait(2300); await s.tap(tab("todos")); await s.wait(300); await s.tap(chip("me")); await s.wait(700);
     } },
     { title: "Run a protocol", text: "Tick the steps and let the timers count, with the screen kept on.", time: 15, page: "lab-notebook", hash: "protocols", suite: "lab-notebook", run: async function (s) {
       var w = await s.app("Protocols", ".live"), d = w.document, tick = async function (id, ms) { var b = d.querySelector('[data-ck="' + id + '"]'); if (b && /^Mark done/.test(b.getAttribute("aria-label"))) { await s.tap(b); await s.wait(ms); } }; await s.wait(600); await s.tap(d.querySelector(".live")); await s.wait(1500);
@@ -219,7 +215,7 @@
   function prepare(i, again) { var t = TOUR[i]; if (!again && back.key === keyOf(t)) return; load(t.page, t.hash, again); }
   async function bring(s, i) { prepare(i); await s.until(function () { return loaded(back); }, 25000); if (!front) await s.wait(250); swap(); mark(i, !still); }
   /* The next page is loaded while the finger rests at the start of a stop: that is work for the same processor that moves it, and it must not
-     stutter. A slow connection is not waited for. The first stop gets the page of the fourth, because the two between are on its own page */
+     stutter. A slow connection is not waited for. The first stop also gets the page of the third, because the second is on its own page */
   async function ahead(s, i) {
     var k = (i + 1) % TOUR.length; while (k !== i && TOUR[k].in && same(TOUR[i], TOUR[k])) k = (k + 1) % TOUR.length; await s.wait(560);
     if (k === 0 || back.key !== keyOf(TOUR[k])) { prepare(k, k === 0); await s.until(function () { return loaded(back); }, 3000).catch(function (e) { if (e === "stopped") throw e; }); await s.wait(200); }

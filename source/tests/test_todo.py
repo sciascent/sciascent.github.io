@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""To do, and what came with it in 5.10: to-dos from everywhere and deadlines in one app, what an email asks for (three languages),
-references from BibTeX and RIS, reminders, and the notice of a newer version. The phone is made up (window.SuitesPhone).
+"""To do, and what came with it in 5.10: to-dos from everywhere and deadlines in one app, references from BibTeX and RIS,
+reminders, and the notice of a newer version. The phone is made up (window.SuitesPhone).
 
   python tools/serve.py --root dist/site --port 8765 &
   python tests/test_todo.py [--base http://127.0.0.1:8765] [--seed out/seed.json]
@@ -9,8 +9,12 @@ import argparse
 import asyncio
 import json
 import os
+import re
+from pathlib import Path
 
 from playwright.async_api import async_playwright
+
+VERSION = re.search(r'^VERSION = "([\d.]+)"', (Path(__file__).resolve().parent.parent / "build.py").read_text(encoding="utf-8"), re.M).group(1)
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--base", default="http://127.0.0.1:8765"); ap.add_argument("--seed", default="out/seed.json"); a = ap.parse_args()
@@ -21,18 +25,6 @@ def ok(name, cond, info=""):
     print(("ok   " if cond else "FAIL ") + name + (f"  {str(info)[:700]}" if not cond else "")); cond or bad.append(name)
 
 
-# what is asked for in a text, read on Saturday 2 January 2027: [what, when]
-ASKS = [
-    ("Hi Sam,\n\nThanks for the draft. Could you please send me the revised Figure 3 by Friday? We also need to upload the trajectories to Zenodo, and ask Lea for the nanoDSF data before 15 January.\n\nBest,\nElena",
-     [("Send Elena the revised Figure 3", "2027-01-08"), ("Upload the trajectories to Zenodo", ""), ("Ask Lea for the nanoDSF data", "2027-01-15")]),
-    ("Podes enviar-me os resultados até sexta-feira? Precisamos de rever a introdução e submeter o resumo até 20 de janeiro.\nObrigada,\nAna", [(None, "2027-01-08"), (None, None), (None, "2027-01-20")]),
-    ("Hola Alex, ¿puedes enviarme el borrador mañana? Hay que pedir las horas de cálculo antes del 31 de enero.\nSaludos,\nMarta", [(None, "2027-01-03"), (None, "2027-01-31")]),
-    ("Next steps:\n- Rerun windows 12-15\n- plot the PMF with error bars\n\nSee you", [("Rerun windows 12-15", ""), ("Plot the PMF with error bars", "")]),
-    # nothing is asked here
-    ("We develop enzymes that degrade PET. We should be able to reach 60 C. This could be used to test results.", []),
-    ("1. Add 5 mL of buffer\n2. Incubate at 37 C for 30 min\n3. Centrifuge and discard the supernatant", []),
-    ("Meeting moved to 3 pm. See you there.", []),
-    ("Please let me know if you have any questions. Please do not hesitate to contact us.", [])]
 BIB = """@article{rivera2025, title={{QM/MM} of a cutinase: 17.8\\,kcal/mol}, author={Rivera, S{\\'o}nia and {The PET Consortium}}, journal="Example J. Catal.", year=2025, doi={https://doi.org/10.1000/RIV.1}, keywords={cutinase, QM/MM}}
 @string{x = {y}}
 @comment{none}
@@ -99,13 +91,8 @@ async def main():
         p = await open_("control-center.html#today"); t = await p.inner_text("#v-today"); ok("Today lists what is due, from both", "Rerun umbrella windows" in t and "to-dos due 1" in t and "Ask the plate reader service" in t, t[:900])
         ok("search finds to-dos", await p.evaluate("index().some(r=>r.hay.includes('travel form'))"))
         r = await p.evaluate("[digestMD(7),SuiteWork.build?1:0]"); ok("the digest has what was done and what is to do", "## To do" in r[0] and "Send the protonation states" in r[0] and "## Done" in r[0] and "Book the seminar room" in r[0], r[0][:1500])
-        got = await p.evaluate("L=>L.map(([t])=>Asks.find(t,{today:'2027-01-02',dates:ImportKit.dates}).list.map(x=>[x.text,x.due]))" if await p.evaluate("!!window.ImportKit&&!!ImportKit.dates") else "L=>L.map(([t])=>(ImportKit.look({text:t,today:'2027-01-02'}).todos||[]).map(x=>[x.text,x.due]))", [list(x) for x in ASKS])
-        for (text, want), have in zip(ASKS, got):
-            ok(f"asked for in “{text[:46].strip()}…”: {len(want)}", len(have) == len(want) and all((w[0] is None or w[0] == h[0]) and (w[1] is None or w[1] == h[1]) for w, h in zip(want, have)), have)
-        # Import: what was found is shown, one is unticked, the rest is saved with the sender
-        await p.evaluate("t=>openImport({text:t,typed:true})", ASKS[0][0]); await p.wait_for_timeout(700); n = await p.locator("#imAsks input[type=checkbox]").count(); ok("Import shows each with a tick", n == 3, n)
-        await p.locator("#imAsks label").nth(1).click(); await p.click('[data-as="todo"]'); await p.wait_for_timeout(300); await p.click("#capGo"); await p.wait_for_timeout(500); L = (await todos(p))[-2:]
-        ok("what stays ticked becomes to-dos that say who asked", sorted(x["text"] for x in L) == ["Ask Lea for the nanoDSF data", "Send Elena the revised Figure 3"] and all("Elena" in x["from"] for x in L), L); await p.context.close()
+        await p.click("#fab"); await p.click('[data-cap="todo"]'); await p.fill(".tdT", "Call the workshop"); await p.click("#tdMore"); await p.locator(".tdT").nth(1).fill("Return the key"); await p.fill("#tdFrom", "Phone call"); await p.click("#capGo"); await p.wait_for_timeout(500); L = (await todos(p))[-2:]
+        ok("two to-dos written in Main, with where they come from", sorted(x["text"] for x in L) == ["Call the workshop", "Return the key"] and all(x["from"] == "Phone call" for x in L), L); await p.context.close()
 
         # ---------------------------------------------------------------- references
         p = await open_("literature-hub.html#papers"); f = app(p); r = await f.evaluate("t=>{const r=Refs.parse(t);return r.list||r.papers||r}", BIB); ok("BibTeX: groups, accents, strings, a DOI as an address, and an entry after a broken one", [x["title"] for x in r][:2] == ["QM/MM of a cutinase: 17.8 kcal/mol", "A talk"] and r[0]["doi"].lower() == "10.1000/riv.1" and r[0]["authors"] == "Rivera, S.; The PET Consortium" and str(r[1]["year"]) == "2024" and r[-1]["title"] == "After a broken one", r)
@@ -131,7 +118,7 @@ async def main():
         p = await open_("control-center.html#settings"); ok("a browser cannot remind, and does not offer it", not await p.evaluate("SuiteRemind.can()") and not await p.locator("#stRem:visible").count() and not await p.locator("#stUp:visible").count()); await p.context.close()
 
         # ---------------------------------------------------------------- a newer version
-        V = lambda **v: json.dumps({"files": {k: {"version": x, "sha256": "ab" * 32, "bytes": 9000000} for k, x in {"SciAscent.apk": "5.10.0", "SciAscent-Setup.exe": "5.10.0", "SciAscent.dmg": "5.10.0", "SciAscent-Intel.dmg": "5.10.0", **{{"apk": "SciAscent.apk", "exe": "SciAscent-Setup.exe", "dmg": "SciAscent.dmg", "intel": "SciAscent-Intel.dmg"}[n]: y for n, y in v.items()}}.items()}})
+        V = lambda **v: json.dumps({"files": {k: {"version": x, "sha256": "ab" * 32, "bytes": 9000000} for k, x in {**dict.fromkeys(("SciAscent.apk", "SciAscent-Setup.exe", "SciAscent.dmg", "SciAscent-Intel.dmg"), VERSION), **{{"apk": "SciAscent.apk", "exe": "SciAscent-Setup.exe", "dmg": "SciAscent.dmg", "intel": "SciAscent-Intel.dmg"}[n]: y for n, y in v.items()}}.items()}})
         ver = lambda p: p.evaluate("Update.MINE"); SEE = "[data-update]"
 
         async def wait(p):          # until it has asked (it does so a few seconds after the start), or as long as that can take
@@ -148,10 +135,10 @@ async def main():
             p = await open_("control-center.html#today", PHONE, version, more); await wait(p); asked = sum("version.json" in u for u in p.hits)
             ok(f"{name}: nothing is said" + (", and nothing asked" if more else ""), not await p.locator(SEE).count() and bool(asked) != bool(more), [asked, p.hits]); await p.context.close()
         for plat, arch, key, file in (("win32", "x64", "exe", "SciAscent-Setup.exe"), ("darwin", "arm64", "dmg", "SciAscent.dmg"), ("darwin", "x64", "intel", "SciAscent-Intel.dmg")):
-            p = await open_("control-center.html#today", DESK % (plat, arch, "5.10.0"), V(**{key: "99.2.0"})); await wait(p); ok(f"{file}: told of a newer one", await p.locator(SEE).count() == 1)
+            p = await open_("control-center.html#today", DESK % (plat, arch, VERSION), V(**{key: "99.2.0"})); await wait(p); ok(f"{file}: told of a newer one", await p.locator(SEE).count() == 1)
             async with p.context.expect_page() as q: await p.click("[data-op=up-go]")
             u = (await q.value).url; await p.wait_for_timeout(300); ok(f"{file}: the browser gets the right download", any(h.endswith("/releases/latest/download/" + file) for h in p.hits), [u, p.hits]); ok(f"{file}: and it says what to do then", "open the file" in await p.inner_text(SEE), ""); await p.context.close()
-        p = await open_("control-center.html#today", DESK % ("win32", "x64", "5.10.0"), V(apk="99.1.0")); await wait(p); ok("a version that only the phone has is not offered to a computer", not await p.locator(SEE).count()); await p.context.close()
+        p = await open_("control-center.html#today", DESK % ("win32", "x64", VERSION), V(apk="99.1.0")); await wait(p); ok("a version that only the phone has is not offered to a computer", not await p.locator(SEE).count()); await p.context.close()
         p = await open_("control-center.html#today", "", V(apk="99.1.0")); await wait(p); ok("the demo and the web app do not ask", not [u for u in p.hits if "version.json" in u], p.hits); await p.context.close()
         ok("no JavaScript errors", not errs, errs[:4]); await b.close()
     print("all good" if not bad else f"{len(bad)} failed: " + "; ".join(bad)); raise SystemExit(bool(bad))

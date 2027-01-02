@@ -1,6 +1,6 @@
-# SciAscent 5.10.0, source
+# SciAscent 5.10.1, source
 
-SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.2.0. This folder rebuilds the pages of SciAscent 5.10.0 and packages them into the Android app, the Windows app, the Mac app and the web app for iPhone and iPad. All show the same pages; only what lies under them differs. The pages of Android and Windows are exactly those of `build.py`; those of the Mac and the iPhone are the same with a few sentences changed and a script added, when they are packaged (`tools/fit.py`). The Android side (the WebView wrapper, the local backup server and the backup store) is taken from the released APK (`SciAscent.apk`, in the guide repository; its Android code is the one of 2.0.0 with the names of the app and its launcher activities changed and, since 3.5.0, the classes in `android/`), so no Android SDK or Gradle is needed; only Python with `cryptography` for signing.
+SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.2.0. This folder rebuilds the pages of SciAscent 5.10.1 and packages them into the Android app, the Windows app, the Mac app and the web app for iPhone and iPad. All show the same pages; only what lies under them differs. The pages of Android and Windows are exactly those of `build.py`; those of the Mac and the iPhone are the same with a few sentences changed and a script added, when they are packaged (`tools/fit.py`). The Android side (the WebView wrapper, the local backup server and the backup store) is taken from the released APK (`SciAscent.apk`, in the guide repository; its Android code is the one of 2.0.0 with the names of the app and its launcher activities changed and, since 3.5.0, the classes in `android/`), so no Android SDK or Gradle is needed; only Python with `cryptography` for signing.
 
 ## Layout
 
@@ -21,7 +21,6 @@ SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.
 | `web/` | the web app for iPhone and iPad: `web.js` (what lies under the pages there), `sw.js` (keeps them on the device), `index.html` (the page that installs it), `stage.py` (puts the folder together), `pictures.py` (its pictures in the guide) |
 | `tools/fit.py` | changes the built pages for one kind of device: exact texts, and it stops if one of them is not there any more. The lists are `MAC` in `desktop/stage.py` and `EDITS` in `web/stage.py`; when you change one of those sentences in `src/`, change it there too |
 | `src/lib/icons.json` | the icon set (24 px strokes), used as `<i class="i i-name"></i>` |
-| `src/lib/asks.js` | `Asks.find(text, {today, dates, subject})`: what an email, a chat or notes ask somebody to do, by the words people ask with in English, Portuguese and Spanish, with the person and the date if they are there. Import shows what it finds with ticks, and the to-dos of the app "To do" are made of what stays ticked. It reads sentences by rules and runs on the device; what it cannot see is a request that is only meant |
 | `src/lib/refs.js` | `Refs.parse(text)` reads BibTeX, BibLaTeX, RIS and the .nbib of PubMed, `Refs.fresh()` leaves out what the library has. Used by Papers and by Import |
 | `src/lib/remind.js` | reminders (`SuiteRemind`, part of `suite-link.js`): works out what there is to remind of and hands the whole list to the phone or the computer program, which does the rest. See [Reminders](#reminders) |
 | `src/lib/update.js` | is there a newer version? Part of Main. See [Updates](#updates) |
@@ -38,7 +37,7 @@ SciAscent was called Scienista up to version 2.2.0 and SciSerra from 3.0.1 to 3.
 | `src/lib/motion.js` | a new screen is there in the next picture and only settles in (`build.py` puts it in `suite-theme.js`, as `SuiteMotion`): one short fade, never a delay, nothing that slides, and no script that waits for it. Also: a finger leaves no ring behind (`data-touch`) |
 | `src/lib/groups.js` | lists in groups that open and close, for every app (`build.py` puts it in `suite-link.js`, as `Groups`). `Groups.fold(key, {...})` makes one: `html()` draws it, `bar()` is the line above it that says how it is grouped; a new list needs its `ways` of grouping and what a line says. `Groups.similar` groups by similar names (what varies between names, such as replica numbers, is found by comparing them). Main uses it through `foldRows()`, for the rows of a card, in several levels |
 | `src/suite-photos.js` | photos in the research log: made smaller and stripped of place and camera on the way in, kept in IndexedDB apart from the text, one backup file each, with the form field and the full-screen viewer |
-| `src/import.js`, `src/vendor/ocr/` | Import: `ImportKit` reads the text in a picture (Tesseract as WebAssembly in `ocr/worker.js`, English and Portuguese, about 5 MB, all on the device), works out what a text, link or picture is about, and fills the form of the kind the user picks. The sheets are in `control-center.html` (`openImport`, `checkInbox`). A new kind needs a score in `look()`, its fields in `fill()` and a line in `CAP_ALL` |
+| `src/import.js`, `src/vendor/ocr/` | Import: `ImportKit` reads the text in a picture (Tesseract as WebAssembly in `ocr/worker.js`, English and Portuguese, about 5 MB, all on the device) and looks in a text, a link or a picture for a paper: a DOI, an arXiv number, the address of a publisher, references (`refs.js`), or the words of a first page (`CUES`). It looks for nothing else. What is no paper goes into the log or the idea board the way it came. Up to 5.10.0 it also guessed deadlines, calculations, commands, labels, protocols and to-dos; those guesses were wrong too often. The sheets are in `control-center.html` (`openImport`, `checkInbox`) |
 | `src/suite-theme.js` | palettes, a gradient of one's own (`ownPalette()` makes a whole palette out of three colours and keeps text readable), the ridges of the backdrop (`RIDGES`, `land()`), fonts, privacy layer (offline mode, per-service switches, lookup log), backup encryption, Android bridge |
 | `src/lib/app-kit.css`, `app-kit.js`, `steps.js` | shared styles and helpers pulled into the apps with `/*@include ...*/` |
 | `src/apps/<suite>/<app>.html` | one file per app |
@@ -73,11 +72,11 @@ python tools/marks.py                                        # only if you chang
 python tools/icons.py --out build/icons-clear --transparent  # only if you change the icons or the logo, then copy
                                                              # build/icons-clear/web/ to src/static/icons/
 python tools/brand.py --out brand                            # only if you change the logo (needs fonttools and brotli)
-python tools/apk.py --base SciAscent.apk --site dist/site --version 5.10.0 --code 51000 \
+python tools/apk.py --base SciAscent.apk --site dist/site --version 5.10.1 --code 51001 \
     --out dist/SciAscent-unsigned.apk      # with new icons, add: --icons build/icons-clear/android
 ```
 
-Raise `--version` and `--code` for every release (the code must be above the installed one). 5.10.0 is code 51000. The version of all apps is `VERSION` in `build.py`. For a release, make all four, so that every device has the same: this one, the [Windows app](#the-windows-app), the [Mac app](#the-mac-app) and the [web app](#the-web-app-for-iphone-and-ipad).
+Raise `--version` and `--code` for every release (the code must be above the installed one). 5.10.1 is code 51001. The version of all apps is `VERSION` in `build.py`. For a release, make all four, so that every device has the same: this one, the [Windows app](#the-windows-app), the [Mac app](#the-mac-app) and the [web app](#the-web-app-for-iphone-and-ipad).
 
 The Android code (`classes.dex`) comes with the base APK. To change a string in it, disassemble it with Apktool (`apktool d -r`), edit the `.smali` files, reassemble (`apktool b`) and pass the new `classes.dex` with `--dex`.
 
@@ -257,8 +256,8 @@ python tests/test_mac.py --electron PATH/electron               # what it does o
 python tests/test_web.py                  # the web app in WebKit, the engine of Safari (playwright install webkit): installing, without a network, backups, the share sheet, a new version, sync
 python tests/test_android.py --dex2jar PATH/d2j-dex2jar.sh      # the Android code of dist/SciAscent.apk
 python tests/test_photos.py               # photos in the log: smaller, no place or camera, backed up, restored, erased
-python tests/test_todo.py                 # To do: to-dos from everywhere and deadlines, what is found in an email in three languages, references from BibTeX and RIS, reminders and the notice of a new version (with a made-up phone)
-python tests/test_import.py               # shares, screenshots and copied text: recognised on the device, the right form filled
+python tests/test_todo.py                 # To do: to-dos from everywhere and deadlines, references from BibTeX and RIS, reminders and the notice of a new version (with a made-up phone)
+python tests/test_import.py               # shares, screenshots and copied text: a paper is found on the device, and anything else is taken as it is
 ```
 
 Run them from this folder. In `check.py` the only expected errors are network refusals when the machine has no internet access. Screenshots go to `out/`.

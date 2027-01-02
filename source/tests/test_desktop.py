@@ -129,7 +129,7 @@ async def main(a):
             # drops, pastes, Send to
             await pg.evaluate("()=>{const d=new DataTransfer();d.setData('text/uri-list','https://doi.org/10.1021/acscatal.0c05019');document.body.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))}")
             ok("a link dropped on the window opens Import", await until(pg, "!!document.querySelector('#dlg[open]')&&document.querySelector('#dlgBody').innerText.length>40", 8000)); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(500)
-            shot = await pg.evaluate("""async()=>{const c=document.createElement('canvas');c.width=1000;c.height=260;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,260);g.fillStyle='#000';g.font='34px sans-serif';g.fillText('Buffer: 50 mM Tris-HCl, pH 8.0, 150 mM NaCl',40,90);g.fillText('Incubate 30 min at 37 C',40,160);return c.toDataURL('image/png')}""")
+            shot = await pg.evaluate("""async()=>{const c=document.createElement('canvas');c.width=1000;c.height=260;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,260);g.fillStyle='#000';g.font='34px sans-serif';g.fillText('Lid dynamics of lipases at an interface',40,90);g.fillText('https://doi.org/10.1021/acscatal.0c05019',40,160);return c.toDataURL('image/png')}""")
             import base64; pic = D.d / "note.png"; pic.write_bytes(base64.b64decode(shot.split(",")[1])); os.chmod(pic, 0o644); D.again(str(pic)); await wait(lambda: any("#" in p.url for p in win()), 3000)
             t = None
             for _ in range(100):
@@ -137,8 +137,8 @@ async def main(a):
                     if p.url.startswith("app://sciascent/control-center") and await p.evaluate("!!document.querySelector('#dlg[open]')"): t = p
                 if t: break
                 await asyncio.sleep(.2)
-            ok("a picture from Send to opens Import in the window that is there", t is not None and len(win()) == 1, [p.url for p in win()]); got = await until(t, "document.querySelector('#dlgBody').innerText.includes('Tris')||[...document.querySelectorAll('#dlgBody textarea')].some(x=>x.value.includes('Tris'))", 40000) if t else False
-            ok("and the text in it is read on the computer", got, (await t.inner_text("#dlgBody"))[:200] if t else ""); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(600)
+            ok("a picture from Send to opens Import in the window that is there", t is not None and len(win()) == 1, [p.url for p in win()]); got = await until(t, "!!document.querySelector('.im-kinds .best[data-as=paper]')&&document.querySelector('#dlgBody').innerText.includes('10.1021/acscatal.0c05019')", 40000) if t else False
+            ok("and the paper in it is found on the computer", got, (await t.inner_text("#dlgBody"))[:200] if t else ""); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(600)
             # windows
             async def at(p, name): return await wait(lambda: name in p.url, 8000)
             D.again("--open=lab-notebook"); ok("a suite from the taskbar opens in the window that is there", await at(pg, "lab-notebook") and len(win()) == 1, [p.url for p in win()]); D.again("--open=lab-notebook"); await asyncio.sleep(1); ok("and stays there", len(win()) == 1 and "lab-notebook" in pg.url)

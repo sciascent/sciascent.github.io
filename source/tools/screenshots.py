@@ -265,12 +265,12 @@ async def main(a):
                 f = await frame(q, "Benchmark log"); await f.evaluate("()=>{const F=Groups.get('benchlog.groups');F.pick('atoms');F.all(false);F.toggle(F.groups.find(g=>g.items.some(r=>r.sys==='Lysozyme in water')).key,true);F.o.render();const d=document.querySelector('.card details');if(d)d.open=true}"); await q.wait_for_timeout(500)
                 await shot(q, "hpc-bench-github"); await q.close()
                 await pg.click(".sheet [data-close]"); await pg.evaluate("GH.disconnect()")
-            if need("cc-import"):                             # a screenshot of a made-up announcement, read by the app itself
+            if need("cc-import"):                             # a screenshot of the first page of a paper, read by the app itself
                 q = await c.new_page(); await q.set_viewport_size({"width": 412, "height": 400})
-                await q.set_content('<body style="margin:0;padding:22px;background:#fff;color:#1a2233;font:16px sans-serif"><h1 style="font:700 25px/1.2 sans-serif;margin:0 0 6px">Symposium on Enzyme Catalysis 2027</h1><p style="margin:0 0 20px;color:#567">Porto, 7 - 9 July 2027</p><p><b>Important dates</b></p><p>Abstract submission deadline: 26 March 2027, 23:59</p><p>Notification of acceptance: 30 April 2027</p><p>Early registration until 14 May 2027</p></body>')
+                await q.set_content('<body style="margin:0;padding:22px;background:#fff;color:#1a2233;font:15px sans-serif"><p style="margin:0 0 10px;color:#567">Nature 580, 216-219 (2020)</p><h1 style="font:700 24px/1.25 serif;margin:0 0 10px">An engineered PET depolymerase to break down and recycle plastic bottles</h1><p style="margin:0 0 14px;color:#567">V. Tournier, C. M. Topham, A. Gilles, B. David and others</p><p>Received: 29 July 2019 &nbsp; Accepted: 28 February 2020</p><p>https://doi.org/10.1038/s41586-020-2149-4</p></body>')
                 pic = await q.screenshot(); await q.close()
                 await pg.goto(f"{a.base}/control-center.html#today"); await pg.wait_for_timeout(1200); await pg.click("#fab"); await pg.wait_for_timeout(300)
-                await pg.set_input_files("#picIn", {"name": "announcement.png", "mimeType": "image/png", "buffer": pic})
+                await pg.set_input_files("#picIn", {"name": "page.png", "mimeType": "image/png", "buffer": pic})
                 for _ in range(200):
                     if await pg.evaluate("!!IMP&&IMP.state!=='reading'"): break
                     await pg.wait_for_timeout(100)

@@ -94,7 +94,7 @@ permalink: /guide/
   <li><b>Give it a project.</b> Whatever has the same project belongs together, in lists, in the search and on the project map.</li>
   <li><b>Move around.</b> The bar shows the apps of the suite you are in. Its first button, four dots, leads to the other suites and searches everything.</li>
   <li><b>Hold a finger on anything</b>, or right-click it, to see what you can do with it.</li>
-  <li><b>Send things to it.</b> On Android use the share menu of any app; on a computer drop them on the window or paste them; on an iPhone copy them and press +. It finds the date of a call and what an email or a chat asks you to do, shows it, and you untick what is wrong. It reads the text in pictures too.</li>
+  <li><b>Send papers to it.</b> On Android use the share menu of any app; on a computer drop them on the window or paste them; on an iPhone copy them, press + and choose Paper. It finds the paper in a link, a DOI, a list of references or a screenshot of the first page. Any other text or picture goes into the log or the ideas as it is.</li>
 </ol>
 <p>On a computer, <span class="keys"><kbd>Ctrl</kbd> <kbd>K</kbd></span> searches, <span class="keys"><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>6</kbd></span> open Main and the suites, and <span class="keys"><kbd>Ctrl</kbd> <kbd>N</kbd></span> opens another window. On a Mac it is <kbd>Command</kbd>.</p>
 

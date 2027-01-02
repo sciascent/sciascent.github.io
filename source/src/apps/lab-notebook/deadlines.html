@@ -369,7 +369,7 @@ const netErr=e=>e&&e.code==="offline"?"No connection. Check you are online and t
     const vis=all.filter(x=>mineOf(who)(x)&&fits(x)), open=vis.filter(x=>!x.a.done);
     $("#count").textContent=`${open.length} open`;
     const L=vis.sort((p,q)=>!!p.a.done-!!q.a.done||(p.a.done?(+q.a.doneAt||0)-(+p.a.doneAt||0):0)||S(p.a.due||"9").localeCompare(S(q.a.due||"9"))||(+q.a.added||0)-(+p.a.added||0));
-    const none=!all.length?"Tap + for something you have to do. Share or paste an email or a chat into SciAscent and it finds what is asked of you. What is agreed in meetings comes here by itself."
+    const none=!all.length?"Tap + for something you have to do. What is agreed in meetings comes here by itself."
       :query?"Nothing matches.":who==="wait"?"You are not waiting for anybody.":"Nothing open. Nice.";
     $("#list").innerHTML=(open.length||query&&L.length?"":`<div class="empty">${none}</div>`)+FTODO.html(L,todoCard,{query});
     $("#gby").innerHTML=L.length?FTODO.bar():"";

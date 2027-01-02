@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import mollight  # noqa: E402  the light on the structures
 
 SRC = ROOT / "src"
-VERSION = "5.10.0"
+VERSION = "5.10.1"
 
 ICONS = json.loads((SRC / "nav-icons.json").read_text(encoding="utf-8"))
 ICONS.update({
